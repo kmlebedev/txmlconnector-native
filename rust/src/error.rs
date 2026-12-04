@@ -1,6 +1,8 @@
 //! The crate error (Go: the `error` values of `native/session`, `native/recover.go` and the
 //! client). `Display` texts equal the Go `Error()` strings.
 
+use std::time::Duration;
+
 use crate::model::TransactionId;
 use crate::{crypto, wire};
 
@@ -37,10 +39,12 @@ pub enum Error {
     Timeout,
     /// The transaction may have reached the server but no valid reply was received; it must
     /// never be retried automatically.
-    #[error("transaq: transaction {} outcome is unknown", .transaction_id.0)]
+    #[error("transaq: transaction {} outcome is unknown: {cause}", .transaction_id.0)]
     OutcomeUnknown {
         /// The local transaction number.
         transaction_id: TransactionId,
+        /// Why no valid reply was received.
+        cause: Box<Error>,
     },
     /// A known rejection: the server answered with a non-zero RSM code.
     #[error("transaq: transaction rejected (RSM code {code}): {message}")]
@@ -63,8 +67,16 @@ pub enum Error {
     #[error("transaq: incorrect server RECOVER response")]
     IncorrectRecover,
     /// The recovery window (session_timeout) expired; carries the last attempt error.
-    #[error("transaq: session recovery timeout: {0}")]
-    RecoveryTimeout(Box<Error>),
+    #[error(
+        "transaq: connection lost and not recovered within {}: {last}",
+        fmt_go_duration(*.ttl)
+    )]
+    RecoveryTimeout {
+        /// The session timeout that expired.
+        ttl: Duration,
+        /// The last recovery attempt error.
+        last: Box<Error>,
+    },
     /// The DLL's fatal empty/incorrect RQ_CHANGE_PWD reply.
     #[error("RQ_CHANGE_PWD: empty/incorrect server reply (fatal, connection closed)")]
     ChangePasswordFatal,
@@ -92,6 +104,10 @@ pub enum Error {
     /// The stream ended inside a frame (Go `io.ErrUnexpectedEOF`).
     #[error("unexpected EOF")]
     UnexpectedEof,
+    /// A reply payload was shorter than its layout (Go `wire.ErrShortBuffer`); not a transport
+    /// error.
+    #[error("wire: short buffer")]
+    ShortBuffer,
     /// The header checksum of a received frame does not match.
     #[error("wire: header checksum mismatch")]
     HeaderCrc,
@@ -105,6 +121,46 @@ pub enum Error {
     /// A frame payload exceeds the protocol limit.
     #[error("wire: payload too large")]
     TooLarge,
+}
+
+/// Formats a duration like Go's `time.Duration.String()` (`2m0s`, `1m30s`, `20s`, `500ms`,
+/// `1h0m0s`, `1.5s`, `0s`).
+pub(crate) fn fmt_go_duration(d: Duration) -> String {
+    let ns = d.as_nanos();
+    if ns == 0 {
+        return "0s".to_owned();
+    }
+    // Trims trailing zeros of a fraction: frac digits of `v` scaled by 10^digits.
+    fn frac(v: u128, digits: u32) -> String {
+        let unit = 10u128.pow(digits);
+        let (i, f) = (v / unit, v % unit);
+        if f == 0 {
+            return i.to_string();
+        }
+        let f = format!("{f:0width$}", width = digits as usize);
+        format!("{i}.{}", f.trim_end_matches('0'))
+    }
+    if ns < 1_000 {
+        return format!("{ns}ns");
+    }
+    if ns < 1_000_000 {
+        return format!("{}µs", frac(ns, 3));
+    }
+    if ns < 1_000_000_000 {
+        return format!("{}ms", frac(ns, 6));
+    }
+    let secs_ns = ns % 60_000_000_000;
+    let total_min = ns / 60_000_000_000;
+    let s = format!("{}s", frac(secs_ns, 9));
+    if total_min == 0 {
+        return s;
+    }
+    let (h, m) = (total_min / 60, total_min % 60);
+    if h == 0 {
+        format!("{m}m{s}")
+    } else {
+        format!("{h}h{m}m{s}")
+    }
 }
 
 fn login_text(code: i32, text: &str) -> String {
@@ -149,6 +205,7 @@ impl From<wire::Error> for Error {
             wire::Error::PayloadCrc { frame } => Error::PayloadCrc { typ: frame.typ },
             wire::Error::TooLarge => Error::TooLarge,
             wire::Error::Truncated => Error::UnexpectedEof,
+            wire::Error::ShortBuffer => Error::ShortBuffer,
             wire::Error::Eof => Error::Eof,
             wire::Error::Io(e) => Error::Io(e),
         }
@@ -158,5 +215,31 @@ impl From<wire::Error> for Error {
 impl From<crypto::Error> for Error {
     fn from(e: crypto::Error) -> Self {
         Error::Protocol(e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Go `Duration.String()` outputs for values the client produces.
+    #[test]
+    fn go_duration_format() {
+        let cases = [
+            (Duration::from_secs(120), "2m0s"),
+            (Duration::from_secs(20), "20s"),
+            (Duration::from_secs(90), "1m30s"),
+            (Duration::from_millis(500), "500ms"),
+            (Duration::from_millis(1500), "1.5s"),
+            (Duration::from_secs(3600), "1h0m0s"),
+            (Duration::from_secs(3661), "1h1m1s"),
+            (Duration::from_micros(1500), "1.5ms"),
+            (Duration::from_micros(7), "7µs"),
+            (Duration::from_nanos(9), "9ns"),
+            (Duration::ZERO, "0s"),
+        ];
+        for (d, want) in cases {
+            assert_eq!(fmt_go_duration(d), want, "{d:?}");
+        }
     }
 }

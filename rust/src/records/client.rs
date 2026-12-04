@@ -189,7 +189,7 @@ pub(crate) fn parse_client_asset(body: &[u8]) -> Result<ClientAsset> {
 pub(crate) fn parse_overnight(body: &[u8]) -> Result<bool> {
     match body.first() {
         Some(b) => Ok(*b != 0),
-        None => Err(malformed("R_OVERNIGHT", wire::Error::Truncated)),
+        None => Err(malformed("R_OVERNIGHT", wire::Error::ShortBuffer)),
     }
 }
 

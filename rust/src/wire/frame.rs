@@ -30,7 +30,7 @@ pub(crate) enum Direction {
 ///
 /// A clean close at a frame boundary (no byte read before a header) is [`Error::Eof`], as Go's
 /// `io.EOF`; the recovery loop relies on it. A partial header or payload, or a short buffer in
-/// the payload codec, is [`Error::Truncated`] (Go's `io.ErrUnexpectedEOF`); `Io` carries only
+/// the stream, is [`Error::Truncated`] (Go's `io.ErrUnexpectedEOF`); a short payload buffer is [`Error::ShortBuffer`]; `Io` carries only
 /// genuine I/O failures.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Error {
@@ -45,6 +45,10 @@ pub(crate) enum Error {
     TooLarge,
     #[error("wire: short buffer")]
     Truncated,
+    /// The payload codec ran out of bytes (Go `wire.ErrShortBuffer`): a protocol error, not a
+    /// transport one.
+    #[error("wire: short buffer")]
+    ShortBuffer,
     /// The stream ended before the first header byte.
     #[error("EOF")]
     Eof,

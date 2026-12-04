@@ -129,7 +129,7 @@ impl<'a> Reader<'a> {
     /// Consumes `n` unread bytes (splitter helpers).
     pub(crate) fn skip(&mut self, n: usize) -> Result<(), Error> {
         if n > self.len() {
-            return Err(Error::Truncated);
+            return Err(Error::ShortBuffer);
         }
         self.off += n;
         Ok(())
@@ -137,7 +137,7 @@ impl<'a> Reader<'a> {
 
     /// Reads one byte (FUN_1801bd290, FUN_1801bd510).
     pub(crate) fn byte(&mut self) -> Result<u8, Error> {
-        let v = *self.buf.get(self.off).ok_or(Error::Truncated)?;
+        let v = *self.buf.get(self.off).ok_or(Error::ShortBuffer)?;
         self.off += 1;
         Ok(v)
     }
@@ -151,7 +151,7 @@ impl<'a> Reader<'a> {
     /// Reads exactly `n` bytes (FUN_1801bd420).
     pub(crate) fn raw(&mut self, n: usize) -> Result<&'a [u8], Error> {
         if n > self.len() {
-            return Err(Error::Truncated);
+            return Err(Error::ShortBuffer);
         }
         self.off += n;
         Ok(&self.buf[self.off - n..self.off])
@@ -169,7 +169,7 @@ impl<'a> Reader<'a> {
             }
             i += 1;
         }
-        Err(Error::Truncated)
+        Err(Error::ShortBuffer)
     }
 
     /// [`Reader::string_bytes`] converted lossily to UTF-8; use the byte form when the exact
@@ -190,13 +190,13 @@ impl<'a> Reader<'a> {
     }
 
     fn packed(&mut self, wide: bool) -> Result<i64, Error> {
-        let head = *self.buf.get(self.off).ok_or(Error::Truncated)?;
+        let head = *self.buf.get(self.off).ok_or(Error::ShortBuffer)?;
         let mut n = usize::from(head & 7);
         if wide && n == 7 {
             n = 8;
         }
         if self.len() < n + 1 {
-            return Err(Error::Truncated);
+            return Err(Error::ShortBuffer);
         }
         let mut m = 0u64;
         for i in (1..=n).rev() {

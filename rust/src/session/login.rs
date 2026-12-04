@@ -2,8 +2,8 @@
 //! request/reply exchange, recovered from txmlconnector64-6.47.2.26.4.dll (FUN_1803895c0).
 //! See docs/protocol/connect.md.
 
-use std::cell::Cell;
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -330,7 +330,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// Sends a request and reads the next frame, without validating its kind or type.
     async fn exchange(&mut self, typ: u8, payload: &[u8]) -> Result<Frame> {
         let out = self.begin(typ, payload)?;
-        let written = Cell::new(false);
+        let written = AtomicBool::new(false);
         let Conn {
             stream,
             keys,
@@ -340,13 +340,13 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         } = self;
         let run = async {
             write_all(stream, &out).await?;
-            written.set(true);
+            written.store(true, Ordering::Relaxed);
             read_reply(stream, keys, abandoned).await
         };
         match tokio::time::timeout(*timeout, run).await {
             Ok(r) => r,
             Err(_) => {
-                if written.get() {
+                if written.load(Ordering::Relaxed) {
                     // Written but not answered yet: the reply will still come.
                     self.abandoned.push(typ);
                 }

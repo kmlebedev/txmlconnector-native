@@ -216,11 +216,24 @@ fn error_display_matches_go() {
     );
     assert_eq!(
         Error::OutcomeUnknown {
-            transaction_id: crate::model::TransactionId(5)
+            transaction_id: crate::model::TransactionId(5),
+            cause: Box::new(Error::Timeout),
         }
         .to_string(),
-        "transaq: transaction 5 outcome is unknown"
+        "transaq: transaction 5 outcome is unknown: i/o timeout"
     );
+    assert_eq!(
+        Error::RecoveryTimeout {
+            ttl: Duration::from_secs(120),
+            last: Box::new(Error::Bye {
+                reason: String::new()
+            }),
+        }
+        .to_string(),
+        "transaq: connection lost and not recovered within 2m0s: \
+         transaq: connection closed by server (BYE)"
+    );
+    assert_eq!(Error::ShortBuffer.to_string(), "wire: short buffer");
 }
 
 /// Transport classification of Go's `isTransportError` survives the wire mapping.
@@ -229,6 +242,7 @@ fn transport_classification() {
     use crate::wire::Error as W;
     let eof: Error = W::Eof.into();
     let partial: Error = W::Truncated.into();
+    let short: Error = W::ShortBuffer.into();
     let crc: Error = W::HeaderCrc.into();
     let io: Error = W::Io(std::io::Error::from(std::io::ErrorKind::BrokenPipe)).into();
     assert!(matches!(eof, Error::Eof) && eof.is_transport());
@@ -241,6 +255,8 @@ fn transport_classification() {
         .is_transport()
     );
     assert!(Error::Timeout.is_transport());
+    // A short payload buffer is a protocol error in Go (wire.ErrShortBuffer), not transport.
+    assert!(matches!(short, Error::ShortBuffer) && !short.is_transport());
     assert!(!crc.is_transport());
     assert!(!Error::Protocol("x".into()).is_transport());
     assert!(!Error::IncorrectRelogin.is_transport());
@@ -340,4 +356,35 @@ async fn request_counts_ordinary_requests_only() {
         let f = read_client_frame(&keys, &mut server).await;
         assert_eq!((f.typ, f.kind()), (want, KIND_REQUEST));
     }
+}
+
+fn assert_send<T: Send>(_: T) {}
+
+/// The request futures must be `Send` so the client actor can spawn them.
+#[allow(dead_code)]
+fn request_futures_are_send(mut c: Conn<DuplexStream>, s: DuplexStream) {
+    assert_send(c.request(RQ_TIME, &[]));
+    assert_send(c.request_frame(RQ_MAIN, &[]));
+    assert_send(c.send_only(RQ_LOGOUT, &[]));
+    assert_send(c.time());
+    assert_send(c.startup());
+    assert_send(c.main());
+    assert_send(c.subscribe(&[]));
+    assert_send(Conn::login(s, &Config::default()));
+}
+
+/// A reply shorter than its layout is a protocol error, not a transport one.
+#[tokio::test]
+async fn short_login_reply_is_not_transport() {
+    let (client, mut server) = duplex(1 << 16);
+    tokio::spawn(async move {
+        let keys = Keys::default_keys();
+        read_client_frame(&keys, &mut server).await;
+        // Challenge length 8 but no challenge bytes.
+        let out = server_frame(&keys, KIND_REPLY, RQ_LOGIN, &[0, 8]);
+        server.write_all(&out).await.unwrap();
+    });
+    let err = Conn::login(client, &cfg()).await.err().unwrap();
+    assert!(matches!(err, Error::ShortBuffer), "{err}");
+    assert!(!err.is_transport());
 }
