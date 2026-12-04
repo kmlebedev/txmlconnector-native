@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Rust 1.100.1 (решение пользователя): `rust/rust-toolchain.toml` с `channel = "1.100.1"` и компонентами `rustfmt`, `clippy`; `rust-version = "1.100.1"`; edition 2024; CI использует `dtolnay/rust-toolchain@1.100.1`. Зависимости runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`, `io-util`), `sha1`, `thiserror`, `encoding_rs`; опциональная `serde` (feature `serde`, derive). Dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2`, `hex`, `serde_json`, `serde`. Прочие зависимости — только с согласия пользователя.
+- Rust 1.100.1 (решение пользователя): `rust/rust-toolchain.toml` с `channel = "1.100.1"` и компонентами `rustfmt`, `clippy`; `rust-version = "1.100.1"`; edition 2024; CI использует `dtolnay/rust-toolchain@1.100.1`. Зависимости runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`, `io-util`), `sha1`, `thiserror`, `encoding_rs`, `flate2` (zlib/deflate, бэкенд `miniz_oxide`, решение пользователя 2026-12-04), `quick-xml` (шаблоны маржи, решение пользователя 2026-12-04); опциональная `serde` (feature `serde`, derive). Dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2`, `hex`, `serde_json`, `serde`. Прочие зависимости — только с согласия пользователя.
 - Секреты не попадают в код, фикстуры, логи и `Debug`. Логин и пароль берутся только из `std::env::var("TC_LOGIN"/"TC_PASSWORD")`. В тестах используются обезличенные `TESTLOGIN`/`TESTCLIENT`/`TESTUNION` и тестовый пароль из Go-тестов (`testPassword` в `native/*_test.go`).
 - Деньги и объёмы — `model::Decimal { units: i64, scale: u8 }`. `f64` только там, где в Go `float64` (на проводе `D`). Время — `model::Timestamp` (UTC).
 - `RQ_TRANSACT` никогда не повторяется автоматически. Если исход неизвестен — `Error::OutcomeUnknown { transaction_id }`.

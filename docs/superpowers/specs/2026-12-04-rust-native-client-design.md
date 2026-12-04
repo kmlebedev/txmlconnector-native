@@ -88,7 +88,9 @@ rust/
 ### 5.2 Зависимости
 
 - runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`), `sha1` (ключ в cryptoprofile),
-  `thiserror`, `encoding_rs` (cp1251 вместо `golang.org/x/text`).
+  `thiserror`, `encoding_rs` (cp1251 вместо `golang.org/x/text`),
+  `flate2` (zlib для тел новостей и RQ_INQUIRE_UT, как `compress/*` в Go) и `quick-xml` (шаблоны маржи,
+  как `encoding/xml` в Go) — оба добавлены по решению пользователя 2026-12-04.
 - dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2` (фикстуры `*.gz`), `hex`, `serde_json`.
 - Прочие зависимости — только с отдельного согласия, как для Go `native/`.
 
