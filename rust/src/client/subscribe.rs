@@ -77,6 +77,11 @@ impl Client {
             apply(&sub.all_trades, SUB_ALL_TRADES);
             apply(&sub.quotations, SUB_QUOTATIONS);
             apply(&sub.quotes, SUB_QUOTES);
+            if s.recovering {
+                return Err(Error::InvalidArgument(
+                    "transaq: connection is being recovered".into(),
+                ));
+            }
             let Some(catalog) = s.catalog.as_ref() else {
                 return Err(Error::InvalidArgument(
                     "transaq: client is not connected".into(),

@@ -16,6 +16,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, AtomicU8, Ordering};
+use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 
@@ -158,9 +159,37 @@ impl ConnHandle {
             .await
     }
 
-    /// Reconnects the session on `stream` (the DLL short recovery path).
-    pub(crate) async fn restore(&self, stream: Box<dyn AsyncStream>, login: String) -> Result<()> {
-        self.exec(move |c| Box::pin(async move { c.restore(stream, &login).await }))
+    /// Reconnects the session on `stream` (the DLL short recovery path), bounded by `limit`
+    /// and the request timeout. The bound is applied inside the actor, so a started attempt is
+    /// never cancelled from outside (rule 2).
+    pub(crate) async fn restore(
+        &self,
+        stream: Box<dyn AsyncStream>,
+        login: String,
+        limit: Duration,
+    ) -> Result<()> {
+        self.exec(move |c| Box::pin(async move { c.restore_within(stream, &login, limit).await }))
+            .await
+    }
+
+    /// Installs `conn` (a new session after a full login) in place of the current connection,
+    /// which is closed. Queued commands run on the new connection.
+    pub(crate) async fn replace(&self, conn: BoxConn) -> Result<()> {
+        self.exec(move |c| {
+            let old = std::mem::replace(c, conn);
+            Box::pin(async move {
+                let _ = old.close().await;
+                Ok(())
+            })
+        })
+        .await
+    }
+
+    /// Shuts the connection down and marks it broken, so later requests fail with
+    /// [`Error::Closed`] until a recovery replaces it (Go: the connection detached after a
+    /// failed relogin).
+    pub(crate) async fn detach(&self) -> Result<()> {
+        self.exec(|c| Box::pin(async move { c.detach().await }))
             .await
     }
 

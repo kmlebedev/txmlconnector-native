@@ -1,6 +1,8 @@
 //! Port of `native/session/recover.go`: the DLL short recovery path (RQ_RELOGIN + RQ_RECOVER).
 //! See docs/protocol/connect.md.
 
+use std::time::Duration;
+
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 
 use super::login::{Conn, RQ_RECOVER, RQ_RELOGIN, write_all};
@@ -68,8 +70,20 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// connection is left as it was and `stream` is dropped.
     ///
     /// The whole exchange is bounded by the request timeout.
-    pub(crate) async fn restore(&mut self, mut stream: S, login: &str) -> Result<()> {
-        let timeout = self.timeout;
+    pub(crate) async fn restore(&mut self, stream: S, login: &str) -> Result<()> {
+        let limit = self.timeout;
+        self.restore_within(stream, login, limit).await
+    }
+
+    /// [`Conn::restore`] bounded by `limit` as well as the request timeout, whichever is
+    /// shorter (Go: the deadline of the attempt context, min(remaining window, 10 s)).
+    pub(crate) async fn restore_within(
+        &mut self,
+        mut stream: S,
+        login: &str,
+        limit: Duration,
+    ) -> Result<()> {
+        let timeout = self.timeout.min(limit);
         let sid = self.sid;
         let seq = self.last_seq();
         let last_type = self.last_type();
@@ -124,6 +138,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         }
         let mut old = std::mem::replace(&mut self.stream, stream);
         self.abandoned.clear(); // replies of the old socket never come
+        self.broken = false; // the new stream starts at a frame boundary
         let _ = old.shutdown().await;
         Ok(())
     }

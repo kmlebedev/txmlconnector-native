@@ -17,7 +17,7 @@
 //! Protocol errors the server notices (Go: `t.Errorf`) are collected in [`Server::errors`];
 //! tests assert that the list is empty.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -31,10 +31,12 @@ use crate::session::{
     RQ_RELOGIN, RQ_SEC_SPEC, RQ_STARTUP, RQ_SUBSCRIBE, RQ_SUBSCRIBE_TICKS, RQ_TICKS, RQ_TIME,
 };
 use crate::transport::{AsyncStream, DialFn};
-use crate::wire::{Direction, Frame, KIND_REPLY, Keys, Writer};
+use crate::wire::{Direction, Frame, KIND_BYE, KIND_REPLY, Keys, Writer};
 
 /// The reply flags of a normal reply, for [`Server::handle`].
 pub const REPLY_FLAGS: u8 = KIND_REPLY;
+/// The flags of a BYE frame, for [`Server::handle`] replies that refuse a request.
+pub const BYE_FLAGS: u8 = KIND_BYE;
 /// The login the server expects.
 pub const LOGIN: &str = "TESTLOGIN";
 /// The password the server expects; it also wraps the session key issued in the RQ_PWD reply.
@@ -76,6 +78,8 @@ struct State {
     history_queue: Vec<Vec<u8>>,
     delay: Duration,
     reply_delays: HashMap<u8, Duration>,
+    /// Request types answered by closing the connection.
+    rejected: HashSet<u8>,
     errors: Vec<String>,
 }
 
@@ -209,6 +213,13 @@ impl Server {
         self.lock().reply_delays.insert(typ, d);
     }
 
+    /// Makes the server refuse every later request of type `typ` (for example RQ_RELOGIN or
+    /// RQ_PWD) by closing the connection without a reply: the client sees EOF. The request is
+    /// still recorded.
+    pub fn reject(&self, typ: u8) {
+        self.lock().rejected.insert(typ);
+    }
+
     /// The requests received so far, in wire order.
     pub fn requests(&self) -> Vec<RequestFrame> {
         self.lock().requests.clone()
@@ -256,7 +267,7 @@ impl Server {
                     Err(_) => return,
                 },
             };
-            let (handler, reply_delay) = {
+            let (handler, reply_delay, rejected) = {
                 let mut st = self.lock();
                 st.requests.push(RequestFrame {
                     typ: f.typ,
@@ -265,8 +276,12 @@ impl Server {
                 (
                     st.handlers.get(&f.typ).cloned(),
                     st.reply_delays.get(&f.typ).copied(),
+                    st.rejected.contains(&f.typ),
                 )
             };
+            if rejected {
+                return;
+            }
             if let Some(d) = reply_delay {
                 tokio::select! {
                     biased;

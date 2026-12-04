@@ -7,6 +7,7 @@
 mod accounts;
 mod events;
 mod localzone;
+mod recover;
 mod security;
 mod service;
 mod subscribe;
@@ -18,7 +19,7 @@ use std::time::Duration;
 
 use crate::model::{
     ClientAccount, Event, MarginTemplate, MoneyPosition, Overnight, SecPosition, SecuritiesAdded,
-    Security, Startup, Symbol, Timestamp, Trade, Union, UnknownRecord,
+    Security, ServerStatus, Startup, Symbol, Timestamp, Trade, Union, UnknownRecord,
 };
 use crate::records::{
     self, Catalog, RecordsError, SecSpec, SharedStartup, parse_margin_template, parse_startup,
@@ -203,6 +204,11 @@ struct State {
     sec_specs: HashMap<u16, SecSpec>,
     /// The state of the event decoders.
     events: events::EventState,
+    /// True while `reconnect` replaces the session (Go `recovering`): subscribe fails fast.
+    recovering: bool,
+    /// A terminal session failure (Go `fatal`, set by a fatal change_pass): `run` stops and no
+    /// recovery is attempted until `reconnect`.
+    fatal: bool,
 }
 
 struct Inner {
@@ -407,6 +413,8 @@ impl Client {
                     subs: HashMap::new(),
                     sec_specs: HashMap::new(),
                     events: events::EventState::default(),
+                    recovering: false,
+                    fatal: false,
                 }),
             }),
         };
@@ -560,10 +568,10 @@ impl Client {
         Some(SecuritiesAdded { items })
     }
 
-    /// Polls RQ_MAIN and hands every reply's events to `handler` in wire order until an
-    /// exchange fails or the handler returns an error (returned as [`Error::Handler`]).
-    /// Dropping the future stops the loop; an exchange in flight is not cancelled (the session
-    /// task finishes it), so the next call sees a consistent connection.
+    /// Polls RQ_MAIN and hands every reply's events to `handler` in wire order until a
+    /// non-transport error, an unrecovered link loss or a handler error (returned as
+    /// [`Error::Handler`]). Dropping the future stops the loop; an exchange in flight is not
+    /// cancelled (the session task finishes it), so the next call sees a consistent connection.
     ///
     /// The handler is called exactly once per RQ_MAIN reply, including replies without events
     /// (for example one that carried only catalog mutations): it then gets an empty `Vec`, as
@@ -574,7 +582,13 @@ impl Client {
     /// R_SEC_NEW records of the reply is the first event of its batch, as the DLL emits
     /// `<securities>` first.
     ///
-    /// Recovery of a lost link is not part of this method yet: a transport error ends the run.
+    /// A transport error (EOF, a closed or failed link, BYE, a timeout) starts the DLL short
+    /// recovery and is reported as [`ServerStatus`] events, in the DLL order of the
+    /// `server_status` callbacks: `recover = true` right on the loss, then a plain
+    /// `connected = true` once the session is restored (polling goes on), or `connected =
+    /// false` with `err` when session_timeout expired or the server refused the recovery; `run`
+    /// then returns that [`Error::RecoveryTimeout`] and [`Client::reconnect`] starts a new
+    /// session. Dropping the future during a recovery stops it after the attempt in flight.
     pub async fn run<F>(&self, opts: RunOptions, mut handler: F) -> Result<()>
     where
         F: FnMut(Vec<Event>) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>>
@@ -583,8 +597,48 @@ impl Client {
         let delay = self.run_rq_delay(opts.rq_delay);
         loop {
             tokio::time::sleep(delay).await;
+            if let Some(e) = self.fatal_error() {
+                return Err(e);
+            }
             loop {
-                let (mut events, more) = self.poll().await?;
+                let polled = self.poll().await;
+                if let Some(e) = self.fatal_error() {
+                    return Err(e);
+                }
+                let (mut events, more) = match polled {
+                    Ok(p) => p,
+                    Err(err) => {
+                        if !recover::is_transport_error(&err) {
+                            return Err(err);
+                        }
+                        // The DLL reports recover="true" right on the loss, before the
+                        // reconnect attempts.
+                        handler(vec![Event::ServerStatus(ServerStatus {
+                            connected: true,
+                            recover: true,
+                            err: String::new(),
+                        })])
+                        .map_err(Error::Handler)?;
+                        if let Err(rerr) = self.recover().await {
+                            // DLL: "Request timeout." -> connected="false".
+                            handler(vec![Event::ServerStatus(ServerStatus {
+                                connected: false,
+                                recover: false,
+                                err: rerr.to_string(),
+                            })])
+                            .map_err(Error::Handler)?;
+                            return Err(rerr);
+                        }
+                        // DLL: a plain connected="true" after "Recover succeeded.".
+                        handler(vec![Event::ServerStatus(ServerStatus {
+                            connected: true,
+                            recover: false,
+                            err: String::new(),
+                        })])
+                        .map_err(Error::Handler)?;
+                        break;
+                    }
+                };
                 if let Some(added) = self.securities_added() {
                     events.insert(0, Event::SecuritiesAdded(added));
                 }
@@ -594,6 +648,24 @@ impl Client {
                 }
             }
         }
+    }
+
+    /// The terminal session failure (Go `fatalError`): currently only the fatal change_pass
+    /// reply makes the connection unusable.
+    pub(crate) fn fatal_error(&self) -> Option<Error> {
+        self.lock().fatal.then_some(Error::ChangePasswordFatal)
+    }
+
+    /// Resets the terminal failure on an explicit reconnect (Go `clearFatal`).
+    pub(crate) fn clear_fatal(&self) {
+        self.lock().fatal = false;
+    }
+
+    /// Records the terminal failure (Go `markFatal`); set before the socket is closed, so a
+    /// concurrent `run` that sees the closed link also sees the failure and does not recover.
+    #[allow(dead_code)] // called by change_password of a later task
+    pub(crate) fn mark_fatal(&self) {
+        self.lock().fatal = true;
     }
 
     /// The RQ_PWD reply of the current session.

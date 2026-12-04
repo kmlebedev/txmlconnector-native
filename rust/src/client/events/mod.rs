@@ -53,6 +53,23 @@ pub(crate) struct EventState {
     option_strikes: HashMap<(u16, i64), OptionStrikes>,
 }
 
+impl EventState {
+    /// Clears the decoder state a new session replaces (the event part of Go
+    /// `resetAccountsLocked` plus the order store reset of `relogin`): the orders, the R_SEC_RATE
+    /// prices, the tick deltas and the pending news body request. The trade dedup survives, so
+    /// trades replayed by the new session are dropped; the news and option stores are kept, as
+    /// in Go.
+    pub(crate) fn reset_session(&mut self) {
+        self.orders.clear();
+        self.order_order.clear();
+        self.pending_orders.clear();
+        self.margin_rates.clear();
+        self.tick_trade_nos.clear();
+        self.tick_times.clear();
+        self.news_body_request = 0;
+    }
+}
+
 impl State {
     /// Decodes one record into events (the Go `decoders[tag]` table). A tag without a decoder
     /// yields no event; its catalog mutations were applied by the caller.

@@ -231,6 +231,12 @@ pub(crate) struct Conn<S> {
     /// Types of requests that were written but whose wait gave up: the server still replies, in
     /// order, so the next exchange skips those replies before reading its own.
     pub(super) abandoned: Vec<u8>,
+    /// A write failed or timed out part way: the server may hold a partial frame, so the
+    /// stream is out of frame sync and no further request may be written on it. Requests fail
+    /// with [`Error::Closed`] (a transport error, so `run` recovers) until a short recovery
+    /// replaces the stream. Go has no such mark: there the next request would be written after
+    /// the partial frame.
+    pub(super) broken: bool,
 }
 
 /// A failed exchange that remembers whether the request frame was encoded and handed to the
@@ -252,6 +258,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
             seq: 0,
             last_type: 0,
             abandoned: Vec::new(),
+            broken: false,
         }
     }
 
@@ -311,14 +318,22 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// Sends a request without waiting for a reply (RQ_LOGOUT).
     pub(crate) async fn send_only(&mut self, typ: u8, payload: &[u8]) -> Result<()> {
         let out = self.begin(typ, payload)?;
-        match tokio::time::timeout(self.timeout, write_all(&mut self.stream, &out)).await {
+        let r = match tokio::time::timeout(self.timeout, write_all(&mut self.stream, &out)).await {
             Ok(r) => r,
             Err(_) => Err(Error::Timeout),
+        };
+        if r.is_err() {
+            // The frame may be partly written.
+            self.broken = true;
         }
+        r
     }
 
     /// Counts and encodes one request.
     fn begin(&mut self, typ: u8, payload: &[u8]) -> Result<Vec<u8>> {
+        if self.broken {
+            return Err(Error::Closed);
+        }
         // The DLL increments its send counter before every ordinary request; the recovery
         // requests 63/64 do not count (docs/protocol/connect.md).
         if typ != RQ_RELOGIN && typ != RQ_RECOVER {
@@ -366,11 +381,21 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         };
         let err = match tokio::time::timeout(*timeout, run).await {
             Ok(Ok(f)) => return Ok(f),
-            Ok(Err(e)) => e,
+            Ok(Err(e)) => {
+                if !written.load(Ordering::Relaxed) {
+                    // The write failed: the frame may be partly written.
+                    self.broken = true;
+                }
+                e
+            }
             Err(_) => {
                 if written.load(Ordering::Relaxed) {
                     // Written but not answered yet: the reply will still come.
                     self.abandoned.push(typ);
+                } else {
+                    // The timeout fired inside the write: the server may hold a partial
+                    // frame, so the stream is out of frame sync.
+                    self.broken = true;
                 }
                 Error::Timeout
             }
@@ -401,6 +426,15 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// The server id from the RQ_PWD reply.
     pub(crate) fn sid(&self) -> u8 {
         self.sid
+    }
+
+    /// Shuts the stream down and marks the connection broken: later requests fail with
+    /// [`Error::Closed`] until a short recovery replaces the stream.
+    pub(crate) async fn detach(&mut self) -> Result<()> {
+        self.broken = true;
+        self.abandoned.clear();
+        let _ = self.stream.shutdown().await;
+        Ok(())
     }
 
     /// Closes the connection.

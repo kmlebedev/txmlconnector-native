@@ -404,3 +404,49 @@ async fn short_login_reply_is_not_transport() {
     assert!(matches!(err, Error::ShortBuffer), "{err}");
     assert!(!err.is_transport());
 }
+
+/// A request timeout that fires while the frame is only partly written leaves the stream out
+/// of frame sync: the connection is marked broken, so the next request fails with a transport
+/// error (the trigger of the recovery) and writes nothing, and the transaction path reports a
+/// definite failure (nothing was sent). A short recovery on a fresh stream clears the mark.
+#[tokio::test]
+async fn partial_write_timeout_marks_connection_broken() {
+    let (client, mut server) = duplex(64);
+    let mut c = Conn::for_test(client, Duration::from_millis(50));
+    // 1000 bytes cannot pass a 64-byte pipe nobody reads: the write stalls midway.
+    let err = c.request(RQ_TIME, &[0x55; 1000]).await.unwrap_err();
+    assert!(matches!(err, Error::Timeout), "{err:?}");
+    assert!(err.is_transport());
+    let mut partial = vec![0u8; 64];
+    let n = server.read(&mut partial).await.unwrap();
+    assert!(n > 0 && n < 1000, "a partial frame of {n} bytes");
+
+    let seq = c.last_seq();
+    let err = c.request(RQ_TIME, &[]).await.unwrap_err();
+    assert!(
+        matches!(err, Error::Closed) && err.is_transport(),
+        "{err:?}"
+    );
+    let failure = c.exchange_tracked(RQ_TIME, &[]).await.unwrap_err();
+    assert!(!failure.write_attempted, "nothing may be written");
+    assert!(c.send_only(RQ_TIME, &[]).await.is_err());
+    assert_eq!(c.last_seq(), seq, "refused requests are not counted");
+    // Nothing more reached the server.
+    let more = tokio::time::timeout(Duration::from_millis(50), server.read(&mut partial)).await;
+    assert!(
+        more.is_err(),
+        "unexpected bytes after the broken mark: {more:?}"
+    );
+}
+
+/// A write that fails outright (the peer is gone) also marks the connection broken.
+#[tokio::test]
+async fn write_error_marks_connection_broken() {
+    let (client, server) = duplex(64);
+    drop(server);
+    let mut c = Conn::for_test(client, Duration::from_secs(5));
+    let err = c.request(RQ_TIME, &[]).await.unwrap_err();
+    assert!(err.is_transport(), "{err:?}");
+    let err = c.request(RQ_TIME, &[]).await.unwrap_err();
+    assert!(matches!(err, Error::Closed), "{err:?}");
+}

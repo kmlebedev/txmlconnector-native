@@ -220,7 +220,6 @@ impl Error {
     /// Reports whether the TCP link is unusable, so the recovery loop should try to restore the
     /// session (Go `isTransportError`): EOF, unexpected EOF, a closed connection, BYE, and any
     /// I/O failure or timeout. Protocol errors (a bad server response, a CRC failure) are not.
-    #[allow(dead_code)] // consumed by the recovery loop (later task)
     pub(crate) fn is_transport(&self) -> bool {
         matches!(
             self.root(),

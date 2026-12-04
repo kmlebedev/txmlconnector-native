@@ -99,10 +99,15 @@ fn rec_err(e: RecordsError) -> crate::Error {
 }
 
 impl Accounts {
-    /// Clears everything a new session replaces (Go `resetAccountsLocked`).
-    #[allow(dead_code)] // called by the relogin of the recovery task
+    /// Clears everything a new session replaces (Go `resetAccountsLocked`): the client store,
+    /// the positions, the unions and the overnight flag. The union categories are kept, as in
+    /// Go (R_UNION of the new session overwrites them).
     pub(crate) fn reset(&mut self) {
-        *self = Accounts::default();
+        let union_categories = std::mem::take(&mut self.union_categories);
+        *self = Accounts {
+            union_categories,
+            ..Accounts::default()
+        };
     }
 
     /// Whether no client record has been stored yet (Go `len(c.accounts) == 0`).
@@ -270,5 +275,29 @@ impl Accounts {
         cats.sort_unstable();
         cats.dedup();
         cats
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Go `resetAccountsLocked` (client_accounts.go) clears the client store, the positions,
+    /// the unions and the overnight flag of the old session but keeps the union categories
+    /// (the margin template keys of R_UNION).
+    #[test]
+    fn reset_keeps_union_categories() {
+        let mut acc = Accounts::default();
+        acc.union_categories.insert("TESTUNION".into(), 18);
+        acc.unions.push(Union::default());
+        acc.overnight = Overnight { status: true };
+        acc.account_order.push(1);
+        acc.position_order.push((1, MONEY_ASSET));
+        acc.sec_position_order.push((1, 26));
+        acc.reset();
+        assert!(acc.unions.is_empty() && !acc.overnight.status);
+        assert!(acc.account_order.is_empty() && acc.position_order.is_empty());
+        assert!(acc.sec_position_order.is_empty());
+        assert_eq!(acc.union_category_list(), [18]);
     }
 }
