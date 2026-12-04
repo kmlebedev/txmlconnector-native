@@ -1,7 +1,7 @@
 //! Port of `native/client_stoporders.go`: newstoporder, newcondorder and cancelstoporder.
 
 use super::Client;
-use super::orders::{invalid, is_side, scale_to};
+use super::orders::{invalid, is_side, price_field, quantity_field};
 use crate::model::{NewCondOrder, NewStopOrder, Symbol, TransactionId, go_quote};
 use crate::session::TxKind;
 use crate::wire::Writer;
@@ -10,11 +10,11 @@ use crate::{Error, Result};
 /// The scaled wire form of the stop order legs.
 #[derive(Default)]
 struct StopOrderLegs {
-    sl_activation: i64,
-    sl_order_price: i64,
-    sl_quantity: i64,
-    tp_activation: i64,
-    tp_quantity: i64,
+    sl_activation: i32,
+    sl_order_price: i32,
+    sl_quantity: i32,
+    tp_activation: i32,
+    tp_quantity: i32,
     has_sl: bool,
     has_tp: bool,
 }
@@ -52,16 +52,16 @@ fn stop_order_payload(
     w.byte(flag_b);
     w.raw(&[0; 4]);
     if legs.has_sl {
-        w.int32(legs.sl_activation as i32);
-        w.int32(legs.sl_order_price as i32);
-        w.int32(legs.sl_quantity as i32);
+        w.int32(legs.sl_activation);
+        w.int32(legs.sl_order_price);
+        w.int32(legs.sl_quantity);
         w.raw(if legs.has_tp { &[0; 2] } else { &[0; 3] });
     }
     if legs.has_tp {
-        w.int32(legs.tp_activation as i32);
+        w.int32(legs.tp_activation);
         w.byte(0);
         w.byte(0);
-        w.int32(legs.tp_quantity as i32);
+        w.int32(legs.tp_quantity);
         w.raw(&[0; 3]);
     }
     w.into_bytes()
@@ -140,14 +140,19 @@ impl Client {
                 return Err(invalid("Cannot find stop-loss quantity."));
             }
             legs.has_sl = true;
-            legs.sl_activation = scale_to(sl.activation_price, decimals);
-            legs.sl_order_price = scale_to(sl.order_price, decimals);
-            legs.sl_quantity = sl.quantity;
+            legs.sl_activation =
+                price_field(sl.activation_price, decimals, "stop-loss activation price")?;
+            legs.sl_order_price = price_field(sl.order_price, decimals, "stop-loss order price")?;
+            legs.sl_quantity = quantity_field(sl.quantity, "stop-loss quantity")?;
         }
         if let Some(tp) = &order.take_profit {
             legs.has_tp = true;
-            legs.tp_activation = scale_to(tp.activation_price, decimals);
-            legs.tp_quantity = tp.quantity;
+            legs.tp_activation = price_field(
+                tp.activation_price,
+                decimals,
+                "take-profit activation price",
+            )?;
+            legs.tp_quantity = quantity_field(tp.quantity, "take-profit quantity")?;
         }
         let body = stop_order_payload(sec_id, board, client_id, order.buy_sell, &legs);
         self.inner.conn.transact(TxKind::NEW_STOP_ORDER, body).await
@@ -177,6 +182,9 @@ impl Client {
         }
         let (sec_id, board, client_id, decimals) =
             self.stop_parts(&order.symbol, &order.client, &order.union)?;
+        let price = price_field(order.price, decimals, "newcondorder price")?;
+        let quantity = quantity_field(order.quantity, "newcondorder quantity")?;
+        let cond_value = price_field(order.cond_value, decimals, "newcondorder condvalue")?;
         let mut w = Writer::new();
         // The kind byte (0x01) is prepended by the transaction layer; the body starts with the
         // flag byte at payload offset 1.
@@ -186,11 +194,11 @@ impl Client {
         w.int64(client_id);
         w.byte(order.buy_sell);
         w.byte(0);
-        w.int32(scale_to(order.price, decimals) as i32);
-        w.int32(order.quantity as i32);
+        w.int32(price);
+        w.int32(quantity);
         w.byte(0);
         w.byte(cond_byte);
-        w.int32(scale_to(order.cond_value, decimals) as i32);
+        w.int32(cond_value);
         w.int32(valid_after.unix_seconds() as i32);
         w.int32(valid_before.unix_seconds() as i32);
         w.raw(&[0; 9]);

@@ -8,24 +8,65 @@ use crate::wire::Writer;
 use crate::{Error, Result};
 
 /// Converts a scaled integer between decimal scales without float arithmetic (Go
-/// `rescaleUnits`; multiplication wraps like Go's int64).
-pub(super) fn rescale_units(units: i64, from: u8, to: u8) -> i64 {
+/// `rescaleUnits`). Extra digits are truncated toward zero as in Go; unlike Go (whose
+/// multiplication wraps) an overflow is `None`.
+pub(super) fn rescale_units(units: i64, from: u8, to: u8) -> Option<i64> {
     let mut units = units;
     let mut from = from;
     while from < to {
-        units = units.wrapping_mul(10);
+        units = units.checked_mul(10)?;
         from += 1;
     }
     while from > to {
         units /= 10;
         from -= 1;
     }
-    units
+    Some(units)
 }
 
-/// The scaled form of a command price for a security with `decimals` price digits.
-pub(super) fn scale_to(d: Decimal, decimals: u8) -> i64 {
-    rescale_units(d.units, d.scale, decimals)
+/// Checks that a value fits a 32-bit wire field. Go narrows with `int32(v)`, which can turn
+/// an out-of-range price or quantity into another valid-looking order: this client refuses it
+/// (a documented deviation).
+pub(super) fn wire_i32(v: i64, what: &str) -> Result<i32> {
+    i32::try_from(v).map_err(|_| {
+        Error::InvalidArgument(format!(
+            "transaq: {what} {v} does not fit the 32-bit wire field"
+        ))
+    })
+}
+
+/// A command price rescaled to the pit `decimals` for its 32-bit wire field (extra digits
+/// truncated as in Go; an overflow is refused).
+pub(super) fn price_field(d: Decimal, decimals: u8, what: &str) -> Result<i32> {
+    match rescale_units(d.units, d.scale, decimals) {
+        Some(units) => wire_i32(units, what),
+        None => Err(Error::InvalidArgument(format!(
+            "transaq: {what} {d} does not fit the 32-bit wire field"
+        ))),
+    }
+}
+
+/// The price decimals to rescale a command price to. Without the pit decimals Go sends the
+/// units as they are (rescaled to scale 0), which is only the right price for a scale-0 value;
+/// any other scale is refused, as stop orders do.
+pub(super) fn pit_decimals(decimals: Option<u8>, price: Decimal, symbol: &Symbol) -> Result<u8> {
+    match decimals {
+        Some(d) => Ok(d),
+        None if price.scale == 0 => Ok(0),
+        None => Err(Error::InvalidArgument(format!(
+            "transaq: pit decimals for {symbol} are not loaded (I)"
+        ))),
+    }
+}
+
+/// A command quantity for its 32-bit wire field: positive and in range.
+pub(super) fn quantity_field(q: i64, what: &str) -> Result<i32> {
+    if q <= 0 {
+        return Err(Error::InvalidArgument(format!(
+            "transaq: {what} must be positive, got {q}"
+        )));
+    }
+    wire_i32(q, what)
 }
 
 /// What a command needs to know about its security and client.
@@ -116,10 +157,9 @@ impl Client {
                 go_quote(&req.client)
             )));
         };
-        let units = match r.decimals {
-            Some(d) => scale_to(req.price, d),
-            None => req.price.units,
-        };
+        let decimals = pit_decimals(r.decimals, req.price, &req.symbol)?;
+        let price = price_field(req.price, decimals, "neworder price")?;
+        let quantity = quantity_field(req.quantity, "neworder quantity")?;
         let mut w = Writer::new();
         w.byte(0);
         w.uint16(r.sec_id);
@@ -127,8 +167,8 @@ impl Client {
         w.int64(client_id);
         w.byte(req.buy_sell);
         w.byte(0);
-        w.int32(units as i32);
-        w.int32(req.quantity as i32);
+        w.int32(price);
+        w.int32(quantity);
         w.raw(&[0; 9]);
         self.inner
             .conn
@@ -192,5 +232,42 @@ impl Client {
     /// The orders known to the session in arrival order.
     pub fn orders(&self) -> Vec<Order> {
         self.lock().orders()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Without pit decimals only a scale-0 price can be sent as is (final review I5).
+    #[test]
+    fn pit_decimals_unknown() {
+        let sym = Symbol::new("TQBR", "SBER");
+        assert_eq!(pit_decimals(Some(2), Decimal::new(1, 4), &sym).unwrap(), 2);
+        assert_eq!(pit_decimals(None, Decimal::new(100, 0), &sym).unwrap(), 0);
+        let err = pit_decimals(None, Decimal::new(10000, 2), &sym).unwrap_err();
+        assert!(matches!(err, Error::InvalidArgument(_)), "{err:?}");
+        assert_eq!(
+            err.to_string(),
+            "transaq: pit decimals for TQBR:SBER are not loaded (I)"
+        );
+    }
+
+    /// Extra digits are truncated toward zero as in Go; an overflow is refused.
+    #[test]
+    fn rescale_truncates_and_checks() {
+        assert_eq!(rescale_units(100_009, 3, 2), Some(10_000));
+        assert_eq!(rescale_units(-100_009, 3, 2), Some(-10_000));
+        assert_eq!(rescale_units(i64::MAX, 0, 1), None);
+        assert_eq!(
+            price_field(Decimal::new(21_474_837, 0), 2, "p")
+                .unwrap_err()
+                .to_string(),
+            "transaq: p 2147483700 does not fit the 32-bit wire field"
+        );
+        assert_eq!(
+            quantity_field(0, "q").unwrap_err().to_string(),
+            "transaq: q must be positive, got 0"
+        );
     }
 }

@@ -1077,3 +1077,153 @@ async fn reconnect_uses_the_changed_password() {
         .expect("reconnect with the new password");
     c.poll().await.expect("poll on the new session");
 }
+
+fn expect_invalid_contains(err: Error, parts: &[&str]) {
+    assert!(matches!(err, Error::InvalidArgument(_)), "{err:?}");
+    for part in parts {
+        assert!(err.to_string().contains(part), "{err} lacks {part:?}");
+    }
+}
+
+/// Final review I5 (a documented deviation from Go, which wraps): a price whose pit units or a
+/// quantity that does not fit the 32-bit wire field, and a quantity that is not positive, are
+/// refused with InvalidArgument before anything is sent, instead of being narrowed into another
+/// valid-looking order.
+#[tokio::test]
+async fn order_values_that_do_not_fit_the_wire_are_refused() {
+    let srv = transact_server(&TRANSACT_OK);
+    let c = dial(&srv).await;
+    let too_big = 1i64 << 31;
+    // 21474836.48 at 2 decimals is 2^31 units; i64::MAX overflows the rescale itself.
+    for price in [
+        dec(too_big, 2),
+        dec(21_474_837, 0),
+        dec(i64::MAX, 0),
+        dec(-too_big - 1, 2),
+    ] {
+        let mut o = buy_order();
+        o.price = price;
+        expect_invalid_contains(
+            c.new_order(o).await.unwrap_err(),
+            &["neworder price", "32-bit"],
+        );
+    }
+    for (q, part) in [(0, "positive"), (-1, "positive"), (too_big, "32-bit")] {
+        let mut o = buy_order();
+        o.quantity = q;
+        expect_invalid_contains(
+            c.new_order(o).await.unwrap_err(),
+            &["neworder quantity", part],
+        );
+    }
+
+    let mut o = stop_order(true, false);
+    o.stop_loss.as_mut().unwrap().activation_price = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_stop_order(o).await.unwrap_err(),
+        &["stop-loss activation price", "32-bit"],
+    );
+    let mut o = stop_order(true, false);
+    o.stop_loss.as_mut().unwrap().order_price = dec(i64::MAX, 0);
+    expect_invalid_contains(
+        c.new_stop_order(o).await.unwrap_err(),
+        &["stop-loss order price", "32-bit"],
+    );
+    let mut o = stop_order(true, false);
+    o.stop_loss.as_mut().unwrap().quantity = too_big;
+    expect_invalid_contains(
+        c.new_stop_order(o).await.unwrap_err(),
+        &["stop-loss quantity", "32-bit"],
+    );
+    let mut o = stop_order(false, true);
+    o.take_profit.as_mut().unwrap().activation_price = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_stop_order(o).await.unwrap_err(),
+        &["take-profit activation price", "32-bit"],
+    );
+    for (q, part) in [(0, "positive"), (too_big, "32-bit")] {
+        let mut o = stop_order(false, true);
+        o.take_profit.as_mut().unwrap().quantity = q;
+        expect_invalid_contains(
+            c.new_stop_order(o).await.unwrap_err(),
+            &["take-profit quantity", part],
+        );
+    }
+
+    let mut o = cond_order("Bid");
+    o.price = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_cond_order(o).await.unwrap_err(),
+        &["newcondorder price", "32-bit"],
+    );
+    let mut o = cond_order("Bid");
+    o.cond_value = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_cond_order(o).await.unwrap_err(),
+        &["newcondorder condvalue", "32-bit"],
+    );
+    let mut o = cond_order("Bid");
+    o.quantity = 0;
+    expect_invalid_contains(
+        c.new_cond_order(o).await.unwrap_err(),
+        &["newcondorder quantity", "positive"],
+    );
+
+    let mut o = rps_order();
+    o.price = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_rps_order(o).await.unwrap_err(),
+        &["newrpsorder price", "32-bit"],
+    );
+    let mut o = rps_order();
+    o.quantity = 0;
+    expect_invalid_contains(
+        c.new_rps_order(o).await.unwrap_err(),
+        &["newrpsorder quantity", "positive"],
+    );
+    let mut o = repo_order();
+    o.quantity = too_big;
+    expect_invalid_contains(
+        c.new_repo_order(o).await.unwrap_err(),
+        &["newrepoorder quantity", "32-bit"],
+    );
+    let mut o = repo_order();
+    o.repo_rate = dec(too_big, 2);
+    expect_invalid_contains(
+        c.new_repo_order(o).await.unwrap_err(),
+        &["newrepoorder reporate", "32-bit"],
+    );
+    let mut o = repo_order();
+    o.repo_term = too_big;
+    expect_invalid_contains(
+        c.new_repo_order(o).await.unwrap_err(),
+        &["newrepoorder repoterm", "32-bit"],
+    );
+    let mut o = repo_order();
+    o.upper_disc = dec(i64::MAX, 0);
+    expect_invalid_contains(
+        c.new_repo_order(o).await.unwrap_err(),
+        &["newrepoorder upperdisc", "32-bit"],
+    );
+
+    assert!(transacts(&srv).is_empty(), "{:x?}", transacts(&srv));
+}
+
+/// The largest values that still fit are sent unchanged: the checks only refuse what Go would
+/// have wrapped.
+#[tokio::test]
+async fn order_values_at_the_wire_limit_are_sent() {
+    let srv = transact_server(&TRANSACT_OK);
+    let c = dial(&srv).await;
+    let mut o = buy_order();
+    o.price = dec(i64::from(i32::MAX), 2);
+    o.quantity = i64::from(i32::MAX);
+    c.new_order(o).await.expect("new_order at the limit");
+    let mut want = vec![1, 0, 0, 26, 0, 37];
+    want.extend(pack_uint(tail_client().0));
+    want.extend([b'B', 0]);
+    want.extend(pack_uint(i32::MAX as u64));
+    want.extend(pack_uint(i32::MAX as u64));
+    want.extend([0; 9]);
+    assert_eq!(one_transact(&srv), want);
+}

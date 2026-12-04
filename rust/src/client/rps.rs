@@ -5,7 +5,7 @@
 //! are encoded.
 
 use super::Client;
-use super::orders::{invalid, is_side, rescale_units, scale_to};
+use super::orders::{invalid, is_side, pit_decimals, price_field, quantity_field, wire_i32};
 use crate::model::{Decimal, NewRPSOrder, NewRepoOrder, Symbol, TransactionId};
 use crate::session::TxKind;
 use crate::wire::Writer;
@@ -18,8 +18,8 @@ fn rps_order_payload(
     board: u16,
     client_id: i64,
     side: u8,
-    price: i64,
-    quantity: i64,
+    price: i32,
+    quantity: i32,
 ) -> Vec<u8> {
     let mut w = Writer::new();
     w.uint16(sec_id);
@@ -28,25 +28,25 @@ fn rps_order_payload(
     w.byte(side);
     w.byte(0);
     w.raw(&[0; 11]);
-    w.int32(price as i32);
-    w.int32(quantity as i32);
+    w.int32(price);
+    w.int32(quantity);
     w.raw(&[0; 5]);
     w.into_bytes()
 }
 
-/// The fields of the 39-byte O repo payload.
+/// The fields of the 39-byte O repo payload, already checked against their 32-bit wire fields.
 struct RepoFields {
     sec_id: u16,
     board: u16,
     client_id: i64,
     side: u8,
-    price: i64,
-    quantity: i64,
-    repo_term: i64,
-    repo_rate: i64,
-    start_disc: i64,
-    lower_disc: i64,
-    upper_disc: i64,
+    price: i32,
+    quantity: i32,
+    repo_term: i32,
+    repo_rate: i32,
+    start_disc: i32,
+    lower_disc: i32,
+    upper_disc: i32,
     block: u8,
 }
 
@@ -58,15 +58,15 @@ fn repo_order_payload(f: &RepoFields) -> Vec<u8> {
     w.byte(f.side);
     w.byte(0);
     w.raw(&[0; 11]);
-    w.int32(f.repo_term as i32);
+    w.int32(f.repo_term);
     w.byte(0);
     w.byte(0);
-    w.int32(f.repo_rate as i32);
-    w.int32(f.price as i32);
-    w.int32(f.quantity as i32);
-    w.int32(f.start_disc as i32);
-    w.int32(f.lower_disc as i32);
-    w.int32(f.upper_disc as i32);
+    w.int32(f.repo_rate);
+    w.int32(f.price);
+    w.int32(f.quantity);
+    w.int32(f.start_disc);
+    w.int32(f.lower_disc);
+    w.int32(f.upper_disc);
     w.byte(f.block);
     w.raw(&[0; 2]);
     w.into_bytes()
@@ -74,14 +74,21 @@ fn repo_order_payload(f: &RepoFields) -> Vec<u8> {
 
 impl Client {
     /// The security, board, numeric client id and price decimals of an RPS/REPO command. An
-    /// unknown client is the DLL text "Wrong client specifited."; unlike stop orders missing
-    /// decimals mean scale 0.
-    fn rps_parts(&self, symbol: &Symbol, client: &str, union: &str) -> Result<(u16, u16, i64, u8)> {
+    /// unknown client is the DLL text "Wrong client specifited."; missing decimals mean scale 0
+    /// for a scale-0 price and are refused for any other (see `pit_decimals`).
+    fn rps_parts(
+        &self,
+        symbol: &Symbol,
+        client: &str,
+        union: &str,
+        price: Decimal,
+    ) -> Result<(u16, u16, i64, u8)> {
         let r = self.resolve(symbol, client, union)?;
         let Some(client_id) = r.client_id else {
             return Err(invalid("Wrong client specifited."));
         };
-        Ok((r.sec_id, r.board, client_id, r.decimals.unwrap_or(0)))
+        let decimals = pit_decimals(r.decimals, price, symbol)?;
+        Ok((r.sec_id, r.board, client_id, decimals))
     }
 
     /// Sends newrpsorder (TRN_NEWRPSREPO 0x04) with the O base payload.
@@ -90,16 +97,10 @@ impl Client {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
         let (sec_id, board, client_id, decimals) =
-            self.rps_parts(&order.symbol, &order.client, &order.union)?;
-        let price = scale_to(order.price, decimals);
-        let body = rps_order_payload(
-            sec_id,
-            board,
-            client_id,
-            order.buy_sell,
-            price,
-            order.quantity,
-        );
+            self.rps_parts(&order.symbol, &order.client, &order.union, order.price)?;
+        let price = price_field(order.price, decimals, "newrpsorder price")?;
+        let quantity = quantity_field(order.quantity, "newrpsorder quantity")?;
+        let body = rps_order_payload(sec_id, board, client_id, order.buy_sell, price, quantity);
         self.inner.conn.transact(TxKind::NEW_RPS_REPO, body).await
     }
 
@@ -110,22 +111,21 @@ impl Client {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
         let (sec_id, board, client_id, decimals) =
-            self.rps_parts(&order.symbol, &order.client, &order.union)?;
+            self.rps_parts(&order.symbol, &order.client, &order.union, order.price)?;
         let one = Decimal::new(100, 2);
         let or_one = |d: Decimal| if d == Decimal::default() { one } else { d };
-        let scale2 = |d: Decimal| rescale_units(d.units, d.scale, 2);
         let fields = RepoFields {
             sec_id,
             board,
             client_id,
             side: order.buy_sell,
-            price: scale_to(order.price, decimals),
-            quantity: order.quantity,
-            repo_term: order.repo_term,
-            repo_rate: scale2(order.repo_rate),
-            start_disc: scale2(or_one(order.start_disc)),
-            lower_disc: scale2(or_one(order.lower_disc)),
-            upper_disc: scale2(or_one(order.upper_disc)),
+            price: price_field(order.price, decimals, "newrepoorder price")?,
+            quantity: quantity_field(order.quantity, "newrepoorder quantity")?,
+            repo_term: wire_i32(order.repo_term, "newrepoorder repoterm")?,
+            repo_rate: price_field(order.repo_rate, 2, "newrepoorder reporate")?,
+            start_disc: price_field(or_one(order.start_disc), 2, "newrepoorder startdisc")?,
+            lower_disc: price_field(or_one(order.lower_disc), 2, "newrepoorder lowerdisc")?,
+            upper_disc: price_field(or_one(order.upper_disc), 2, "newrepoorder upperdisc")?,
             block: if order.block == 0 { b'N' } else { order.block },
         };
         self.inner
