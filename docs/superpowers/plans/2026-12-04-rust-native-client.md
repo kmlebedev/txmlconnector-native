@@ -6,13 +6,13 @@
 
 **Architecture:** crate в `rust/`, модули повторяют Go-пакеты один к одному: `model`, `crypto`, `wire`, `records`, `session`, `client`, `testserver`. Сетевой ввод-вывод на tokio. Соединением владеет задача-актор (`session::actor`), которая всегда доводит начатый обмен до конца. Эталон DLL доходит до Rust по цепочке: Go-тест `native/rustgolden_test.go` пишет события клиента в JSON, а Rust проигрывает те же сценарии и сравнивает результат.
 
-**Tech Stack:** Rust stable (edition 2024, `rust-version = "1.85"`), tokio, sha1, thiserror, encoding_rs, serde (опционально); для тестов flate2, hex, serde_json. В Go — только тестовый файл `native/rustgolden_test.go`.
+**Tech Stack:** Rust 1.100.1 (edition 2024, toolchain закреплён), tokio, sha1, thiserror, encoding_rs, serde (опционально); для тестов flate2, hex, serde_json. В Go — только тестовый файл `native/rustgolden_test.go`.
 
 **Spec:** [docs/superpowers/specs/2026-12-04-rust-native-client-design.md](../specs/2026-12-04-rust-native-client-design.md)
 
 ## Global Constraints
 
-- Rust edition 2024, `rust-version = "1.85"`. Зависимости runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`, `io-util`), `sha1`, `thiserror`, `encoding_rs`; опциональная `serde` (feature `serde`, derive). Dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2`, `hex`, `serde_json`, `serde`. Прочие зависимости — только с согласия пользователя.
+- Rust 1.100.1 (решение пользователя): `rust/rust-toolchain.toml` с `channel = "1.100.1"` и компонентами `rustfmt`, `clippy`; `rust-version = "1.100.1"`; edition 2024; CI использует `dtolnay/rust-toolchain@1.100.1`. Зависимости runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`, `io-util`), `sha1`, `thiserror`, `encoding_rs`; опциональная `serde` (feature `serde`, derive). Dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2`, `hex`, `serde_json`, `serde`. Прочие зависимости — только с согласия пользователя.
 - Секреты не попадают в код, фикстуры, логи и `Debug`. Логин и пароль берутся только из `std::env::var("TC_LOGIN"/"TC_PASSWORD")`. В тестах используются обезличенные `TESTLOGIN`/`TESTCLIENT`/`TESTUNION` и тестовый пароль из Go-тестов (`testPassword` в `native/*_test.go`).
 - Деньги и объёмы — `model::Decimal { units: i64, scale: u8 }`. `f64` только там, где в Go `float64` (на проводе `D`). Время — `model::Timestamp` (UTC).
 - `RQ_TRANSACT` никогда не повторяется автоматически. Если исход неизвестен — `Error::OutcomeUnknown { transaction_id }`.
