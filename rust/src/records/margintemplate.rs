@@ -25,10 +25,11 @@ use crate::model::{
 //   - a declared encoding other than UTF-8 and a version other than 1.0 are errors;
 //   - the first element is read, anything after it is ignored.
 // Divergences: quick-xml is not used (its tokenizer cannot reproduce Go's errors for
-// malformed markup, see the fuzz notes in the task report). The only input outside Go's
-// behaviour is byte-level: the document is already a Rust `String` (cp1251 decoded), so
-// Go's `invalid UTF-8` error cannot occur, and the `strconv.Quote` of an integer error
-// treats a few non-printable Unicode characters (format characters) as printable.
+// malformed markup, see the fuzz notes in the task report). The document is already a Rust
+// `String`, so Go's `invalid UTF-8` error cannot occur. The cp1251 step in front of this
+// parser is shared with the rest of the crate and is handled elsewhere (for example byte
+// 0x98 decodes differently in Go's x/text and in encoding_rs); this module does not claim
+// parity for it. Quoting in error texts uses Go's `IsPrint` tables (`model::goquote`).
 // The document must already be inflated (the zlib step belongs to the session layer).
 
 use super::xml_tables::{FIRST, SECOND};
@@ -380,7 +381,7 @@ impl Lexer<'_> {
                 }
                 data.truncate(data.len() - 2);
                 if target == "xml" {
-                    check_declaration(&String::from_utf8_lossy(&data))?;
+                    check_declaration(&data)?;
                 }
                 return Ok(Some(Token::Other));
             }
@@ -502,50 +503,53 @@ impl Lexer<'_> {
     }
 }
 
-/// Go's `procInst`: the quoted value of the first `param=` followed by a quote.
-fn proc_inst(param: &str, s: &str) -> String {
-    let key = format!("{param}=");
+/// Go's `procInst` on bytes: the quoted value of the first `param=` followed by a quote.
+fn proc_inst(param: &str, s: &[u8]) -> Vec<u8> {
+    let mut key = param.as_bytes().to_vec();
+    key.push(b'=');
+    let find = |hay: &[u8], needle: &[u8]| hay.windows(needle.len()).position(|w| w == needle);
     let mut i = 0;
     let mut sep = None;
     while i < s.len() {
         let sub = &s[i..];
-        let Some(k) = sub.find(&key) else {
-            return String::new();
+        let Some(k) = find(sub, &key) else {
+            return Vec::new();
         };
         if key.len() + k >= sub.len() {
-            return String::new();
+            return Vec::new();
         }
         i += key.len() + k + 1;
-        let c = sub.as_bytes()[key.len() + k];
+        let c = sub[key.len() + k];
         if c == b'\'' || c == b'"' {
             sep = Some(c);
             break;
         }
     }
     let Some(sep) = sep else {
-        return String::new();
+        return Vec::new();
     };
-    match s[i..].find(char::from(sep)) {
-        Some(j) => s[i..i + j].to_owned(),
-        None => String::new(),
+    match s[i..].iter().position(|&c| c == sep) {
+        Some(j) => s[i..i + j].to_vec(),
+        None => Vec::new(),
     }
 }
 
 /// encoding/xml refuses a declared non-UTF-8 encoding without a charset reader (the Go
 /// decoder has none) and a version other than 1.0.
-fn check_declaration(content: &str) -> Result<()> {
+fn check_declaration(content: &[u8]) -> Result<()> {
     let ver = proc_inst("version", content);
-    if !ver.is_empty() && ver != "1.0" {
+    if !ver.is_empty() && ver != b"1.0" {
         return Err(bad(format_args!(
             "xml: unsupported version {}; only version 1.0 is supported",
-            go_quote(&ver)
+            go_quote(&String::from_utf8_lossy(&ver))
         )));
     }
     let enc = proc_inst("encoding", content);
-    if !enc.is_empty() && !enc.eq_ignore_ascii_case("utf-8") {
+    // strings.EqualFold(enc, "utf-8"): no non-ASCII character folds to one of u, t, f, -, 8.
+    if !enc.is_empty() && !enc.eq_ignore_ascii_case(b"utf-8") {
         return Err(bad(format_args!(
             "xml: encoding {} declared but Decoder.CharsetReader is nil",
-            go_quote(&enc)
+            go_quote(&String::from_utf8_lossy(&enc))
         )));
     }
     Ok(())
@@ -585,6 +589,10 @@ fn parse_xml(s: &str) -> Result<Element> {
             Token::Other => {}
             Token::Start { name, attrs, empty } => {
                 let field = int_field(&open, &name.local);
+                // Only the root (depth 0), its children and their children are read later
+                // (`Element::path`); deeper elements are validated and dropped, so memory
+                // and the drop of the tree do not grow with the nesting depth.
+                let keep = open.len() <= 2;
                 let mut el = Element {
                     name: name.local.clone(),
                     ..Default::default()
@@ -593,11 +601,17 @@ fn parse_xml(s: &str) -> Result<Element> {
                     if field == Some(k.local.as_str()) {
                         parse_go_int(&v)?;
                     }
-                    el.attrs.push((k.local, v));
+                    if keep {
+                        el.attrs.push((k.local, v));
+                    }
                 }
                 if empty {
                     match open.last_mut() {
-                        Some((_, parent)) => parent.children.push(el),
+                        Some((_, parent)) => {
+                            if keep {
+                                parent.children.push(el);
+                            }
+                        }
                         None => return Ok(el),
                     }
                 } else {
@@ -627,8 +641,13 @@ fn parse_xml(s: &str) -> Result<Element> {
                     )));
                 }
                 let (_, done) = open.pop().expect("checked above");
+                let keep = open.len() <= 2;
                 match open.last_mut() {
-                    Some((_, parent)) => parent.children.push(done),
+                    Some((_, parent)) => {
+                        if keep {
+                            parent.children.push(done);
+                        }
+                    }
                     None => return Ok(done),
                 }
             }
@@ -657,7 +676,7 @@ fn rule(e: &Element) -> Result<MarginRule> {
             continue; // absent: 0, as the DLL prints reserate 0.00 (S)
         }
         *dst = parse_decimal(src).map_err(|err| {
-            RecordsError::Malformed(format!("margin template rate {src:?}: {err}"))
+            RecordsError::Malformed(format!("margin template rate {}: {err}", go_quote(src)))
         })?;
     }
     Ok(r)
@@ -1034,5 +1053,141 @@ mod tests {
         }
         println!("mismatches {mismatches}");
         assert_eq!(mismatches, 0);
+    }
+
+    // Round 3 I-1: a declaration whose value holds a multi-byte character (cp1251 byte 0x8d
+    // decodes to U+008D) used to panic on a char boundary in procInst; Go reads bytes.
+    #[test]
+    fn margin_template_declaration_with_multibyte_value() {
+        let doc = b"<?xml version=\x8d?><template id=\"1\"/>";
+        assert_eq!(parse_margin_template(doc).unwrap().id, 1);
+        let doc = b"<?xml version=\"1.0\" encoding=\"\x8d\"?><template id=\"1\"/>";
+        let err = parse_margin_template(doc).unwrap_err().to_string();
+        // cp1251 0x8d is U+040C, printable for Go's %q.
+        assert_eq!(
+            err,
+            "margin template: xml: encoding \"\u{40c}\" declared but Decoder.CharsetReader is nil"
+        );
+    }
+
+    // Round 3 I-2: nesting depth must not cost recursion (tree drop) or an abort; Go reads it.
+    #[test]
+    fn margin_template_deep_nesting_on_a_small_stack() {
+        let n = 200_000;
+        let mut doc = String::from("<template id=\"1\">");
+        doc.push_str(&"<a>".repeat(n));
+        doc.push_str(&"</a>".repeat(n));
+        doc.push_str("</template>");
+        let t = std::thread::Builder::new()
+            .stack_size(2 << 20)
+            .spawn(move || parse_margin_template(doc.as_bytes()).map(|t| t.id))
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(t.unwrap(), 1);
+        // The mapped depths still work with unmapped siblings around them.
+        let t = parse(
+            r#"<template id="1"><x><y><z/></y></x><instruments><deep><instr mkt="9"/></deep><instr mkt="3"/></instruments></template>"#,
+        )
+        .unwrap();
+        assert_eq!(t.instruments.len(), 1);
+    }
+
+    // Round 3 M-1: the rate in the error is quoted like Go's %q.
+    #[test]
+    fn margin_template_rate_error_uses_go_quote() {
+        // cp1251 0xa0 is U+00A0, which Go's %q escapes.
+        let err = parse_margin_template(b"<template id=\"1\" long=\"1\xa02\"/>")
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.starts_with("margin template rate \"1\\u00a02\": decimal \"1\\u00a02\": "),
+            "{err}"
+        );
+    }
+}
+
+/// Full-dump harness for fuzz comparison with Go: `R3_IN` has one hex-encoded document per
+/// line, `R3_OUT` receives the result per document (compare with the output of a Go program
+/// printing `ParseMarginTemplate` results in the same format).
+#[cfg(test)]
+mod fuzz_dump {
+    use std::fmt::Write as _;
+
+    use super::*;
+    use crate::model::{Decimal, MarginRule};
+
+    fn hx(b: &[u8]) -> String {
+        b.iter().map(|c| format!("{c:02x}")).collect()
+    }
+
+    fn unhex(s: &str) -> Vec<u8> {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+            .collect()
+    }
+
+    fn d(x: &Decimal) -> String {
+        format!("{}/{}", x.units, x.scale)
+    }
+
+    fn r(x: &MarginRule) -> String {
+        format!(
+            "{}{}{}{} {} {} {} {}",
+            u8::from(x.tradeable),
+            u8::from(x.longable),
+            u8::from(x.shortable),
+            u8::from(x.marketable),
+            d(&x.long),
+            d(&x.short),
+            d(&x.r_long),
+            d(&x.r_short)
+        )
+    }
+
+    #[test]
+    #[ignore = "needs R3_IN and R3_OUT"]
+    fn margin_fuzz_dump() {
+        let docs = std::fs::read_to_string(std::env::var("R3_IN").unwrap()).unwrap();
+        let mut out = String::new();
+        for line in docs.lines() {
+            match parse_margin_template(&unhex(line)) {
+                Err(e) => writeln!(out, "ERR {}", e.to_string().replace('\n', "\\n")).unwrap(),
+                Ok(t) => {
+                    let mut ls: Vec<String> = Vec::new();
+                    for (k, v) in &t.markets {
+                        ls.push(format!("M{}={}", k, r(v)));
+                    }
+                    for (k, v) in &t.classes {
+                        ls.push(format!(
+                            "C{},{}={}",
+                            hx(k.letter.as_bytes()),
+                            k.market,
+                            r(v)
+                        ));
+                    }
+                    for (k, v) in &t.instruments {
+                        ls.push(format!(
+                            "I{},{}={}",
+                            hx(k.sec_code.as_bytes()),
+                            k.market,
+                            r(v)
+                        ));
+                    }
+                    ls.sort();
+                    writeln!(
+                        out,
+                        "OK {} {} {} | {}",
+                        t.id,
+                        hx(t.name.as_bytes()),
+                        r(&t.default),
+                        ls.join(" ")
+                    )
+                    .unwrap();
+                }
+            }
+        }
+        std::fs::write(std::env::var("R3_OUT").unwrap(), out).unwrap();
     }
 }
