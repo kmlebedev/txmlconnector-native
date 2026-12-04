@@ -77,9 +77,10 @@ async fn server_time_difference_local_wall() {
         );
         c.close().await.unwrap();
     }
-    // Without an offset the host is taken as UTC.
     let srv = time_server(0);
-    let c = dial(&srv).await;
+    let mut cfg = config(&srv);
+    cfg.local_utc_offset_secs = Some(0);
+    let c = Client::dial(cfg).await.unwrap();
     let secs = c.server_time_difference().await.unwrap().signed_secs();
     assert!((-1..=1).contains(&secs), "{secs}");
     // The RQ_TIME of the load plus the one of the call.

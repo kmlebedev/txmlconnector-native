@@ -3,6 +3,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::Client;
+use super::localzone::{Zone, host_zone};
 use crate::model::Market;
 use crate::{Error, Result};
 
@@ -42,9 +43,11 @@ impl Client {
     /// seconds. Comparing it with the UTC clock would mix in the host offset and give a wrong
     /// difference outside UTC.
     ///
-    /// The local wall clock is the UTC clock shifted by
-    /// [`ClientConfig::local_utc_offset_secs`](crate::ClientConfig::local_utc_offset_secs) (0
-    /// when unset): the standard library has no time zone database.
+    /// The local wall clock is the UTC clock shifted by the host zone offset at that instant,
+    /// resolved like Go's `time.Local`: `$TZ`, then `/etc/localtime`, TZif files including the
+    /// POSIX TZ footer (docs/protocol/commands.md). On Windows, or when no zone can be loaded,
+    /// the host is taken as UTC (Go's fallback). [`ClientConfig::local_utc_offset_secs`]
+    /// (crate::ClientConfig::local_utc_offset_secs) overrides the lookup.
     ///
     /// Unlike the DLL, which keeps a ring of samples and applies the RQL correction with a
     /// 3/2/1 weighted average (docs/protocol/commands.md), this is the instant difference of
@@ -55,7 +58,7 @@ impl Client {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or_else(|e| -(e.duration().as_secs() as i64), |d| d.as_secs() as i64);
-        let local_wall = now + i64::from(self.inner.cfg.local_utc_offset_secs.unwrap_or(0));
+        let local_wall = local_wall_secs(now, self.inner.cfg.local_utc_offset_secs, host_zone());
         let diff = st
             .wall
             .unix_seconds()
@@ -78,5 +81,45 @@ impl Client {
             .as_ref()
             .map(|c| c.startup().markets.clone())
             .unwrap_or_default()
+    }
+}
+
+/// The local wall clock of the Unix instant `now` as fake UTC seconds: shifted by the explicit
+/// offset, else by the zone offset at `now`.
+fn local_wall_secs(now: i64, override_secs: Option<i32>, zone: &Zone) -> i64 {
+    let off = override_secs.unwrap_or_else(|| zone.offset_at(now));
+    now.saturating_add(i64::from(off))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_wall_uses_override_then_zone() {
+        let berlin = Zone::from_tzif(
+            &std::fs::read(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/testdata/zoneinfo/Europe/Berlin"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let summer = 1_782_864_000; // 2026-07-01T00:00:00Z
+        assert_eq!(local_wall_secs(summer, None, &berlin), summer + 7200);
+        assert_eq!(local_wall_secs(summer, None, &Zone::utc()), summer);
+        assert_eq!(local_wall_secs(summer, Some(-3600), &berlin), summer - 3600);
+        // Winter: CET.
+        assert_eq!(
+            local_wall_secs(summer - 180 * 86_400, None, &berlin),
+            summer - 180 * 86_400 + 3600
+        );
+    }
+
+    #[test]
+    fn time_diff_sign() {
+        assert_eq!(TimeDiff::from_secs(-2).signed_secs(), -2);
+        assert!(TimeDiff::from_secs(-2).negative);
+        assert_eq!(TimeDiff::from_secs(5).abs, Duration::from_secs(5));
     }
 }

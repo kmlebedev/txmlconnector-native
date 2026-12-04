@@ -456,22 +456,26 @@ mod tests {
 
         // Job 1 holds the actor until the gate opens, then panics (the actor task exits).
         let (gate_tx, gate_rx) = oneshot::channel::<()>();
+        let (started_tx, started_rx) = oneshot::channel::<()>();
         let h1 = h.clone();
         let blocker = tokio::spawn(async move {
             let _ = h1
                 .exec::<(), _>(move |_c| {
                     Box::pin(async move {
+                        let _ = started_tx.send(());
                         let _ = gate_rx.await;
                         panic!("actor job panics on purpose");
                     })
                 })
                 .await;
         });
+        // Job 1 is running inside the actor: the queue is empty again.
+        started_rx.await.unwrap();
         // Job 2 is queued behind it.
         let h2 = h.clone();
         let tx_task =
             tokio::spawn(async move { h2.transact(TxKind::NEW_ORDER, b"body".to_vec()).await });
-        // Job 1 was taken by the actor (one slot freed) and job 2 is waiting in the queue.
+        // Job 2 is waiting in the queue (one slot used).
         while h.tx.capacity() != QUEUE - 1 {
             tokio::task::yield_now().await;
         }

@@ -5,6 +5,7 @@
 //! end-of-load account store in `accounts`, the `<security>` conversion in `security`.
 
 mod accounts;
+mod localzone;
 mod security;
 mod service;
 
@@ -87,9 +88,9 @@ pub struct ClientConfig {
     pub push_u_limits: Duration,
     /// The client refresh period of the positions request; stored only.
     pub push_pos_equity: Duration,
-    /// Offset of the host local time from UTC in seconds, used by
-    /// [`Client::server_time_difference`]; UTC when `None`. The standard library has no time
-    /// zone database, so a caller on a non-UTC host sets it to match the DLL.
+    /// Overrides the offset of the local time from UTC in seconds used by
+    /// [`Client::server_time_difference`]; the host zone (Go `time.Local`: `$TZ`,
+    /// `/etc/localtime`; UTC on Windows) when `None`.
     pub local_utc_offset_secs: Option<i32>,
     /// Opens the connection; a TCP connection when `None`.
     pub dial: Option<DialFn>,
@@ -206,25 +207,61 @@ fn is_zero_client(ci: &ClientInfo) -> bool {
         && ci.addresses.is_empty()
 }
 
-/// A description of this host (Go `DefaultClientInfo`): host and user from the environment, the
-/// OS as `goos/goarch `.
-fn default_client_info() -> ClientInfo {
-    let env = |names: &[&str]| {
-        names
-            .iter()
-            .find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()))
-            .unwrap_or_default()
-    };
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        "x86" => "386",
+/// Go's `GOOS` name of a Rust `std::env::consts::OS` value.
+fn go_os(os: &str) -> &str {
+    match os {
+        "macos" => "darwin",
         other => other,
-    };
+    }
+}
+
+/// Go's `GOARCH` name of a Rust `std::env::consts::ARCH` value; `little` is the target byte
+/// order, which Go folds into the name for MIPS and PowerPC 64.
+fn go_arch(arch: &str, little: bool) -> String {
+    match arch {
+        "x86_64" => "amd64".into(),
+        "aarch64" => "arm64".into(),
+        "x86" => "386".into(),
+        "loongarch64" => "loong64".into(),
+        "powerpc64" if little => "ppc64le".into(),
+        "powerpc64" => "ppc64".into(),
+        "mips" if little => "mipsle".into(),
+        "mips64" if little => "mips64le".into(),
+        other => other.to_owned(),
+    }
+}
+
+/// The host name like Go's `os.Hostname`: on Linux `/proc/sys/kernel/hostname`, elsewhere (and
+/// when that fails) the environment; there is no `gethostname` without a dependency.
+fn host_name() -> String {
+    #[cfg(target_os = "linux")]
+    if let Ok(h) = std::fs::read_to_string("/proc/sys/kernel/hostname") {
+        let h = h.trim_end_matches('\n');
+        if !h.is_empty() {
+            return h.to_owned();
+        }
+    }
+    env_first(&["HOSTNAME", "COMPUTERNAME", "HOST"])
+}
+
+fn env_first(names: &[&str]) -> String {
+    names
+        .iter()
+        .find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()))
+        .unwrap_or_default()
+}
+
+/// A description of this host (Go `DefaultClientInfo`): host name, user from the environment,
+/// the OS as `goos/goarch `.
+fn default_client_info() -> ClientInfo {
     ClientInfo {
-        computer_name: env(&["HOSTNAME", "COMPUTERNAME", "HOST"]),
-        user_name: env(&["USER", "USERNAME", "LOGNAME"]),
-        os: format!("{}/{arch} ", std::env::consts::OS),
+        computer_name: host_name(),
+        user_name: env_first(&["USER", "USERNAME", "LOGNAME"]),
+        os: format!(
+            "{}/{} ",
+            go_os(std::env::consts::OS),
+            go_arch(std::env::consts::ARCH, cfg!(target_endian = "little"))
+        ),
         ..Default::default()
     }
 }
@@ -678,6 +715,36 @@ mod tests {
                 "{request:?} {ttl:?}"
             );
         }
+    }
+
+    #[test]
+    fn go_platform_names() {
+        assert_eq!(go_os("macos"), "darwin");
+        assert_eq!(go_os("linux"), "linux");
+        assert_eq!(go_os("windows"), "windows");
+        for (rust, little, want) in [
+            ("x86_64", true, "amd64"),
+            ("aarch64", true, "arm64"),
+            ("x86", true, "386"),
+            ("loongarch64", true, "loong64"),
+            ("powerpc64", false, "ppc64"),
+            ("powerpc64", true, "ppc64le"),
+            ("mips", true, "mipsle"),
+            ("mips64", false, "mips64"),
+            ("riscv64", true, "riscv64"),
+            ("s390x", false, "s390x"),
+        ] {
+            assert_eq!(go_arch(rust, little), want, "{rust}");
+        }
+    }
+
+    #[test]
+    fn default_client_info_uses_go_names() {
+        let ci = default_client_info();
+        assert!(ci.os.ends_with(' ') && ci.os.contains('/'), "{:?}", ci.os);
+        assert!(!ci.os.starts_with("macos/"), "{:?}", ci.os);
+        #[cfg(target_os = "linux")]
+        assert!(!ci.computer_name.is_empty());
     }
 
     #[test]

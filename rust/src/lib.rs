@@ -1,5 +1,7 @@
 //! Pure Rust TRANSAQ (Finam) native client, wire-compatible with `txmlconnector64.dll`.
 #![warn(missing_docs)]
+// Every type in a public signature must be nameable from the crate root.
+#![warn(unnameable_types)]
 
 mod client;
 mod error;
@@ -17,6 +19,7 @@ pub use client::{
     Client, ClientConfig, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities, Stats, TimeDiff,
 };
 pub use error::{Error, Result};
+pub use session::{ClientInfo, Info, VersionInfo};
 pub use transport::{AsyncStream, DialFn};
 
 /// A fake TRANSAQ server for offline tests (port of `native/testserver`).
