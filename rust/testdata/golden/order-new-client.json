@@ -1,0 +1,68 @@
+{
+ "scenario": "order-new-client",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "../rust/testdata/golden/inputs/client-snapshot.hex",
+ "subscribe": [],
+ "mains": [
+  "../rust/testdata/golden/inputs/order-new-client.hex"
+ ],
+ "load": [
+  {
+   "ClientAccount": {
+    "ID": "TESTCLIEN",
+    "Type": "leverage",
+    "Currency": "RUB",
+    "Union": "",
+    "FortsAcc": "",
+    "Market": 1,
+    "Removed": false
+   }
+  }
+ ],
+ "batches": [
+  [
+   {
+    "Order": {
+     "TransactionID": 1,
+     "OrderNo": 4242,
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "Union": "",
+     "Client": "TESTCLIEN",
+     "Status": 1,
+     "BuySell": 66,
+     "Time": 11,
+     "AcceptTime": 999,
+     "WithdrawTime": 0,
+     "BrokerRef": "TESTCLIEN",
+     "SettleCode": "",
+     "Value": {
+      "Units": 0,
+      "Scale": 0
+     },
+     "WithinPos": true,
+     "Balance": 1,
+     "Price": {
+      "Units": 10000,
+      "Scale": 2
+     },
+     "Quantity": 333,
+     "Yield": {
+      "Units": 555,
+      "Scale": 2
+     },
+     "Condition": 1,
+     "ConditionValue": {
+      "Units": 7,
+      "Scale": 2
+     },
+     "ValidAfter": 8,
+     "ValidBefore": 9,
+     "Hidden": 0,
+     "Result": ""
+    }
+   }
+  ]
+ ]
+}

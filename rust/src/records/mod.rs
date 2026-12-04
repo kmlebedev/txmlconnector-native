@@ -95,6 +95,8 @@ pub(crate) use stoporder::parse_stop_order;
 pub(crate) use ticks::{TAG_TICK, parse_tick_record, parse_ticks_reply};
 
 #[cfg(test)]
+mod golden_tests;
+#[cfg(test)]
 mod robust_tests;
 
 use crate::wire;

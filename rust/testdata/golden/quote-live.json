@@ -1,0 +1,638 @@
+{
+ "scenario": "quote-live",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/quote-live.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Quotes": {
+     "Symbol": {
+      "Board": "TQBR",
+      "SecCode": "GAZP"
+     },
+     "SecID": 379,
+     "Board": "TQBR",
+     "Levels": [
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11203,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 300,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11202,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 10324,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11201,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 432,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11200,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 4147,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11199,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 1425,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11198,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 1595,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11197,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 639,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11196,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 671,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11195,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 1236,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11194,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 247,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11208,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 1
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11213,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 74
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11214,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 102
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11215,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 8803
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11216,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11217,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11218,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11219,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11220,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "GAZP"
+       },
+       "SecID": 379,
+       "Price": {
+        "Units": 11221,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 509
+      }
+     ]
+    }
+   },
+   {
+    "Quotes": {
+     "Symbol": {
+      "Board": "TQBR",
+      "SecCode": "SBER"
+     },
+     "SecID": 26,
+     "Board": "TQBR",
+     "Levels": [
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29142,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 32,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29141,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 1370,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29140,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 2,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29139,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 10,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29138,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 2200,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29137,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 12,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29136,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 8506,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29135,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 26,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29134,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 4,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29133,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 9,
+       "Sell": 0
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29146,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 2246
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29147,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 206
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29148,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 206
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29149,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 206
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29151,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 13371
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29155,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 1
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29158,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 150
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29161,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 196
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29162,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 206
+      },
+      {
+       "Symbol": {
+        "Board": "TQBR",
+        "SecCode": "SBER"
+       },
+       "SecID": 26,
+       "Price": {
+        "Units": 29163,
+        "Scale": 2
+       },
+       "Source": "",
+       "Yield": null,
+       "Buy": 0,
+       "Sell": 206
+      }
+     ]
+    }
+   }
+  ]
+ ]
+}

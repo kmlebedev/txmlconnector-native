@@ -200,6 +200,12 @@ impl Server {
         self.lock().pending.extend_from_slice(&payload);
     }
 
+    /// The number of queued RQ_MAIN payload bytes ([`Server::queue_main`] and
+    /// `after_subscribe`) the server has not answered yet (Go `PendingMain`).
+    pub fn pending_main(&self) -> usize {
+        self.lock().pending.len()
+    }
+
     /// Sets a custom reply for a request type; `f` gets the request payload and returns the
     /// reply flags and payload.
     pub fn handle(&self, typ: u8, f: impl Fn(&[u8]) -> (u8, Vec<u8>) + Send + Sync + 'static) {

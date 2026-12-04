@@ -1,0 +1,6220 @@
+{
+ "scenario": "secparam-known",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "../rust/testdata/golden/inputs/secparam-snapshot.hex",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/secparam-live.hex.gz"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AFLT"
+     },
+     "SecID": 25191,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3272739,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2148678,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1074914,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1093.XHKG"
+     },
+     "SecID": 25194,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3260526,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2330635,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1144047,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "HYDR"
+     },
+     "SecID": 25232,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3243014,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2533142,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1229208,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "LKOH"
+     },
+     "SecID": 25233,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3221221,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2758925,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1329507,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MSNG"
+     },
+     "SecID": 25242,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3181569,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2991949,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1449208,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MSRS"
+     },
+     "SecID": 25243,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3125983,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3223046,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1587115,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MTLR"
+     },
+     "SecID": 25245,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 3035915,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3438672,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1742500,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NVTK"
+     },
+     "SecID": 25246,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2903184,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3629513,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1937500,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1578.XHKG"
+     },
+     "SecID": 25247,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2714607,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3768451,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2215000,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "OGKB"
+     },
+     "SecID": 25248,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2470316,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3844510,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2580000,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "3199.XHKG"
+     },
+     "SecID": 25265,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2181852,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3859121,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3025000,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "RTKM"
+     },
+     "SecID": 25266,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1902425,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3841949,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3514443,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "RTKMP"
+     },
+     "SecID": 25332,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1789132,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3823795,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3821324,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0219.XHKG"
+     },
+     "SecID": 25339,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1675839,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3811628,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3826899,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0288.XHKG"
+     },
+     "SecID": 25347,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2061834,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2417045,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1275883,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0315.XHKG"
+     },
+     "SecID": 25348,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2231355,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2340675,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1035718,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0570.XHKG"
+     },
+     "SecID": 25349,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2388996,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2245557,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 780611,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1177.XHKG"
+     },
+     "SecID": 25350,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2528640,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2130746,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 545113,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1277.XHKG"
+     },
+     "SecID": 25351,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2646200,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1991916,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 350939,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0020.XHKG"
+     },
+     "SecID": 25352,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2734165,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1822392,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 204863,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0041.XHKG"
+     },
+     "SecID": 25353,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2791181,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1631341,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 105104,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TATN"
+     },
+     "SecID": 25354,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2821230,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1370976,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 44536,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TATNP"
+     },
+     "SecID": 25356,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2828541,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1276508,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 16034,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SBER"
+     },
+     "SecID": 25358,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1562546,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3803388,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3826899,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SBERP"
+     },
+     "SecID": 25363,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2826662,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1178419,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3564,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TGKA"
+     },
+     "SecID": 25364,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2818939,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1077924,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1782,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TRMK"
+     },
+     "SecID": 25365,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2812759,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 977048,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1782,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2801.XHKG"
+     },
+     "SecID": 25368,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2808801,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 876213,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1782,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2800.XHKG"
+     },
+     "SecID": 25369,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2806295,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 775464,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1782,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2127.XHKG"
+     },
+     "SecID": 25388,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2579681,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1399684,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 547557,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KMAZ"
+     },
+     "SecID": 25389,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2551159,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1549612,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 616325,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "LSRG"
+     },
+     "SecID": 25391,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1449253,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 3797724,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 3826899,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MGNT"
+     },
+     "SecID": 25392,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2516514,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1712277,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 698783,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NKNC"
+     },
+     "SecID": 25393,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2471990,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1883789,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 800523,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MGTSP"
+     },
+     "SecID": 25394,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2417045,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2061834,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 923748,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MGTS"
+     },
+     "SecID": 25395,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2340675,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2231355,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1069654,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2678.XHKG"
+     },
+     "SecID": 25396,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2245557,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2388996,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1247448,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "3798.XHKG"
+     },
+     "SecID": 25397,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2130746,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2528640,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1470791,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "INDUSDX"
+     },
+     "SecID": 25398,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1991916,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2646200,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1744017,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2611.XHKG"
+     },
+     "SecID": 25399,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1822392,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2734165,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2045066,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "000719.XSHE"
+     },
+     "SecID": 25400,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1631341,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2791181,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2390659,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ETD"
+     },
+     "SecID": 25405,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1370976,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2821230,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2767290,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PLX"
+     },
+     "SecID": 25406,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1276508,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2828541,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2851491,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ATOM"
+     },
+     "SecID": 25407,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1178419,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2826662,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2839034,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "BNGO"
+     },
+     "SecID": 25409,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1078328,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2820720,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2835471,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CLVR"
+     },
+     "SecID": 25412,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 977452,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2814540,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2835471,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MTNB"
+     },
+     "SecID": 25414,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 876617,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2810582,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2835471,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NCNA"
+     },
+     "SecID": 25420,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 775867,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2808077,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2835471,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "REI"
+     },
+     "SecID": 25421,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 26687,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 109490,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 95825,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "URGN"
+     },
+     "SecID": 25429,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 31618,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 110835,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 95051,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "UTSI"
+     },
+     "SecID": 25453,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 36611,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 112096,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 94402,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "DFH"
+     },
+     "SecID": 25455,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 42021,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 113618,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 93621,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "RLX"
+     },
+     "SecID": 25465,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 47701,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 115220,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 92959,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "BETZ"
+     },
+     "SecID": 25468,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 53906,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 117110,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 92262,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "EDTK"
+     },
+     "SecID": 25475,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 60576,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 119169,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 91664,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "HTOO"
+     },
+     "SecID": 25476,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 67264,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 120893,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 91204,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MNTK"
+     },
+     "SecID": 25492,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 74382,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 122641,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 90638,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "POLA"
+     },
+     "SecID": 25495,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 81818,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 124253,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 90058,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PUBM"
+     },
+     "SecID": 25496,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 89441,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 125577,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 89423,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "HIMS"
+     },
+     "SecID": 25497,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 96979,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 126348,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 88599,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PAX"
+     },
+     "SecID": 25499,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 104406,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 126595,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 84767,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CNDX.XLON"
+     },
+     "SecID": 25500,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 111276,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 126047,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 77836,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PW"
+     },
+     "SecID": 25504,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 117032,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 124718,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 66962,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "9866.XHKG"
+     },
+     "SecID": 25505,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 121470,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 123933,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 55400,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "THNQ"
+     },
+     "SecID": 25507,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 124842,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 118366,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 45700,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TGLS"
+     },
+     "SecID": 25519,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 127101,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 109634,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 37900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2015.XHKG"
+     },
+     "SecID": 25520,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 128475,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 105391,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 31700,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CMCL"
+     },
+     "SecID": 25531,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 129095,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 100888,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 26900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CRKN"
+     },
+     "SecID": 25534,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 128991,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 96192,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 23400,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PAYS"
+     },
+     "SecID": 25535,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 128593,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 91739,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 20700,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PRPO"
+     },
+     "SecID": 25536,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 127742,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 87344,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 18900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PULM"
+     },
+     "SecID": 25539,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 126879,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 83412,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 17500,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SSTI"
+     },
+     "SecID": 25542,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 125848,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 79743,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 16600,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "VITL"
+     },
+     "SecID": 25543,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 124803,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 76498,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 16000,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "IMXI"
+     },
+     "SecID": 25545,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 109490,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 26687,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 12539,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SY"
+     },
+     "SecID": 25547,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 110835,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 31618,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 15328,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AXON"
+     },
+     "SecID": 25553,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 112096,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 36611,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 18417,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ISPC"
+     },
+     "SecID": 25554,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 113618,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 42021,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 21547,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "BLZE"
+     },
+     "SecID": 25555,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 115220,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 47701,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 25002,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "WANT"
+     },
+     "SecID": 25569,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1263858,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 2604320,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 2035380,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NTRP"
+     },
+     "SecID": 25570,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 2604320,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1263858,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 488778,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 161947,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "OILU"
+     },
+     "SecID": 25575,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 117110,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 53906,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 28694,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SPRU"
+     },
+     "SecID": 25576,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 119169,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 60576,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 32860,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0746.XHKG"
+     },
+     "SecID": 25581,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 120893,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 67264,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 37675,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "6185.XHKG"
+     },
+     "SecID": 25582,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 122641,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 74382,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 43076,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2007.XHKG"
+     },
+     "SecID": 25586,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 124253,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 81818,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 49388,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1128.XHKG"
+     },
+     "SecID": 25587,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 125577,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 89441,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 56846,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "9626.XHKG"
+     },
+     "SecID": 25589,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 126348,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 96979,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 65623,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ACHR"
+     },
+     "SecID": 25590,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 126595,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 104406,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 73175,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "3333.XHKG"
+     },
+     "SecID": 25591,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 126047,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 111276,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 79470,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0316.XHKG"
+     },
+     "SecID": 25593,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 124718,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 117032,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 83047,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ABVX"
+     },
+     "SecID": 25600,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 123933,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 121470,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 85094,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "4062.XTKS"
+     },
+     "SecID": 25602,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 118366,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 124842,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 92634,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AA    261120C00040000"
+     },
+     "SecID": 25604,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 109634,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 127101,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 102659,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "600584.XSHG"
+     },
+     "SecID": 25606,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 105391,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 128475,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 106428,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "0467.XHKG"
+     },
+     "SecID": 25607,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 100888,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 129095,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 108442,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "300502.XSHE"
+     },
+     "SecID": 25608,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 96192,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 128991,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 109118,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "4004.XTKS"
+     },
+     "SecID": 25609,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 91739,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 128593,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 108748,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "TRNFQ"
+     },
+     "SecID": 25613,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 87344,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 127742,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 108108,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "QDIV"
+     },
+     "SecID": 25618,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 83412,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 126879,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 107153,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ABUS  270115C00005500"
+     },
+     "SecID": 25619,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 79743,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 125848,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 106267,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "000660.XKRX"
+     },
+     "SecID": 25620,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 76498,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 124803,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 105360,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "300308.XSHE"
+     },
+     "SecID": 25625,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 115782,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 347051,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 303852,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CPOP"
+     },
+     "SecID": 25626,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 126210,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 343904,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 296343,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "2390.XHKG"
+     },
+     "SecID": 25627,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 136922,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 340658,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 288529,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "786CVR019"
+     },
+     "SecID": 25628,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 147924,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 337321,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 280458,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "EVR.XLON"
+     },
+     "SecID": 25629,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 159402,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 334042,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 271999,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "3690.XHKG"
+     },
+     "SecID": 25630,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 171438,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 330829,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 263117,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "6618.XHKG"
+     },
+     "SecID": 25639,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 184146,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 327665,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 253733,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SN"
+     },
+     "SecID": 25641,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 197826,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 324675,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 243525,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PRZO"
+     },
+     "SecID": 25642,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 212647,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 321793,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 232237,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "USOI"
+     },
+     "SecID": 25646,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 228952,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 319082,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 219285,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "INKT"
+     },
+     "SecID": 25647,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 246908,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 316401,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 203974,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AMEZ"
+     },
+     "SecID": 25648,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 266484,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 313436,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 184939,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ARSA"
+     },
+     "SecID": 25650,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 287343,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 309769,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 159694,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ASSB"
+     },
+     "SecID": 25656,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 308931,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 305531,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 125706,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "OPER"
+     },
+     "SecID": 25657,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 329660,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 299483,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 87600,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "002384.XSHE"
+     },
+     "SecID": 25670,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 348926,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 289371,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 53750,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NCI"
+     },
+     "SecID": 25671,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 364545,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 274643,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 26800,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ABAT"
+     },
+     "SecID": 25673,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 373807,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 253673,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 9150,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "BOXX"
+     },
+     "SecID": 25675,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 375553,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 226471,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1450,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CHKZ"
+     },
+     "SecID": 25676,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 372847,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 189761,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 50,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CHMK"
+     },
+     "SecID": 25677,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 370048,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 168195,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 50,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "300476.XSHE"
+     },
+     "SecID": 25679,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 368125,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 156866,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 50,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "601869.XSHG"
+     },
+     "SecID": 25684,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 366772,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 145537,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 50,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CNTL"
+     },
+     "SecID": 25685,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 365790,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 134207,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 50,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "4063.XTKS"
+     },
+     "SecID": 25687,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 347051,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 115782,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 49835,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "DFDV"
+     },
+     "SecID": 25688,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 343904,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 126210,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 56359,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "000001.XSHE"
+     },
+     "SecID": 25698,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 340658,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 136922,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 63118,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "IE"
+     },
+     "SecID": 25699,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 337321,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 147924,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 70135,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "600438.XSHG"
+     },
+     "SecID": 25716,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 334042,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 159402,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 77308,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CART"
+     },
+     "SecID": 25719,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 330829,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 171438,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 84699,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ACHR  270115C00025000"
+     },
+     "SecID": 25724,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 327665,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 184146,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 92425,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "FESH"
+     },
+     "SecID": 25731,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 324675,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 197826,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 100495,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AFIIQ"
+     },
+     "SecID": 25736,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 321793,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 212647,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 109149,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "GAZP"
+     },
+     "SecID": 25740,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 319082,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 228952,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 118554,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "002916.XSHE"
+     },
+     "SecID": 25741,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 316401,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 246908,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 129156,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "402340.XKRX"
+     },
+     "SecID": 25742,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 313436,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 266484,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 141318,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CNH"
+     },
+     "SecID": 25743,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 309769,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 287343,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 155093,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ABUS  270115C00003000"
+     },
+     "SecID": 25744,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 305531,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 308931,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 170549,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "IRKT"
+     },
+     "SecID": 25745,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 299483,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 329660,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 187296,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ABBV.SPBZ"
+     },
+     "SecID": 25746,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 289371,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 348926,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 203450,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "JNOS"
+     },
+     "SecID": 25747,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 274643,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 364545,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 226500,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KBSB"
+     },
+     "SecID": 25748,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 253673,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 373807,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 258850,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KCHE"
+     },
+     "SecID": 25749,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 226471,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 375553,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 301150,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KCHEP"
+     },
+     "SecID": 25750,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 189761,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 372847,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 349152,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AFL.SPBZ"
+     },
+     "SecID": 25751,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 168207,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 370098,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 366900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AAPL  261106P00340000"
+     },
+     "SecID": 25752,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 156877,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 368175,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 366930,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ADC   270115C00070000"
+     },
+     "SecID": 25753,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 145548,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 366822,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 366930,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KLSB"
+     },
+     "SecID": 25754,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 134219,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 365840,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 366930,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 10,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KMEZ"
+     },
+     "SecID": 25758,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 87640,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 247854,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 218899,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KOGK"
+     },
+     "SecID": 25759,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 93424,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 246636,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 215166,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AD"
+     },
+     "SecID": 25760,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 99258,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 245270,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 211316,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KROT"
+     },
+     "SecID": 25761,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 105317,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 243940,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 207177,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KRSB"
+     },
+     "SecID": 25763,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 111381,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 242429,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 202972,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "KRSBP"
+     },
+     "SecID": 25768,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 117632,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 240912,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 198528,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "3808.XHKG"
+     },
+     "SecID": 25770,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 124053,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 239374,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 193862,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "LITP"
+     },
+     "SecID": 25771,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 130535,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 237693,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 189083,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ILIT"
+     },
+     "SecID": 25772,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 137279,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 236052,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 183986,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MGIH"
+     },
+     "SecID": 25773,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 144190,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 234335,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 178650,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "LPSB"
+     },
+     "SecID": 25774,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 151386,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 232634,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 172931,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "USGO"
+     },
+     "SecID": 25775,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 158795,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 230844,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 166858,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "EQOSQ"
+     },
+     "SecID": 25776,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 166555,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 229072,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 160225,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MGNZ"
+     },
+     "SecID": 25777,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 174615,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 227231,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 152983,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "VIPS.SPBZ"
+     },
+     "SecID": 25778,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 182985,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 225300,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 144931,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ALB.SPBZ"
+     },
+     "SecID": 25779,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 191338,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 222931,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 135905,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CAT.SPBZ"
+     },
+     "SecID": 25780,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 199909,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 220361,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 125325,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MRKY"
+     },
+     "SecID": 25781,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 208622,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 217568,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 112912,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MRKK"
+     },
+     "SecID": 25782,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 217244,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 214467,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 98657,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "MRSB"
+     },
+     "SecID": 25783,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 225684,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 211269,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 82754,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "UAL.SPBZ"
+     },
+     "SecID": 25784,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 233616,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 207858,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 66900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "SPCE.SPBZ"
+     },
+     "SecID": 25785,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 241099,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 202837,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 52200,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "UBER.SPBZ"
+     },
+     "SecID": 25789,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 247854,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 87640,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 33931,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NNSB"
+     },
+     "SecID": 25790,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 246636,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 93424,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 37421,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "NNSBP"
+     },
+     "SecID": 25791,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 245270,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 99258,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 41146,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "APD.SPBZ"
+     },
+     "SecID": 25792,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 243940,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 105317,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 44925,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CCG"
+     },
+     "SecID": 25793,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 242429,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 111381,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 48980,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AMZN  261106P00195000"
+     },
+     "SecID": 25794,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 240912,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 117632,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 53139,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AHL"
+     },
+     "SecID": 25800,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 239374,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 124053,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 57434,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "LUCD"
+     },
+     "SecID": 25801,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 237693,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 130535,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 62003,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "IVDA"
+     },
+     "SecID": 25806,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 236052,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 137279,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 66685,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "OMZZP"
+     },
+     "SecID": 25807,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 234335,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 144190,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 71624,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AI    270115C00065000"
+     },
+     "SecID": 25811,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 232634,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 151386,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 76765,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "UPBD"
+     },
+     "SecID": 25812,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 230844,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 158795,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 82254,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "BZ"
+     },
+     "SecID": 25813,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 229072,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 166555,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 88042,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AIIO"
+     },
+     "SecID": 25814,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 227231,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 174615,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 94282,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AGQ   270115P00016000"
+     },
+     "SecID": 25815,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 225300,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 182985,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 101029,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "1205.XHKG"
+     },
+     "SecID": 25816,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 222931,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 191338,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 108448,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AAPL  270319P00280000"
+     },
+     "SecID": 25817,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 220361,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 199909,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 116358,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "300394.XSHE"
+     },
+     "SecID": 25818,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 217568,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 208622,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 124941,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PMSB"
+     },
+     "SecID": 25819,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 214467,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 217244,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 134600,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PMSBP"
+     },
+     "SecID": 25820,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 211269,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 225684,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 145576,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ADBE  261218C00190000"
+     },
+     "SecID": 25821,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 207858,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 233616,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 158584,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "PM.SPBZ"
+     },
+     "SecID": 25822,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 202837,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 241099,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 171100,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "COP.SPBZ"
+     },
+     "SecID": 25942,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 258383,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 181333,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 18000,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "CMI.SPBZ"
+     },
+     "SecID": 25943,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 181333,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 258383,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 211900,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "RKKE"
+     },
+     "SecID": 25946,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": {
+      "Units": 292015,
+      "Scale": 2
+     },
+     "SellDeposit": {
+      "Units": 299089,
+      "Scale": 2
+     },
+     "MinPrice": {
+      "Units": 38930,
+      "Scale": 0
+     },
+     "MaxPrice": {
+      "Units": 41870,
+      "Scale": 0
+     },
+     "BgoC": null,
+     "BgoNC": null,
+     "BgoBuy": null,
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ATVI.SPBZ"
+     },
+     "SecID": 25947,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": {
+      "Units": 336469,
+      "Scale": 2
+     },
+     "SellDeposit": {
+      "Units": 350876,
+      "Scale": 2
+     },
+     "MinPrice": {
+      "Units": 39450,
+      "Scale": 2
+     },
+     "MaxPrice": {
+      "Units": 42870,
+      "Scale": 2
+     },
+     "BgoC": null,
+     "BgoNC": null,
+     "BgoBuy": null,
+     "PointCost": {
+      "Units": 100,
+      "Scale": 0
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "ROST"
+     },
+     "SecID": 25991,
+     "Market": 1,
+     "Kind": 0,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 625102,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 1143490,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 659124,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 809734,
+      "Scale": 3
+     }
+    }
+   },
+   {
+    "SecInfoUpdate": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": "AMAT.SPBZ"
+     },
+     "SecID": 25993,
+     "Market": 14,
+     "Kind": 14,
+     "BuyDeposit": null,
+     "SellDeposit": null,
+     "MinPrice": null,
+     "MaxPrice": null,
+     "BgoC": {
+      "Units": 1143490,
+      "Scale": 2
+     },
+     "BgoNC": {
+      "Units": 625102,
+      "Scale": 2
+     },
+     "BgoBuy": {
+      "Units": 1782,
+      "Scale": 2
+     },
+     "PointCost": {
+      "Units": 809734,
+      "Scale": 3
+     }
+    }
+   }
+  ]
+ ]
+}

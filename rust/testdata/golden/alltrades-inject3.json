@@ -1,0 +1,190 @@
+{
+ "scenario": "alltrades-inject3",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/alltrades-inject3.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Trade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 9200000001,
+     "Time": "2026-11-03T20:53:20Z",
+     "WallTime": 1793750000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 30500,
+      "Scale": 2
+     },
+     "Quantity": 1,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 26,
+      "Board": 37,
+      "TradeNo": 9200000001,
+      "Time": 1793750000,
+      "Price": 30500,
+      "Quantity": 1,
+      "Flags": 0,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 9200000002,
+     "Time": "2026-11-03T20:53:20Z",
+     "WallTime": 1793750000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 30510,
+      "Scale": 2
+     },
+     "Quantity": 1,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 26,
+      "Board": 37,
+      "TradeNo": 9200000002,
+      "Time": 1793750000,
+      "Price": 30510,
+      "Quantity": 1,
+      "Flags": 0,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 4,
+     "Board": "TQBR",
+     "SecCode": "LKOH",
+     "TradeNo": 9200000003,
+     "Time": "2026-11-03T20:53:20Z",
+     "WallTime": 1793750000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 654320,
+      "Scale": 1
+     },
+     "Quantity": 1,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 4,
+      "Board": 37,
+      "TradeNo": 9200000003,
+      "Time": 1793750000,
+      "Price": 654320,
+      "Quantity": 1,
+      "Flags": 0,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 4611686018427400249,
+     "Time": "2026-11-03T20:53:20Z",
+     "WallTime": 1793750000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 30512,
+      "Scale": 2
+     },
+     "Quantity": 1,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 26,
+      "Board": 37,
+      "TradeNo": 4611686018427400249,
+      "Time": 1793750000,
+      "Price": 30512,
+      "Quantity": 1,
+      "Flags": 0,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   }
+  ]
+ ]
+}

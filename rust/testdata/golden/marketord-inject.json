@@ -1,0 +1,28 @@
+{
+ "scenario": "marketord-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/marketord-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "MarketOrd": {
+     "SecID": 26,
+     "Permit": true,
+     "SecCode": "SBER"
+    }
+   },
+   {
+    "MarketOrd": {
+     "SecID": 26,
+     "Permit": false,
+     "SecCode": "SBER"
+    }
+   }
+  ]
+ ]
+}

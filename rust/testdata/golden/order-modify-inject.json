@@ -1,0 +1,11 @@
+{
+ "scenario": "order-modify-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/order-modify-inject.hex"
+ ],
+ "load": [],
+ "batches": []
+}

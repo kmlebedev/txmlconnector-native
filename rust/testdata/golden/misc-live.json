@@ -1,0 +1,11 @@
+{
+ "scenario": "misc-live",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/misc-live.hex.gz"
+ ],
+ "load": [],
+ "batches": []
+}

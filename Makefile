@@ -10,7 +10,7 @@ TXC_DLL     ?= txmlconnector64-$(TXC_VERSION).dll
 ## writable, so the targets fall back to a repository-local cache.
 VERIFY_GOCACHE = GOCACHE="$${GOCACHE:-$(CURDIR)/.cache/go-build}"
 
-.PHONY: help rust-verify compile test vet fmt-check verify cross re-check re-check-full re-selftest \
+.PHONY: help rust-verify rust-golden compile test vet fmt-check verify cross re-check re-check-full re-selftest \
 	dll-sha dll-inventory dll-exports \
 	cabi cabi-so cabi-dylib cabi-zig cabi-test cabi-live-test cabi-conformance
 
@@ -119,7 +119,11 @@ cabi-conformance: cabi ## C5: replay cabi_scenarios.json and compare with the re
 # non-rustup cargo/rustc earlier in PATH (e.g. Homebrew) cannot shadow it; fail
 # loudly if it is missing or the resolved rustc is not the pinned version.
 RUST_TOOLCHAIN ?= 1.100.1
-rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run (pinned toolchain).
+rust-golden: ## Regenerate the Go goldens of the Rust parity tests (rust/testdata/golden).
+	$(VERIFY_GOCACHE) RUSTGOLDEN=update go test -count=1 -run TestRustGolden ./native
+
+rust-verify: ## Rust crate: Go golden check, fmt, clippy, tests, publish dry-run (pinned toolchain).
+	$(VERIFY_GOCACHE) RUSTGOLDEN=check go test -count=1 -run TestRustGolden ./native
 	@set -e; \
 	rustc_path=$$(rustup which --toolchain $(RUST_TOOLCHAIN) rustc 2>/dev/null) || { \
 		echo "rust-verify: toolchain $(RUST_TOOLCHAIN) not found (is rustup installed?). Run: rustup toolchain install $(RUST_TOOLCHAIN) -c rustfmt -c clippy" >&2; exit 1; }; \

@@ -1,0 +1,98 @@
+{
+ "scenario": "server-msg-0f-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/server-msg-0f-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "MoneyPosition": {
+     "Client": "",
+     "Union": "",
+     "Currency": "RUR",
+     "Market": 0,
+     "Asset": "FOND_MICEX",
+     "ShortName": "Деньги КЦБ ММВБ (RUR)",
+     "Register": "",
+     "SaldoIn": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Bought": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Sold": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Saldo": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "OrdBuy": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "OrdBuyCond": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Comission": {
+      "Units": 0,
+      "Scale": 2
+     }
+    }
+   },
+   {
+    "MoneyPosition": {
+     "Client": "",
+     "Union": "",
+     "Currency": "RUR",
+     "Market": 0,
+     "Asset": "FOND_MICEX",
+     "ShortName": "Деньги КЦБ ММВБ (RUR)",
+     "Register": "",
+     "SaldoIn": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Bought": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Sold": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Saldo": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "OrdBuy": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "OrdBuyCond": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Comission": {
+      "Units": 0,
+      "Scale": 2
+     }
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 5757,
+     "Value": 2755
+    }
+   }
+  ]
+ ]
+}

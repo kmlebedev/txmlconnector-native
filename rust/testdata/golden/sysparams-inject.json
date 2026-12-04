@@ -1,0 +1,11 @@
+{
+ "scenario": "sysparams-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/sysparams-inject.hex"
+ ],
+ "load": [],
+ "batches": []
+}

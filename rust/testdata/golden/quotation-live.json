@@ -1,0 +1,932 @@
+{
+ "scenario": "quotation-live",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/quotation-live.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 20583,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": 223676,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": "0",
+      "LCurrentPrice": null,
+      "BuyDeposit": {
+       "Units": 751686,
+       "Scale": 2
+      },
+      "SellDeposit": {
+       "Units": 760148,
+       "Scale": 2
+      },
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 20573,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": 16576,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": "0",
+      "LCurrentPrice": null,
+      "BuyDeposit": {
+       "Units": 2803908,
+       "Scale": 2
+      },
+      "SellDeposit": {
+       "Units": 2835471,
+       "Scale": 2
+      },
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "TQBR",
+      "SecCode": "GAZP"
+     },
+     "SecID": 379,
+     "Board": "TQBR",
+     "Fields": {
+      "BidDepth": 300,
+      "NumBids": 2847,
+      "OfferDepth": 1,
+      "NumOffers": 1815,
+      "BidDepthT": 253949,
+      "OfferDepthT": 301983,
+      "Bid": {
+       "Units": 11203,
+       "Scale": 2
+      },
+      "Offer": {
+       "Units": 11208,
+       "Scale": 2
+      },
+      "NumTrades": 20063,
+      "VolToday": 1683140,
+      "OpenPositions": null,
+      "Quantity": 126,
+      "Time": "18:44:55",
+      "Last": {
+       "Units": 11211,
+       "Scale": 2
+      },
+      "Change": {
+       "Units": -103,
+       "Scale": 2
+      },
+      "PriceMinusPrevWaPrice": {
+       "Units": -195,
+       "Scale": 2
+      },
+      "ValToday": {
+       "Units": 1886488,
+       "Scale": 3
+      },
+      "WaPrice": {
+       "Units": 11208,
+       "Scale": 2
+      },
+      "HighBid": {
+       "Units": 11642,
+       "Scale": 2
+      },
+      "LowOffer": {
+       "Units": 10842,
+       "Scale": 2
+      },
+      "High": {
+       "Units": 11343,
+       "Scale": 2
+      },
+      "Low": {
+       "Units": 11093,
+       "Scale": 2
+      },
+      "Open": {
+       "Units": 11313,
+       "Scale": 2
+      },
+      "ClosePrice": {
+       "Units": 11314,
+       "Scale": 2
+      },
+      "Status": "A",
+      "TradingStatus": "N",
+      "LCurrentPrice": {
+       "Units": 11206,
+       "Scale": 2
+      },
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": {
+       "Units": 1,
+       "Scale": 0
+      },
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "TQBR",
+      "SecCode": "HYDR"
+     },
+     "SecID": 2,
+     "Board": "TQBR",
+     "Fields": {
+      "BidDepth": 41,
+      "NumBids": 434,
+      "OfferDepth": 562,
+      "NumOffers": 464,
+      "BidDepthT": 54875,
+      "OfferDepthT": 30359,
+      "Bid": {
+       "Units": 4960,
+       "Scale": 4
+      },
+      "Offer": {
+       "Units": 4968,
+       "Scale": 4
+      },
+      "NumTrades": 3169,
+      "VolToday": 193579,
+      "OpenPositions": null,
+      "Quantity": 1,
+      "Time": "18:44:11",
+      "Last": {
+       "Units": 4968,
+       "Scale": 4
+      },
+      "Change": {
+       "Units": 23,
+       "Scale": 4
+      },
+      "PriceMinusPrevWaPrice": {
+       "Units": 101,
+       "Scale": 4
+      },
+      "ValToday": {
+       "Units": 95863,
+       "Scale": 3
+      },
+      "WaPrice": {
+       "Units": 4952,
+       "Scale": 4
+      },
+      "HighBid": {
+       "Units": 5045,
+       "Scale": 4
+      },
+      "LowOffer": {
+       "Units": 4872,
+       "Scale": 4
+      },
+      "High": {
+       "Units": 5005,
+       "Scale": 4
+      },
+      "Low": {
+       "Units": 4863,
+       "Scale": 4
+      },
+      "Open": {
+       "Units": 4941,
+       "Scale": 4
+      },
+      "ClosePrice": {
+       "Units": 4945,
+       "Scale": 4
+      },
+      "Status": "A",
+      "TradingStatus": "N",
+      "LCurrentPrice": {
+       "Units": 4961,
+       "Scale": 4
+      },
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": {
+       "Units": 1,
+       "Scale": 2
+      },
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 700,
+      "NumBids": null,
+      "OfferDepth": 700,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": 11575,
+      "OpenPositions": null,
+      "Quantity": 100,
+      "Time": "04.11.2026 17:04:32",
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": "T",
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 100,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 700,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 100,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 700,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 100,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": 700,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   },
+   {
+    "Quotation": {
+     "Symbol": {
+      "Board": "",
+      "SecCode": ""
+     },
+     "SecID": 8326,
+     "Board": "",
+     "Fields": {
+      "BidDepth": null,
+      "NumBids": null,
+      "OfferDepth": null,
+      "NumOffers": null,
+      "BidDepthT": null,
+      "OfferDepthT": null,
+      "Bid": null,
+      "Offer": null,
+      "NumTrades": null,
+      "VolToday": null,
+      "OpenPositions": null,
+      "Quantity": null,
+      "Time": null,
+      "Last": null,
+      "Change": null,
+      "PriceMinusPrevWaPrice": null,
+      "ValToday": null,
+      "WaPrice": null,
+      "HighBid": null,
+      "LowOffer": null,
+      "High": null,
+      "Low": null,
+      "Open": null,
+      "ClosePrice": null,
+      "Status": null,
+      "TradingStatus": null,
+      "LCurrentPrice": null,
+      "BuyDeposit": null,
+      "SellDeposit": null,
+      "PointCost": null,
+      "AccruedIntValue": null,
+      "DeltaPositions": null,
+      "Yield": null,
+      "YieldAtWaPrice": null,
+      "MarketPriceToday": null,
+      "CloseYield": null,
+      "Volatility": null,
+      "TheoreticalPrice": null,
+      "BgoBuy": null
+     }
+    }
+   }
+  ]
+ ]
+}

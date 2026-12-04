@@ -1,0 +1,21 @@
+{
+ "scenario": "position-forts-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/position-forts-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "UnknownRecord": {
+     "Tag": 0,
+     "Offset": 0,
+     "Payload": "AAAAAAAAAAACAAFQZ0EGgQzBEgEZQR+BJcErABg="
+    }
+   }
+  ]
+ ]
+}
