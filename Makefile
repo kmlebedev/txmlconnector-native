@@ -116,7 +116,19 @@ cabi-conformance: cabi ## C5: replay cabi_scenarios.json and compare with the re
 	$(CABI_TEST_ENV) ./bin/abi_conformance $(CABI_TEST_LIB) cmd/connector/testdata/cabi_scenarios.json
 
 # Pinned toolchain (rust/rust-toolchain.toml): put its bin dir first in PATH so a
-# non-rustup cargo/rustc earlier in PATH (e.g. Homebrew) cannot shadow it.
-RUST_BIN = $$(dirname $$(rustup which --toolchain 1.100.1 rustc))
-rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run (toolchain 1.100.1).
-	cd rust && export PATH="$(RUST_BIN):$$PATH" && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --all-features && cargo publish --dry-run --allow-dirty
+# non-rustup cargo/rustc earlier in PATH (e.g. Homebrew) cannot shadow it; fail
+# loudly if it is missing or the resolved rustc is not the pinned version.
+RUST_TOOLCHAIN ?= 1.100.1
+rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run (pinned toolchain).
+	@set -e; \
+	rustc_path=$$(rustup which --toolchain $(RUST_TOOLCHAIN) rustc 2>/dev/null) || { \
+		echo "rust-verify: toolchain $(RUST_TOOLCHAIN) not found (is rustup installed?). Run: rustup toolchain install $(RUST_TOOLCHAIN) -c rustfmt -c clippy" >&2; exit 1; }; \
+	export PATH="$$(dirname "$$rustc_path"):$$PATH"; \
+	case "$$(rustc --version)" in "rustc $(RUST_TOOLCHAIN) "*) ;; *) \
+		echo "rust-verify: expected rustc $(RUST_TOOLCHAIN), got $$(rustc --version)" >&2; exit 1;; esac; \
+	rustc --version; cargo --version; \
+	cd rust; \
+	cargo fmt --check; \
+	cargo clippy --all-targets --all-features -- -D warnings; \
+	cargo test --all-features; \
+	cargo publish --dry-run --allow-dirty
