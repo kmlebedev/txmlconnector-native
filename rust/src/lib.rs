@@ -4,3 +4,7 @@
 pub mod model;
 
 pub(crate) mod crypto;
+pub(crate) mod wire;
+
+#[cfg(test)]
+pub(crate) mod testutil;
