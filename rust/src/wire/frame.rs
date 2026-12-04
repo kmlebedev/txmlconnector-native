@@ -28,8 +28,10 @@ pub(crate) enum Direction {
 
 /// Wire errors.
 ///
-/// An unexpected EOF while reading a frame (or a short buffer in the payload codec) maps to
-/// [`Error::Truncated`], not [`Error::Io`]; `Io` carries only genuine I/O failures.
+/// A clean close at a frame boundary (no byte read before a header) is [`Error::Eof`], as Go's
+/// `io.EOF`; the recovery loop relies on it. A partial header or payload, or a short buffer in
+/// the payload codec, is [`Error::Truncated`] (Go's `io.ErrUnexpectedEOF`); `Io` carries only
+/// genuine I/O failures.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Error {
     #[error("wire: header checksum mismatch")]
@@ -43,6 +45,9 @@ pub(crate) enum Error {
     TooLarge,
     #[error("wire: short buffer")]
     Truncated,
+    /// The stream ended before the first header byte.
+    #[error("EOF")]
+    Eof,
     #[error("wire: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -59,6 +64,26 @@ fn map_io(e: std::io::Error) -> Error {
     } else {
         Error::Io(e)
     }
+}
+
+/// Fills `buf`. Zero bytes read before the end of the stream is [`Error::Eof`] when
+/// `eof_on_empty`, a partial read is [`Error::Truncated`].
+async fn read_full<R: AsyncRead + Unpin>(
+    r: &mut R,
+    buf: &mut [u8],
+    eof_on_empty: bool,
+) -> Result<(), Error> {
+    let mut n = 0;
+    while n < buf.len() {
+        match r.read(&mut buf[n..]).await {
+            Ok(0) if n == 0 && eof_on_empty => return Err(Error::Eof),
+            Ok(0) => return Err(Error::Truncated),
+            Ok(k) => n += k,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(map_io(e)),
+        }
+    }
+    Ok(())
 }
 
 /// One decrypted packet.
@@ -200,15 +225,18 @@ impl Keys {
         r: &mut R,
     ) -> Result<Frame, Error> {
         let mut hdr = [0u8; HEADER_SIZE];
-        r.read_exact(&mut hdr).await.map_err(map_io)?;
+        read_full(r, &mut hdr, true).await?;
         let h = self.decode_header(dir, hdr)?;
         let mut payload = vec![0u8; h.2];
-        r.read_exact(&mut payload).await.map_err(map_io)?;
+        read_full(r, &mut payload, false).await?;
         self.finish(dir, h, payload)
     }
 
     /// Synchronous [`Keys::decode`] over a buffer; returns the frame and the bytes consumed.
     pub(crate) fn decode_bytes(&self, dir: Direction, buf: &[u8]) -> Result<(Frame, usize), Error> {
+        if buf.is_empty() {
+            return Err(Error::Eof);
+        }
         let hdr: [u8; HEADER_SIZE] = buf
             .get(..HEADER_SIZE)
             .ok_or(Error::Truncated)?

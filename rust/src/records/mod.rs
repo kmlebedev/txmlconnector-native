@@ -42,7 +42,7 @@ pub(crate) use catalog::Catalog;
 #[allow(unused_imports)]
 pub(crate) use security::{Pit, SecNew, parse_sec_new};
 #[allow(unused_imports)]
-pub(crate) use startup::parse_startup;
+pub(crate) use startup::{cp1251, parse_startup};
 
 #[cfg(test)]
 mod robust_tests;

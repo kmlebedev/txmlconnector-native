@@ -203,6 +203,8 @@ fn decode_never_panics_on_truncated_frame() {
                     Err(_) => failures.push(format!("frame {i}: prefix {end}: panic")),
                     Ok(Ok(_)) => failures.push(format!("frame {i}: prefix {end}: decoded")),
                     Ok(Err(Error::Truncated)) => {}
+                    // An empty prefix is a close at a frame boundary.
+                    Ok(Err(Error::Eof)) if end == 0 => {}
                     Ok(Err(e)) => failures.push(format!("frame {i}: prefix {end}: {e}")),
                 }
             }

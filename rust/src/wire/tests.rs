@@ -95,6 +95,21 @@ async fn decode_rejects_corruption() {
         .decode_bytes(Direction::ClientToServer, &raw[..4])
         .unwrap_err();
     assert!(matches!(err, Error::Truncated));
+    // A partial header is Truncated; only a close at a frame boundary is Eof.
+    let err = keys
+        .decode(Direction::ClientToServer, &mut &raw[..3])
+        .await
+        .unwrap_err();
+    assert!(matches!(err, Error::Truncated), "partial header: {err}");
+    let err = keys
+        .decode(Direction::ClientToServer, &mut &raw[..0])
+        .await
+        .unwrap_err();
+    assert!(matches!(err, Error::Eof), "empty stream: {err}");
+    let err = keys
+        .decode_bytes(Direction::ClientToServer, &[])
+        .unwrap_err();
+    assert!(matches!(err, Error::Eof));
 }
 
 #[test]
