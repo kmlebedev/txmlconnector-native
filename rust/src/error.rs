@@ -131,7 +131,7 @@ pub enum Error {
     #[error("wire: short buffer")]
     ShortBuffer,
     /// An error with the Go `fmt.Errorf("op: %w", err)` prefix, kept so that the text of
-    /// recovery errors equals Go's. [`Error::root`] looks through it.
+    /// recovery errors equals Go's. `Error::root` looks through it.
     #[error("{op}: {source}")]
     Context {
         /// The context prefix, for example `RQ_HISTORY_EXT`.
@@ -140,7 +140,7 @@ pub enum Error {
         source: Box<Error>,
     },
     /// An error with the Go `fmt.Errorf("%w: detail", err)` suffix (a sentinel plus detail).
-    /// [`Error::root`] looks through it.
+    /// `Error::root` looks through it.
     #[error("{base}: {detail}")]
     Detail {
         /// The wrapped sentinel error.

@@ -14,7 +14,7 @@
 //! let dial = srv.dialer();
 //! ```
 //!
-//! Protocol errors the server notices (Go: `t.Errorf`) are collected in [`Server::errors`];
+//! Protocol errors the server notices (Go: `t.Errorf`) are collected in [`Server::errors`](crate::testserver::Server::errors);
 //! tests assert that the list is empty.
 
 use std::collections::{HashMap, HashSet};

@@ -105,6 +105,9 @@ go run ./tools/reference-harness -backend native '<command id="connect">…</com
 
 ## 6. Закрытие
 
+- [ ] Rust-клиент (`rust/`): после правки Go — `make rust-golden` (перегенерировать golden из Go),
+      перенести изменение в `rust/`, `make rust-verify`.
+
 - [ ] `make verify` зелёный; `go test -race ./...` без сети и DLL.
 - [ ] Новая DLL в корне, старая удалена (или сохранена, если поддерживаются обе версии — решение
       владельца); SHA-256 обновлён в `.github/workflows/go-test.yml`, AGENTS.md, этом файле.
