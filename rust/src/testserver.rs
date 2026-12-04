@@ -73,6 +73,7 @@ struct State {
     /// split reliably).
     history_queue: Vec<Vec<u8>>,
     delay: Duration,
+    reply_delays: HashMap<u8, Duration>,
     errors: Vec<String>,
 }
 
@@ -199,6 +200,13 @@ impl Server {
         self.lock().handlers.insert(typ, Arc::new(f));
     }
 
+    /// Delays the reply to every request of type `typ` (the request is recorded at once, the
+    /// reply is written after `d`; a drop during the delay closes the link without a reply).
+    /// A very long delay makes the server effectively never answer.
+    pub fn set_reply_delay(&self, typ: u8, d: Duration) {
+        self.lock().reply_delays.insert(typ, d);
+    }
+
     /// The requests received so far, in wire order.
     pub fn requests(&self) -> Vec<RequestFrame> {
         self.lock().requests.clone()
@@ -246,14 +254,24 @@ impl Server {
                     Err(_) => return,
                 },
             };
-            let handler = {
+            let (handler, reply_delay) = {
                 let mut st = self.lock();
                 st.requests.push(RequestFrame {
                     typ: f.typ,
                     payload: f.payload.clone(),
                 });
-                st.handlers.get(&f.typ).cloned()
+                (
+                    st.handlers.get(&f.typ).cloned(),
+                    st.reply_delays.get(&f.typ).copied(),
+                )
             };
+            if let Some(d) = reply_delay {
+                tokio::select! {
+                    biased;
+                    _ = dropped.changed() => return,
+                    _ = tokio::time::sleep(d) => {}
+                }
+            }
 
             if let Some(h) = handler {
                 let (flags, payload) = h(&f.payload);

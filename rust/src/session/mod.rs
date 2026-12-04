@@ -7,6 +7,7 @@
 //! Nothing outside this module consumes it yet.
 #![allow(dead_code, unused_imports)]
 
+mod actor;
 mod changepwd;
 mod errortable;
 mod history;
@@ -26,6 +27,7 @@ mod testsupport;
 mod ticks;
 mod transact;
 
+pub(crate) use actor::{ConnHandle, spawn};
 pub(crate) use changepwd::{
     ChangePasswordReply, RQ_CHANGE_PWD, change_password_payload, parse_change_password_reply,
 };
