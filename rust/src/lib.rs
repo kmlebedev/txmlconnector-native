@@ -9,7 +9,17 @@ pub(crate) mod records;
 pub(crate) mod session;
 pub(crate) mod wire;
 
+mod transport;
+
 pub use error::{Error, Result};
+pub use transport::{AsyncStream, DialFn};
+
+/// A fake TRANSAQ server for offline tests (port of `native/testserver`).
+///
+/// Unstable, not covered by semver: available only to this crate's tests and under the
+/// `testserver` feature.
+#[cfg(any(test, feature = "testserver"))]
+pub mod testserver;
 
 #[cfg(test)]
 pub(crate) mod testutil;
