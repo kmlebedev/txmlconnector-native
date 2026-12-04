@@ -59,6 +59,10 @@ impl State {
         let Some((client, union)) = self.accounts.client_by_id(raw.client_id) else {
             return Ok(Vec::new());
         };
+        // Go: an account with an empty code drops the trade.
+        if client.is_empty() {
+            return Ok(Vec::new());
+        }
         let (client, union) = (client.to_owned(), union.to_owned());
         let mut ev = raw.event(self.catalog.as_ref());
         ev.client = client;

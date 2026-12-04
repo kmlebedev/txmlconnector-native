@@ -18,6 +18,7 @@ use common::{
 };
 
 const RQ_MAIN: u8 = 5;
+const RQ_TIME: u8 = 50;
 const RQ_SEC_SPEC: u8 = 15;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -75,7 +76,17 @@ fn spawn_run(
 }
 
 /// Waits (without blocking the runtime) for the next batch.
-async fn next_batch(rx: &mpsc::Receiver<Vec<Event>>) -> Vec<Event> {
+/// The next batch that has events (replies without events call the handler with an empty one).
+async fn next_nonempty_batch(rx: &mpsc::Receiver<Vec<Event>>) -> Vec<Event> {
+    loop {
+        let b = next_any_batch(rx).await;
+        if !b.is_empty() {
+            return b;
+        }
+    }
+}
+
+async fn next_any_batch(rx: &mpsc::Receiver<Vec<Event>>) -> Vec<Event> {
     let deadline = tokio::time::Instant::now() + TIMEOUT;
     loop {
         match rx.try_recv() {
@@ -163,7 +174,7 @@ async fn run_reports_unknown_record() {
         .unwrap();
 
     let (task, rx) = spawn_run(&c, Duration::from_millis(10));
-    let events = next_batch(&rx).await;
+    let events = next_nonempty_batch(&rx).await;
     assert!(events.len() >= 2, "{} events", events.len());
     match events.last().unwrap() {
         Event::UnknownRecord(u) => {
@@ -194,21 +205,52 @@ async fn run_reports_unknown_record() {
     c.close().await.unwrap();
 }
 
-/// Review Focus 4: other requests complete while `run` polls (the session task serializes the
-/// exchanges; nothing is cancelled).
+/// Review Focus 4 (Go `TestConcurrentRequestsDuringRun`): other requests complete while `run`
+/// polls, and they really interleave with the polls on the wire. The server delays every
+/// RQ_MAIN reply so a poll is always outstanding, the requests start only after `run` polled,
+/// and the handler uses the client (`stats`) while the loop is going.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn concurrent_requests_during_run() {
     let srv = new_run_server();
-    srv.set_main_delay(Duration::from_millis(2));
+    srv.set_main_delay(Duration::from_millis(20));
     let c = dial(&srv).await;
-    let (run_task, _rx) = spawn_run(&c, Duration::from_millis(10));
+    let loaded_mains = count_requests(&srv, RQ_MAIN);
+    let (tx, rx) = mpsc::channel();
+    let run_task = {
+        let c = c.clone();
+        tokio::spawn(async move {
+            let handler_client = c.clone();
+            c.run(
+                RunOptions::with_rq_delay(Duration::from_millis(10)),
+                move |events| {
+                    // The handler may call Client methods while the loop runs.
+                    let _ = tx.send((events.len(), handler_client.stats().polls));
+                    Ok(())
+                },
+            )
+            .await
+        })
+    };
+    // Start the requests once run has polled and a second poll is on the way.
+    let deadline = tokio::time::Instant::now() + TIMEOUT;
+    while count_requests(&srv, RQ_MAIN) < loaded_mains + 2 {
+        assert!(tokio::time::Instant::now() < deadline, "run never polled");
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    let target_mains = count_requests(&srv, RQ_MAIN) + 4;
     let work = async {
         let mut tasks = Vec::new();
         for _ in 0..8 {
             let c = c.clone();
+            let srv = Arc::clone(&srv);
             tasks.push(tokio::spawn(async move {
-                for _ in 0..10 {
+                // At least 10 requests each, and keep going until run has polled several more
+                // times, so the requests span real poll cycles.
+                let mut calls = 0;
+                while calls < 10 || count_requests(&srv, RQ_MAIN) < target_mains {
                     c.server_time_difference().await?;
+                    calls += 1;
+                    tokio::time::sleep(Duration::from_millis(1)).await;
                 }
                 Ok::<(), Error>(())
             }));
@@ -221,13 +263,55 @@ async fn concurrent_requests_during_run() {
         .await
         .expect("requests did not finish while run was polling");
     assert!(!run_task.is_finished(), "run ended early");
+    // The handler ran (an empty reply still calls it) and stats were readable from it.
+    assert!(rx.try_recv().is_ok(), "the handler was never called");
+    let frames: Vec<u8> = srv
+        .requests()
+        .into_iter()
+        .skip_while(|r| r.typ != RQ_MAIN)
+        .map(|r| r.typ)
+        .filter(|t| *t == RQ_MAIN || *t == RQ_TIME)
+        .collect();
+    let first_time = frames.iter().position(|t| *t == RQ_TIME).unwrap();
+    let last_time = frames.iter().rposition(|t| *t == RQ_TIME).unwrap();
+    let mains_between = frames[first_time..=last_time]
+        .iter()
+        .filter(|t| **t == RQ_MAIN)
+        .count();
+    assert!(
+        mains_between >= 2,
+        "polls did not interleave with the requests: {mains_between} RQ_MAIN between the first \
+         and last RQ_TIME"
+    );
+    let first_main = frames.iter().position(|t| *t == RQ_MAIN).unwrap();
+    let last_main = frames.iter().rposition(|t| *t == RQ_MAIN).unwrap();
+    assert!(
+        frames[first_main..=last_main].contains(&RQ_TIME),
+        "no RQ_TIME between two RQ_MAINs: {frames:?}"
+    );
+    assert!(c.stats().polls >= 2);
     run_task.abort();
     let _ = run_task.await;
     c.close().await.unwrap();
 }
 
-/// A handler error ends `run` and is returned as `Error::Handler`; empty batches are not
-/// passed to the handler.
+/// A reply without events still calls the handler, with an empty batch (Go `Run`).
+#[tokio::test]
+async fn run_calls_handler_on_every_reply() {
+    let srv = new_run_server();
+    let c = dial(&srv).await;
+    let (task, rx) = spawn_run(&c, Duration::from_millis(10));
+    // Quiet server: every reply is empty, and the handler still gets each of them.
+    for _ in 0..3 {
+        let batch = next_any_batch(&rx).await;
+        assert!(batch.is_empty(), "{batch:?}");
+    }
+    task.abort();
+    let _ = task.await;
+    c.close().await.unwrap();
+}
+
+/// A handler error ends `run` and is returned as `Error::Handler`.
 #[tokio::test]
 async fn run_returns_handler_error() {
     let srv = market_server(fixture("records/testdata/alltrades-inject2.hex"));
@@ -256,7 +340,7 @@ async fn run_returns_handler_error() {
     {
         let calls = calls.lock().unwrap();
         assert_eq!(calls.len(), 1);
-        assert!(calls[0] > 0, "an empty batch reached the handler");
+        assert!(calls[0] > 0, "the trades batch was expected first");
     }
     c.close().await.unwrap();
 }
@@ -278,7 +362,7 @@ async fn run_reports_securities_added() {
         .unwrap();
 
     let (task, rx) = spawn_run(&c, Duration::from_millis(10));
-    let batch = next_batch(&rx).await;
+    let batch = next_nonempty_batch(&rx).await;
     match &batch[0] {
         Event::SecuritiesAdded(a) => {
             assert_eq!(a.items.len(), 1, "{:?}", a.items);
@@ -306,7 +390,7 @@ async fn run_reports_securities_added() {
 #[tokio::test]
 async fn poll_returns_partial_events_with_the_error() {
     let mut payload = fixture("records/testdata/alltrades-inject2.hex");
-    // R_OVERNIGHT (0x18, one byte body) is fine; a truncated R_ALLTRADE body is malformed.
+    // A truncated R_ALLTRADE record (tag 0x08, size 2, body cut short) is malformed.
     payload.extend_from_slice(&[0x08, 0x00, 0x02, 0x00, 0x1a]);
     let srv = market_server(payload);
     let c = dial(&srv).await;
@@ -463,7 +547,7 @@ async fn client_trades_filter() {
         .unwrap();
     srv.queue_main([foreign, own].concat());
     let (task, rx) = spawn_run(&c, Duration::from_millis(10));
-    let batch = next_batch(&rx).await;
+    let batch = next_nonempty_batch(&rx).await;
     let trades: Vec<_> = batch
         .iter()
         .filter_map(|e| match e {

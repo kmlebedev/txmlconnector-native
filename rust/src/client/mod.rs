@@ -154,6 +154,7 @@ pub struct Stats {
 
 /// The outcome of [`Client::poll_partial`] (the Go `Poll` triple).
 #[derive(Debug)]
+#[must_use = "the poll may carry an error"]
 #[non_exhaustive]
 pub struct Polled {
     /// The events decoded from the reply, in wire order; on an error the ones before it.
@@ -165,7 +166,7 @@ pub struct Polled {
 }
 
 /// Options of [`Client::run`] (Go `RunOptions`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct RunOptions {
     /// The pause between RQ_MAIN poll rounds. Zero means [`ClientConfig::rq_delay`], then
@@ -519,6 +520,7 @@ impl Client {
 
     /// The same poll as [`Client::poll`], with the Go signature semantics: `events` holds what
     /// was decoded before `error`, and `more` is the reply flag even when decoding failed.
+    #[must_use = "the poll may carry an error"]
     pub async fn poll_partial(&self) -> Polled {
         let reply = match self.inner.conn.main().await {
             Ok(r) => r,
@@ -563,9 +565,9 @@ impl Client {
     /// Dropping the future stops the loop; an exchange in flight is not cancelled (the session
     /// task finishes it), so the next call sees a consistent connection.
     ///
-    /// The handler is called once per RQ_MAIN reply that has events; a reply without events
-    /// (for example one that carried only catalog mutations) is not passed on, unlike Go's
-    /// `Run`, which also calls its handler with an empty slice. The handler runs on the
+    /// The handler is called exactly once per RQ_MAIN reply, including replies without events
+    /// (for example one that carried only catalog mutations): it then gets an empty `Vec`, as
+    /// in Go's `Run`. The handler runs on the
     /// polling task, so it must not block for long, and it may call `Client` methods (no lock
     /// is held). An unknown record ends a batch: its [`UnknownRecord`] is the last event of
     /// that batch and polling continues with the next RQ_MAIN. A [`SecuritiesAdded`] for the
@@ -586,9 +588,7 @@ impl Client {
                 if let Some(added) = self.securities_added() {
                     events.insert(0, Event::SecuritiesAdded(added));
                 }
-                if !events.is_empty() {
-                    handler(events).map_err(Error::Handler)?;
-                }
+                handler(events).map_err(Error::Handler)?;
                 if !more {
                     break;
                 }
