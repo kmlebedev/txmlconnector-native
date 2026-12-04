@@ -1,0 +1,23 @@
+name: rust-test
+
+on:
+  push:
+    paths: ['rust/**', 'native/**', 'Makefile', '.github/workflows/rust-test.yml']
+  pull_request:
+    paths: ['rust/**', 'native/**', 'Makefile', '.github/workflows/rust-test.yml']
+
+jobs:
+  rust:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make rust-verify

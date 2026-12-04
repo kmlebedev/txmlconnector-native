@@ -10,7 +10,7 @@ TXC_DLL     ?= txmlconnector64-$(TXC_VERSION).dll
 ## writable, so the targets fall back to a repository-local cache.
 VERIFY_GOCACHE = GOCACHE="$${GOCACHE:-$(CURDIR)/.cache/go-build}"
 
-.PHONY: help compile test vet fmt-check verify cross re-check re-check-full re-selftest \
+.PHONY: help rust-verify compile test vet fmt-check verify cross re-check re-check-full re-selftest \
 	dll-sha dll-inventory dll-exports \
 	cabi cabi-so cabi-dylib cabi-zig cabi-test cabi-live-test cabi-conformance
 
@@ -114,3 +114,6 @@ cabi-test: cabi ## Portable dlopen/LoadLibrary ABI test (all 9 exports, error pa
 cabi-conformance: cabi ## C5: replay cabi_scenarios.json and compare with the reference DLL byte-for-byte.
 	$(CC) -I cmd/connector/include -o bin/abi_conformance cmd/connector/testdata/abi_conformance.c
 	$(CABI_TEST_ENV) ./bin/abi_conformance $(CABI_TEST_LIB) cmd/connector/testdata/cabi_scenarios.json
+
+rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run.
+	cd rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --all-features && cargo publish --dry-run --allow-dirty

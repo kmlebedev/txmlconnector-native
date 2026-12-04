@@ -1,0 +1,4 @@
+//! Pure Rust TRANSAQ (Finam) native client, wire-compatible with `txmlconnector64.dll`.
+#![warn(missing_docs)]
+
+pub mod model;
