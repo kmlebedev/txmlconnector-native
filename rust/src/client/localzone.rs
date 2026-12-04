@@ -7,6 +7,7 @@
 //! zone can be loaded, the zone is UTC, exactly like Go's fallback ("Fall back to UTC"); the
 //! Windows registry is not read.
 
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -23,7 +24,7 @@ pub(crate) struct Zone {
     /// (UTC offset in seconds, is DST).
     zones: Vec<(i32, bool)>,
     /// The POSIX TZ string of the TZif footer.
-    extend: String,
+    extend: Vec<u8>,
 }
 
 struct Cursor<'a>(&'a [u8]);
@@ -68,11 +69,17 @@ impl Zone {
         }
         let mut is64 = false;
         if version > 1 {
-            // Skip the V1 data, then read the second header.
-            d.take(n[3] * 5 + n[4] * 6 + n[5] + n[2] * 8 + n[1] + n[0])?;
-            if d.take(4)? != b"TZif" {
-                return None;
-            }
+            // Skip the V1 data (checked: the counts are 32-bit), then the second header; Go
+            // skips its 20 bytes after the magic without comparing it.
+            let skip = n[3]
+                .checked_mul(5)?
+                .checked_add(n[4].checked_mul(6)?)?
+                .checked_add(n[5])?
+                .checked_add(n[2].checked_mul(8)?)?
+                .checked_add(n[1])?
+                .checked_add(n[0])?;
+            d.take(skip)?;
+            d.take(4)?;
             d.take(16)?;
             for v in &mut n {
                 *v = d.be32()? as usize;
@@ -87,12 +94,11 @@ impl Zone {
         d.take(n[2].checked_mul(size + 4)?)?; // leap seconds
         d.take(n[1])?;
         d.take(n[0])?;
-        let mut extend = String::new();
-        if is64 {
-            let rest = d.0;
-            if rest.len() > 2 && rest[0] == b'\n' && rest[rest.len() - 1] == b'\n' {
-                extend = String::from_utf8_lossy(&rest[1..rest.len() - 1]).into_owned();
-            }
+        // The footer follows v1 data too, as in Go.
+        let mut extend = Vec::new();
+        let rest = d.0;
+        if rest.len() > 2 && rest[0] == b'\n' && rest[rest.len() - 1] == b'\n' {
+            extend = rest[1..rest.len() - 1].to_vec();
         }
         if n[4] == 0 {
             return None;
@@ -101,6 +107,10 @@ impl Zone {
         for i in 0..n[4] {
             let z = &zone_data[i * 6..i * 6 + 6];
             let off = i32::from_be_bytes(z[..4].try_into().ok()?);
+            // An abbreviation index past the table is malformed in Go.
+            if usize::from(z[5]) >= n[5] {
+                return None;
+            }
             zones.push((off, z[4] != 0));
         }
         let mut tx = Vec::with_capacity(n[3].max(1));
@@ -182,41 +192,42 @@ struct Rule {
     time: i64,
 }
 
-fn tzset_name(s: &str) -> Option<(&str, &str)> {
+fn tzset_name(s: &[u8]) -> Option<(&[u8], &[u8])> {
     if s.is_empty() {
         return None;
     }
-    if !s.starts_with('<') {
-        for (i, c) in s.char_indices() {
-            if matches!(c, '0'..='9' | ',' | '-' | '+') {
-                if i < 3 {
-                    return None;
-                }
-                return Some((&s[..i], &s[i..]));
+    if s[0] != b'<' {
+        if let Some(i) = s
+            .iter()
+            .position(|c| matches!(c, b'0'..=b'9' | b',' | b'-' | b'+'))
+        {
+            if i < 3 {
+                return None;
             }
+            return Some((&s[..i], &s[i..]));
         }
         if s.len() < 3 {
             return None;
         }
-        return Some((s, ""));
+        return Some((s, b""));
     }
-    let i = s.find('>')?;
+    let i = s.iter().position(|&c| c == b'>')?;
     Some((&s[1..i], &s[i + 1..]))
 }
 
-fn tzset_num(s: &str, min: i64, max: i64) -> Option<(i64, &str)> {
+fn tzset_num(s: &[u8], min: i64, max: i64) -> Option<(i64, &[u8])> {
     if s.is_empty() {
         return None;
     }
     let mut num = 0i64;
-    for (i, c) in s.char_indices() {
+    for (i, &c) in s.iter().enumerate() {
         if !c.is_ascii_digit() {
             if i == 0 || num < min {
                 return None;
             }
             return Some((num, &s[i..]));
         }
-        num = num * 10 + i64::from(c as u8 - b'0');
+        num = num * 10 + i64::from(c - b'0');
         if num > max {
             return None;
         }
@@ -224,31 +235,31 @@ fn tzset_num(s: &str, min: i64, max: i64) -> Option<(i64, &str)> {
     if num < min {
         return None;
     }
-    Some((num, ""))
+    Some((num, b""))
 }
 
-fn tzset_offset(mut s: &str) -> Option<(i64, &str)> {
+fn tzset_offset(mut s: &[u8]) -> Option<(i64, &[u8])> {
     if s.is_empty() {
         return None;
     }
     let mut neg = false;
-    if let Some(r) = s.strip_prefix('+') {
-        s = r;
-    } else if let Some(r) = s.strip_prefix('-') {
-        s = r;
+    if s[0] == b'+' {
+        s = &s[1..];
+    } else if s[0] == b'-' {
+        s = &s[1..];
         neg = true;
     }
     let (hours, r) = tzset_num(s, 0, 24 * 7)?;
     s = r;
     let mut off = hours * SECS_PER_HOUR;
     let sign = |o: i64| if neg { -o } else { o };
-    if !s.starts_with(':') {
+    if s.first() != Some(&b':') {
         return Some((sign(off), s));
     }
     let (mins, r) = tzset_num(&s[1..], 0, 59)?;
     s = r;
     off += mins * 60;
-    if !s.starts_with(':') {
+    if s.first() != Some(&b':') {
         return Some((sign(off), s));
     }
     let (secs, r) = tzset_num(&s[1..], 0, 59)?;
@@ -256,10 +267,8 @@ fn tzset_offset(mut s: &str) -> Option<(i64, &str)> {
     Some((sign(off), r))
 }
 
-fn tzset_rule(s: &str) -> Option<(Rule, &str)> {
-    if s.is_empty() {
-        return None;
-    }
+fn tzset_rule(s: &[u8]) -> Option<(Rule, &[u8])> {
+    let first = *s.first()?;
     let mut r = Rule {
         kind: RuleKind::Doy,
         day: 0,
@@ -268,16 +277,16 @@ fn tzset_rule(s: &str) -> Option<(Rule, &str)> {
         time: 0,
     };
     let mut rest;
-    if let Some(t) = s.strip_prefix('J') {
-        let (d, x) = tzset_num(t, 1, 365)?;
+    if first == b'J' {
+        let (d, x) = tzset_num(&s[1..], 1, 365)?;
         r.kind = RuleKind::Julian;
         r.day = d;
         rest = x;
-    } else if let Some(t) = s.strip_prefix('M') {
-        let (mon, x) = tzset_num(t, 1, 12)?;
-        let x = x.strip_prefix('.')?;
+    } else if first == b'M' {
+        let (mon, x) = tzset_num(&s[1..], 1, 12)?;
+        let x = x.strip_prefix(b".")?;
         let (week, x) = tzset_num(x, 1, 5)?;
-        let x = x.strip_prefix('.')?;
+        let x = x.strip_prefix(b".")?;
         let (day, x) = tzset_num(x, 0, 6)?;
         r.kind = RuleKind::MonthWeekDay;
         r.mon = mon;
@@ -289,7 +298,7 @@ fn tzset_rule(s: &str) -> Option<(Rule, &str)> {
         r.day = d;
         rest = x;
     }
-    if let Some(t) = rest.strip_prefix('/') {
+    if let Some(t) = rest.strip_prefix(b"/") {
         let (off, x) = tzset_offset(t)?;
         r.time = off;
         rest = x;
@@ -379,18 +388,18 @@ fn year_yday(unix: i64) -> (i64, i64) {
 }
 
 /// Go `tzset`: the offset of a POSIX TZ string at `unix`; `None` when the string is invalid.
-fn tzset(s: &str, unix: i64) -> Option<i32> {
+fn tzset(s: &[u8], unix: i64) -> Option<i32> {
     let (_, s) = tzset_name(s)?;
     let (std_off, mut s) = tzset_offset(s)?;
     // The numbers in the string are added to local time to get UTC; offsets go the other way.
     let mut std_off = -std_off;
-    if s.is_empty() || s.starts_with(',') {
+    if s.is_empty() || s[0] == b',' {
         return Some(std_off as i32);
     }
     let (_, r) = tzset_name(s)?;
     s = r;
     let mut dst_off;
-    if s.is_empty() || s.starts_with(',') {
+    if s.is_empty() || s[0] == b',' {
         dst_off = std_off + SECS_PER_HOUR;
     } else {
         let (o, r) = tzset_offset(s)?;
@@ -399,14 +408,14 @@ fn tzset(s: &str, unix: i64) -> Option<i32> {
     }
     if s.is_empty() {
         // Default DST rules per tzcode.
-        s = ",M3.2.0,M11.1.0";
+        s = b",M3.2.0,M11.1.0";
     }
     // The TZ definition does not mention ';' here but tzcode accepts it.
-    if !s.starts_with(',') && !s.starts_with(';') {
+    if s[0] != b',' && s[0] != b';' {
         return None;
     }
     let (start_rule, s) = tzset_rule(&s[1..])?;
-    let s = s.strip_prefix(',')?;
+    let s = s.strip_prefix(b",")?;
     let (end_rule, s) = tzset_rule(s)?;
     if !s.is_empty() {
         return None;
@@ -441,12 +450,16 @@ fn load_file(path: &Path) -> Option<Zone> {
 
 /// Go `initLocal` with explicit inputs: `tz` is `$TZ` (`None` when unset), `localtime` is
 /// `/etc/localtime` and `sources` the zone directories. Every failure gives UTC.
-pub(crate) fn load_local_with(tz: Option<&str>, localtime: &Path, sources: &[&Path]) -> Zone {
+pub(crate) fn load_local_with(
+    tz: Option<impl AsRef<OsStr>>,
+    localtime: &Path,
+    sources: &[&Path],
+) -> Zone {
     match tz {
         None => load_file(localtime).unwrap_or_default(),
         Some(tz) => {
-            let tz = tz.strip_prefix(':').unwrap_or(tz);
-            if tz.starts_with('/') {
+            let tz = strip_colon(tz.as_ref());
+            if tz.as_encoded_bytes().first() == Some(&b'/') {
                 load_file(Path::new(tz)).unwrap_or_default()
             } else if !tz.is_empty() && tz != "UTC" {
                 sources
@@ -460,11 +473,26 @@ pub(crate) fn load_local_with(tz: Option<&str>, localtime: &Path, sources: &[&Pa
     }
 }
 
+/// Drops one leading `:` (Go keeps the raw, possibly non-UTF-8, value otherwise).
+#[cfg(unix)]
+fn strip_colon(tz: &OsStr) -> &OsStr {
+    use std::os::unix::ffi::OsStrExt;
+    let b = tz.as_bytes();
+    OsStr::from_bytes(b.strip_prefix(b":").unwrap_or(b))
+}
+
+#[cfg(not(unix))]
+fn strip_colon(tz: &OsStr) -> &OsStr {
+    tz.to_str()
+        .and_then(|s| s.strip_prefix(':'))
+        .map_or(tz, OsStr::new)
+}
+
 /// The host zone, resolved once like Go's `time.Local`.
 pub(crate) fn host_zone() -> &'static Zone {
     static ZONE: OnceLock<Zone> = OnceLock::new();
     ZONE.get_or_init(|| {
-        let tz = std::env::var("TZ").ok();
+        let tz = std::env::var_os("TZ");
         let sources: Vec<&Path> = ZONE_SOURCES.iter().map(Path::new).collect();
         load_local_with(tz.as_deref(), Path::new("/etc/localtime"), &sources)
     })
@@ -514,7 +542,7 @@ mod tests {
         v
     }
 
-    fn synthetic_names() -> [&'static str; 9] {
+    fn synthetic_names() -> [&'static str; 11] {
         [
             "std-only",
             "us-dst",
@@ -525,6 +553,8 @@ mod tests {
             "doy",
             "dst-offset",
             "bad",
+            "v1-footer",
+            "v3-quoted",
         ]
     }
 
@@ -600,9 +630,9 @@ mod tests {
         let off = |z: Zone| z.offset_at(summer);
         let sources = [r.as_path()];
         // Unset: /etc/localtime.
-        assert_eq!(off(load_local_with(None, &berlin, &sources)), 7200);
+        assert_eq!(off(load_local_with(None::<&str>, &berlin, &sources)), 7200);
         assert_eq!(
-            off(load_local_with(None, &none, &sources)),
+            off(load_local_with(None::<&str>, &none, &sources)),
             0,
             "missing -> UTC"
         );
@@ -636,15 +666,47 @@ mod tests {
         );
     }
 
+    /// Edge cases of the TZif reader where Go and a stricter reader differ.
+    #[test]
+    fn tzif_reader_matches_go_edge_cases() {
+        let us = std::fs::read(root().join("synthetic/us-dst.tzif")).unwrap();
+        let summer = parse_ymd("2040-07-01");
+        let want = Zone::from_tzif(&us).unwrap().offset_at(summer);
+        assert_eq!(want, -4 * 3600);
+        // Go skips the 20 bytes of the second header without checking the magic.
+        let mut bad_magic = us.clone();
+        let second = 44; // the v1 block of this file is empty
+        bad_magic[second..second + 4].copy_from_slice(b"XXXX");
+        assert_eq!(Zone::from_tzif(&bad_magic).unwrap().offset_at(summer), want);
+        // An abbreviation index past the table is malformed.
+        let mut bad_abbrev = us.clone();
+        let zone_rec = second + 44; // second header, then the single 6-byte zone record
+        bad_abbrev[zone_rec + 5] = 4;
+        assert!(Zone::from_tzif(&bad_abbrev).is_none());
+        // Huge 32-bit counts in the skipped v1 header must not overflow or panic.
+        let mut huge = us.clone();
+        huge[20..44].fill(0xff);
+        assert!(Zone::from_tzif(&huge).is_none());
+        // A footer that is not UTF-8 is parsed as bytes: Go rejects `IST-5:3\xfb`, so the
+        // offset falls back to the zone record (777 s).
+        let mut raw = std::fs::read(root().join("synthetic/bad.tzif")).unwrap();
+        let footer_at = raw.len() - b"\nBAD\n".len();
+        raw.truncate(footer_at);
+        raw.extend_from_slice(b"\nIST-5:3\xfb\n");
+        assert_eq!(Zone::from_tzif(&raw).unwrap().offset_at(summer), 777);
+        assert_eq!(tzset(b"IST-5:3\xfb", 0), None);
+        assert_eq!(tzset(b"IST-5:3", 0), Some(5 * 3600 + 3 * 60));
+    }
+
     #[test]
     fn posix_string_parsing_edge_cases() {
         // Go tzsetName: a name shorter than 3 letters is invalid.
-        assert_eq!(tzset("AB3", 0), None);
-        assert_eq!(tzset("ABC3", 0), Some(-3 * 3600));
-        assert_eq!(tzset("<+03>-3", 0), Some(3 * 3600));
-        assert_eq!(tzset("ABC-3:30:15", 0), Some(3 * 3600 + 30 * 60 + 15));
+        assert_eq!(tzset(b"AB3", 0), None);
+        assert_eq!(tzset(b"ABC3", 0), Some(-3 * 3600));
+        assert_eq!(tzset(b"<+03>-3", 0), Some(3 * 3600));
+        assert_eq!(tzset(b"ABC-3:30:15", 0), Some(3 * 3600 + 30 * 60 + 15));
         // Trailing garbage after the rules is invalid.
-        assert_eq!(tzset("EST5EDT,M3.2.0,M11.1.0,x", 0), None);
-        assert_eq!(tzset("EST5EDT,M13.2.0,M11.1.0", 0), None);
+        assert_eq!(tzset(b"EST5EDT,M3.2.0,M11.1.0,x", 0), None);
+        assert_eq!(tzset(b"EST5EDT,M13.2.0,M11.1.0", 0), None);
     }
 }

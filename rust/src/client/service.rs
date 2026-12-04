@@ -46,8 +46,8 @@ impl Client {
     /// The local wall clock is the UTC clock shifted by the host zone offset at that instant,
     /// resolved like Go's `time.Local`: `$TZ`, then `/etc/localtime`, TZif files including the
     /// POSIX TZ footer (docs/protocol/commands.md). On Windows, or when no zone can be loaded,
-    /// the host is taken as UTC (Go's fallback). [`ClientConfig::local_utc_offset_secs`]
-    /// (crate::ClientConfig::local_utc_offset_secs) overrides the lookup.
+    /// the host is taken as UTC (Go's fallback). [`ClientConfig::local_utc_offset_secs`](crate::ClientConfig::local_utc_offset_secs)
+    /// overrides the lookup.
     ///
     /// Unlike the DLL, which keeps a ring of samples and applies the RQL correction with a
     /// 3/2/1 weighted average (docs/protocol/commands.md), this is the instant difference of

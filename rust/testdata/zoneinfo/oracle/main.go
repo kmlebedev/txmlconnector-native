@@ -13,10 +13,10 @@ import (
 )
 
 type scan struct {
-	name       string
-	file       string
-	from, to   string
-	step       int64
+	name     string
+	file     string
+	from, to string
+	step     int64
 }
 
 var synthetic = [][2]string{
@@ -29,19 +29,30 @@ var synthetic = [][2]string{
 	{"doy", "XXX3YYY,45,300/1:30"},
 	{"dst-offset", "XXX3YYY2:30,M3.5.0,M10.5.0/-1"},
 	{"bad", "BAD"},
+	{"v1-footer", "EST5EDT,M3.2.0,M11.1.0"},
+	{"v3-quoted", "<+03>-3"},
 }
 
-func tzif(footer string) []byte {
+// tzif builds a zone with no transitions and one zone of offset 777 s; the version byte picks
+// the layout: 1 has only the 32-bit block, 2 and 3 an empty 32-bit block plus the 64-bit one.
+func tzif(version byte, footer string) []byte {
 	var b bytes.Buffer
 	hdr := func(counts [6]uint32) {
-		b.WriteString("TZif2")
+		b.WriteString("TZif")
+		if version == 1 {
+			b.WriteByte(0)
+		} else {
+			b.WriteByte('0' + version)
+		}
 		b.Write(make([]byte, 15))
 		for _, c := range counts {
 			binary.Write(&b, binary.BigEndian, c)
 		}
 	}
-	hdr([6]uint32{})
-	// v2: isutc, isstd, leap, time, type, char
+	if version > 1 {
+		hdr([6]uint32{})
+	}
+	// isutc, isstd, leap, time, type, char
 	hdr([6]uint32{0, 0, 0, 0, 1, 4})
 	binary.Write(&b, binary.BigEndian, int32(777)) // sentinel offset of zone 0
 	b.WriteByte(0)
@@ -62,7 +73,14 @@ func main() {
 	}
 	for _, s := range synthetic {
 		name := "synthetic/" + s[0] + ".tzif"
-		if err := os.WriteFile(name, tzif(s[1]), 0o644); err != nil {
+		version := byte(2)
+		switch s[0] {
+		case "v1-footer":
+			version = 1
+		case "v3-quoted":
+			version = 3
+		}
+		if err := os.WriteFile(name, tzif(version, s[1]), 0o644); err != nil {
 			panic(err)
 		}
 		scans = append(scans, scan{"syn:" + s[0], name, "2040-01-01", "2042-01-01", 600})

@@ -76,7 +76,7 @@
   TZif v1/v2/v3 и POSIX-строка из футера после последнего перехода; при любой ошибке — UTC. Rust-клиент
   (`rust/src/client/localzone.rs`) повторяет это без зависимостей и сверен с Go на файлах Europe/Moscow,
   Europe/Berlin, America/New_York, Australia/Sydney и на синтетических футерах (оракул
-  `rust/testdata/zoneinfo/oracle/main.go`) — **O** (Go). На Windows и при нечитаемой зоне хост
+  `rust/testdata/zoneinfo/oracle/main.go`) — **I** (сверка с Go `time`, не с DLL; **O** здесь — только оракул DLL). На Windows и при нечитаемой зоне хост
   считается UTC (реестр Windows не читается); `ClientConfig.local_utc_offset_secs` переопределяет
   поиск.
 
