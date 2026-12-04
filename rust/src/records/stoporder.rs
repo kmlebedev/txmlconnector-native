@@ -106,7 +106,7 @@ impl StopOrder {
     /// decoder (numeric client -> account code, author = session login).
     pub(crate) fn event(&self, cat: Option<&Catalog>) -> model::StopOrder {
         let mut ev = model::StopOrder {
-            transaction_id: self.stop_order_id,
+            transaction_id: model::TransactionId(self.stop_order_id),
             mask: self.mask,
             sec_id: self.sec_id,
             buy_sell: self.buy_sell,
@@ -160,7 +160,7 @@ mod tests {
         let stop = parse_stop_order(&recs[0].body).unwrap();
         let catalog = load_catalog("main1-demo.hex.gz");
         let ev = stop.event(Some(&catalog));
-        assert_eq!(ev.transaction_id, 1);
+        assert_eq!(ev.transaction_id.0, 1);
         assert_eq!(ev.sec_id, 26);
         assert_eq!(ev.board, "TQBR");
         assert_eq!(ev.sec_code, "SBER");

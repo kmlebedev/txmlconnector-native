@@ -45,7 +45,7 @@ impl State {
 
     /// Keeps the order for the R_ORD_MODIFY updates.
     fn store_order(&mut self, order: &Order) {
-        let id = order.transaction_id;
+        let id = order.transaction_id.0;
         if !self.events.orders.contains_key(&id) {
             self.events.order_order.push(id);
         }

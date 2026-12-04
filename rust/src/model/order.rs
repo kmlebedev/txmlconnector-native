@@ -40,8 +40,8 @@ pub struct NewOrder {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct Order {
-    /// Transaction id.
-    pub transaction_id: u64,
+    /// Server transaction number.
+    pub transaction_id: TransactionId,
     /// Exchange order number.
     pub order_no: u64,
     /// Session-local security id.

@@ -1,7 +1,7 @@
 //! Port of `native/records/order.go`.
 use super::Result;
 use super::startup::{StickyReader, cp1251};
-use crate::model::{Decimal, Order};
+use crate::model::{Decimal, Order, TransactionId};
 use crate::wire;
 
 // R_ORD_NEW (0x03) and R_ORD_MODIFY (0x10) are sized records; the DLL answers
@@ -67,7 +67,7 @@ pub(crate) fn parse_order_new(body: &[u8]) -> Result<OrderNew> {
     let mut rd = StickyReader::new(body);
     let id = rd.int32();
     rd.finish("R_ORD_NEW order_id")?;
-    o.transaction_id = u64::from(id as u32);
+    o.transaction_id = TransactionId(u64::from(id as u32));
     o.sec_id = rd.word();
     out.board_id = rd.word();
     out.client_id = rd.int64();
@@ -339,7 +339,7 @@ mod tests {
         // <condition>Bid</condition><conditionvalue>0.07</conditionvalue>
         // <validafter>00:00:08</validafter><validbefore>00:00:09</validbefore>
         // <within_pos>true</within_pos><result></result>
-        assert_eq!(order.transaction_id, 1);
+        assert_eq!(order.transaction_id.0, 1);
         assert_eq!(order.order_no, 4242);
         assert_eq!(order.sec_id, 26);
         assert_eq!(order.board, "TQBR");
@@ -381,7 +381,7 @@ mod tests {
         let mut updated = mod_new.order;
         let m = parse_order_modify(&mod_recs[1].body).unwrap();
         assert!(!m.short);
-        assert_eq!(m.transaction_id, updated.transaction_id);
+        assert_eq!(m.transaction_id, updated.transaction_id.0);
         m.apply(&mut updated);
         // order-modify-dll.xml differs from the new order by the status and the result.
         assert_eq!(updated.status, 2, "disabled");
@@ -411,7 +411,7 @@ mod tests {
         w.byte(0); // special block flag
         let m = parse_order_modify(w.bytes()).unwrap();
         let mut order = crate::model::Order {
-            transaction_id: 1,
+            transaction_id: TransactionId(1),
             ..Default::default()
         };
         m.apply(&mut order);
@@ -504,7 +504,7 @@ mod tests {
         );
         o.sec_code = catalog.security(o.sec_id).unwrap().sec_code.clone();
         o.board = catalog.board(parsed.board_id).unwrap().code.clone();
-        assert_eq!(o.transaction_id, 60);
+        assert_eq!(o.transaction_id.0, 60);
         assert_eq!(o.sec_id, 26);
         assert_eq!((o.board.as_str(), o.sec_code.as_str()), ("TQBR", "SBER"));
         assert_eq!(o.buy_sell, b'B');

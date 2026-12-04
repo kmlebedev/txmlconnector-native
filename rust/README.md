@@ -75,7 +75,11 @@ Ok(())
 - **`run` и `poll_partial`.** `run` вызывает обработчик на каждый ответ RQ_MAIN, включая пустые.
   `poll_partial` возвращает события, декодированные до ошибки (`Polled.events` + `Polled.error`).
 - **Транзакции.** `RQ_TRANSACT` никогда не повторяется автоматически; неизвестный исход —
-  `Error::OutcomeUnknown { transaction_id }`, итог заявки смотрите по событиям `Order`/`StopOrder`.
+  `Error::OutcomeUnknown { local_id }`, итог заявки смотрите по событиям `Order`/`StopOrder`.
+  `local_id` (`LocalTransactionId`) — локальный номер процесса: он не уходит на сервер и не
+  является номером транзакции сервера, поэтому его нельзя передать в `cancel_*`. Номера сервера
+  везде имеют тип `TransactionId` (`Order`, `StopOrder`, `RpsTradeForExecution`,
+  `ExecutionReport`, `make_ord_own`).
   После неудачного `reconnect` клиент отсоединён (`Error::NotConnected`), пока `reconnect` не
   завершится успехом.
 - **Цены заявок.** Цена с избыточной точностью усекается к нулю, как в Go.

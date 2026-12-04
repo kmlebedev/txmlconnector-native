@@ -1,6 +1,6 @@
 //! Port of `native/model/rps.go`.
 
-use super::{Decimal, Symbol};
+use super::{Decimal, Symbol, TransactionId};
 
 /// A newrpsorder command. The RPS/REPO payloads are O-pinned only for the base fields (rps.md); the repo-term/rate/value/discount offsets are I and are sent as the oracle zeros.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -57,8 +57,8 @@ pub struct NewRepoOrder {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct RPSTradeForExecution {
-    /// Transaction id.
-    pub transaction_id: u64,
+    /// Server transaction number.
+    pub transaction_id: TransactionId,
     /// Session-local security id.
     pub sec_id: u16,
     /// Union code.
@@ -90,8 +90,8 @@ pub struct RPSTradeForExecution {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct ExecutionReport {
-    /// Transaction id.
-    pub transaction_id: u64,
+    /// Server transaction number.
+    pub transaction_id: TransactionId,
     /// Report no.
     pub report_no: i64,
     /// Report kind.

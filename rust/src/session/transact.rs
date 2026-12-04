@@ -7,7 +7,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::errortable::transaction_error_text;
 use super::login::{Conn, ExchangeFailure};
-use crate::model::TransactionId;
+use crate::model::{LocalTransactionId, TransactionId};
 use crate::wire::{self, Reader};
 use crate::{Error, Result};
 
@@ -59,7 +59,7 @@ pub(crate) fn next_local_id() -> u64 {
 
 fn outcome_unknown(id: u64, cause: Error) -> Error {
     Error::OutcomeUnknown {
-        transaction_id: TransactionId(id),
+        local_id: LocalTransactionId(id),
         cause: Box::new(cause),
     }
 }
@@ -242,21 +242,17 @@ mod tests {
             f
         });
         let err = c.transact(TxKind::NEW_ORDER, &[0x00]).await.unwrap_err();
-        let Error::OutcomeUnknown {
-            transaction_id,
-            cause,
-        } = &err
-        else {
+        let Error::OutcomeUnknown { local_id, cause } = &err else {
             panic!("err = {err}, want OutcomeUnknown");
         };
-        assert_ne!(transaction_id.0, 0, "want a non-zero local number");
+        assert_ne!(local_id.0, 0, "want a non-zero local number");
         assert!(
             matches!(**cause, Error::Eof | Error::UnexpectedEof),
             "{cause}"
         );
         assert!(err.to_string().starts_with(&format!(
             "transaq: transaction {} outcome is unknown: ",
-            transaction_id.0
+            local_id.0
         )));
         let f = srv.await.unwrap();
         assert_eq!((f.typ, f.payload.as_slice()), (RQ_TRANSACT, &[1u8, 0][..]));
@@ -443,7 +439,7 @@ mod tests {
         let a = c.transact(TxKind::NEW_ORDER, &[]).await.unwrap_err();
         let b = c.transact(TxKind::NEW_ORDER, &[]).await.unwrap_err();
         let id = |e: &Error| match e {
-            Error::OutcomeUnknown { transaction_id, .. } => transaction_id.0,
+            Error::OutcomeUnknown { local_id, .. } => local_id.0,
             e => panic!("{e}"),
         };
         assert!(id(&b) > id(&a));

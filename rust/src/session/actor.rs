@@ -24,7 +24,7 @@ use super::{
     ChangePasswordReply, Conn, InquireUtDocument, MainReply, ServerTime, SubscribeItem, TxKind,
     next_local_id,
 };
-use crate::model::TransactionId;
+use crate::model::{LocalTransactionId, TransactionId};
 use crate::transport::AsyncStream;
 use crate::{Error, Result};
 
@@ -145,7 +145,7 @@ impl ConnHandle {
         match rx.await {
             Ok(r) => r,
             Err(_) => Err(Error::OutcomeUnknown {
-                transaction_id: TransactionId(local),
+                local_id: LocalTransactionId(local),
                 cause: Box::new(Error::Protocol(
                     "connection actor stopped before it reported the result".into(),
                 )),
@@ -425,11 +425,8 @@ mod tests {
             .await
             .unwrap_err();
         match err {
-            Error::OutcomeUnknown {
-                transaction_id,
-                cause,
-            } => {
-                assert!(transaction_id.0 > 0);
+            Error::OutcomeUnknown { local_id, cause } => {
+                assert!(local_id.0 > 0);
                 assert!(matches!(*cause, Error::Timeout), "{cause:?}");
             }
             other => panic!("{other:?}"),
@@ -512,11 +509,8 @@ mod tests {
 
         let err = tx_task.await.unwrap().unwrap_err();
         match err {
-            Error::OutcomeUnknown {
-                transaction_id,
-                cause,
-            } => {
-                assert!(transaction_id.0 > 0);
+            Error::OutcomeUnknown { local_id, cause } => {
+                assert!(local_id.0 > 0);
                 assert!(
                     !cause.is_transport(),
                     "cause must not look retryable: {cause:?}"

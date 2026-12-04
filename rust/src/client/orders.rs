@@ -217,16 +217,17 @@ impl Client {
     /// checks two fields of its order store before sending; the native check is the
     /// O-consistent equivalent: a known order with a condition that is still watching. A
     /// refusal is [`Error::NotOwnCondOrder`] and nothing is sent.
-    pub async fn make_ord_own(&self, transaction_id: u64) -> Result<()> {
+    pub async fn make_ord_own(&self, transaction_id: TransactionId) -> Result<()> {
+        let id = transaction_id.0;
         let eligible = {
             let s = self.lock();
-            s.order(transaction_id)
-                .is_some_and(|o| transaction_id > 0 && o.condition != 0 && o.status == 1)
+            s.order(id)
+                .is_some_and(|o| id > 0 && o.condition != 0 && o.status == 1)
         };
         if !eligible {
             return Err(Error::NotOwnCondOrder);
         }
-        self.inner.conn.make_cond_own(transaction_id as i32).await
+        self.inner.conn.make_cond_own(id as i32).await
     }
 
     /// The orders known to the session in arrival order.

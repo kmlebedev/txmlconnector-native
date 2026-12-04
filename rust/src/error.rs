@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use crate::model::TransactionId;
+use crate::model::LocalTransactionId;
 use crate::{crypto, wire};
 
 /// Result alias of the crate.
@@ -39,10 +39,11 @@ pub enum Error {
     Timeout,
     /// The transaction may have reached the server but no valid reply was received; it must
     /// never be retried automatically.
-    #[error("transaq: transaction {} outcome is unknown: {cause}", .transaction_id.0)]
+    #[error("transaq: transaction {} outcome is unknown: {cause}", .local_id.0)]
     OutcomeUnknown {
-        /// The local transaction number.
-        transaction_id: TransactionId,
+        /// The process-local number of the transaction: never on the wire and not a server
+        /// transaction number (see [`LocalTransactionId`]).
+        local_id: LocalTransactionId,
         /// Why no valid reply was received.
         cause: Box<Error>,
     },

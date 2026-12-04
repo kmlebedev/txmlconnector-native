@@ -216,7 +216,7 @@ fn error_display_matches_go() {
     );
     assert_eq!(
         Error::OutcomeUnknown {
-            transaction_id: crate::model::TransactionId(5),
+            local_id: crate::model::LocalTransactionId(5),
             cause: Box::new(Error::Timeout),
         }
         .to_string(),

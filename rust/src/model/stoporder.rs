@@ -1,6 +1,6 @@
 //! Port of `native/model/stoporder.go`.
 
-use super::{Decimal, Symbol, Timestamp};
+use super::{Decimal, Symbol, Timestamp, TransactionId};
 
 /// NewCondOrder is the newcondorder command (PDF 3.9).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -85,8 +85,8 @@ pub struct NewStopOrder {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
 pub struct StopOrder {
-    /// Transaction id.
-    pub transaction_id: u64,
+    /// Server transaction number.
+    pub transaction_id: TransactionId,
     /// Mask and the presence flags are needed for the mask-aware render: a status-only update must not print fields the record does not carry.
     pub mask: u64,
     /// Has sec.

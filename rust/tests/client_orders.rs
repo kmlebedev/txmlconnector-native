@@ -176,10 +176,10 @@ async fn order_foreign_client_filtered() {
         })
         .collect();
     assert_eq!(orders.len(), 1, "{events:?}");
-    assert_eq!(orders[0].transaction_id, 1);
+    assert_eq!(orders[0].transaction_id, TransactionId(1));
     assert_eq!(orders[0].client, "TESTCLIEN");
     assert_eq!(c.orders().len(), 1);
-    assert_eq!(c.orders()[0].transaction_id, 1);
+    assert_eq!(c.orders()[0].transaction_id, TransactionId(1));
 }
 
 /// The R_ORD_NEW fixture with its numeric client id replaced (body: L order_id, W secid, W
@@ -212,10 +212,17 @@ async fn transaction_error_messages() {
     let srv = transact_server(&[]);
     let c = dial(&srv).await;
     let err = c.new_order(buy_order()).await.unwrap_err();
-    let Error::OutcomeUnknown { transaction_id, .. } = &err else {
+    let Error::OutcomeUnknown { local_id, .. } = &err else {
         panic!("{err:?}");
     };
-    assert!(transaction_id.0 > 0);
+    assert!(local_id.0 > 0);
+    assert!(
+        err.to_string().starts_with(&format!(
+            "transaq: transaction {} outcome is unknown: ",
+            local_id.0
+        )),
+        "{err}"
+    );
     assert_eq!(transacts(&srv).len(), 1);
 }
 
@@ -351,7 +358,7 @@ async fn make_ord_own_needs_a_watching_conditional_order() {
     let c = dial(&srv).await;
     let refused = "Cannot make specified transaction_id an own conditional order";
     for id in [1, 0] {
-        let err = c.make_ord_own(id).await.unwrap_err();
+        let err = c.make_ord_own(TransactionId(id)).await.unwrap_err();
         assert!(matches!(err, Error::NotOwnCondOrder), "{err:?}");
         assert_eq!(err.to_string(), refused);
     }
@@ -366,11 +373,13 @@ async fn make_ord_own_needs_a_watching_conditional_order() {
         events.iter().any(|e| matches!(e, Event::Order(_))),
         "{events:?}"
     );
-    c.make_ord_own(1).await.expect("make_ord_own");
+    c.make_ord_own(TransactionId(1))
+        .await
+        .expect("make_ord_own");
     assert_eq!(*seen.lock().unwrap(), [vec![0x10]]);
 
     *reply.lock().unwrap() = b"\xcd\xe5\xf2\0".to_vec(); // CP1251 text
-    let err = c.make_ord_own(1).await.unwrap_err();
+    let err = c.make_ord_own(TransactionId(1)).await.unwrap_err();
     assert!(
         matches!(&err, Error::ServerText(t) if t == "Нет"),
         "{err:?}"
