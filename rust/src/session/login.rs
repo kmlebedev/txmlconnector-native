@@ -219,18 +219,26 @@ fn hex(b: &[u8]) -> String {
 
 /// An authenticated TRANSAQ connection. Requests are serialized by `&mut self`.
 pub(crate) struct Conn<S> {
-    stream: S,
-    keys: Keys,
-    timeout: Duration,
+    pub(super) stream: S,
+    pub(super) keys: Keys,
+    pub(super) timeout: Duration,
     /// The server id from the RQ_PWD reply, compared on RQ_RELOGIN.
-    sid: u8,
+    pub(super) sid: u8,
     /// Counts the ordinary requests sent (63/64 excluded): RQ_RECOVER carries it as lastSeq.
-    seq: i32,
+    pub(super) seq: i32,
     /// The type of the last ordinary request; the RQ_RECOVER reply may carry it instead of 64.
-    last_type: u8,
+    pub(super) last_type: u8,
     /// Types of requests that were written but whose wait gave up: the server still replies, in
     /// order, so the next exchange skips those replies before reading its own.
-    abandoned: Vec<u8>,
+    pub(super) abandoned: Vec<u8>,
+}
+
+/// A failed exchange that remembers whether the request frame was encoded and handed to the
+/// stream. `write_attempted == false` means nothing left the process (Go: the plain errors of
+/// `transactExchange`); `true` means the server may have seen the request.
+pub(super) struct ExchangeFailure {
+    pub(super) write_attempted: bool,
+    pub(super) err: Error,
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
@@ -329,7 +337,20 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
 
     /// Sends a request and reads the next frame, without validating its kind or type.
     async fn exchange(&mut self, typ: u8, payload: &[u8]) -> Result<Frame> {
-        let out = self.begin(typ, payload)?;
+        self.exchange_tracked(typ, payload).await.map_err(|f| f.err)
+    }
+
+    /// [`Conn::exchange`] that also reports whether the write was attempted, so RQ_TRANSACT can
+    /// tell an unknown outcome from a plain failure.
+    pub(super) async fn exchange_tracked(
+        &mut self,
+        typ: u8,
+        payload: &[u8],
+    ) -> std::result::Result<Frame, ExchangeFailure> {
+        let out = self.begin(typ, payload).map_err(|err| ExchangeFailure {
+            write_attempted: false,
+            err,
+        })?;
         let written = AtomicBool::new(false);
         let Conn {
             stream,
@@ -343,16 +364,21 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
             written.store(true, Ordering::Relaxed);
             read_reply(stream, keys, abandoned).await
         };
-        match tokio::time::timeout(*timeout, run).await {
-            Ok(r) => r,
+        let err = match tokio::time::timeout(*timeout, run).await {
+            Ok(Ok(f)) => return Ok(f),
+            Ok(Err(e)) => e,
             Err(_) => {
                 if written.load(Ordering::Relaxed) {
                     // Written but not answered yet: the reply will still come.
                     self.abandoned.push(typ);
                 }
-                Err(Error::Timeout)
+                Error::Timeout
             }
-        }
+        };
+        Err(ExchangeFailure {
+            write_attempted: true,
+            err,
+        })
     }
 
     /// Replaces the per-exchange timeout. The client calls it after the RQ_PWD reply, when
@@ -383,7 +409,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     }
 }
 
-async fn write_all<S: AsyncWrite + Unpin>(stream: &mut S, out: &[u8]) -> Result<()> {
+pub(super) async fn write_all<S: AsyncWrite + Unpin>(stream: &mut S, out: &[u8]) -> Result<()> {
     stream.write_all(out).await?;
     stream.flush().await?;
     Ok(())

@@ -362,7 +362,7 @@ fn assert_send<T: Send>(_: T) {}
 
 /// The request futures must be `Send` so the client actor can spawn them.
 #[allow(dead_code)]
-fn request_futures_are_send(mut c: Conn<DuplexStream>, s: DuplexStream) {
+fn request_futures_are_send(mut c: Conn<DuplexStream>, s: DuplexStream, s2: DuplexStream) {
     assert_send(c.request(RQ_TIME, &[]));
     assert_send(c.request_frame(RQ_MAIN, &[]));
     assert_send(c.send_only(RQ_LOGOUT, &[]));
@@ -371,6 +371,22 @@ fn request_futures_are_send(mut c: Conn<DuplexStream>, s: DuplexStream) {
     assert_send(c.main());
     assert_send(c.subscribe(&[]));
     assert_send(Conn::login(s, &Config::default()));
+    assert_send(c.transact(crate::session::TxKind::NEW_ORDER, &[]));
+    assert_send(c.transactions_in_progress());
+    assert_send(c.restore(s2, "L"));
+    assert_send(c.change_password("a", "b"));
+    assert_send(c.history_ext(&[]));
+    assert_send(c.inquire_ut(0));
+    assert_send(c.inquire_ut_compressed(0));
+    assert_send(c.client_limits(1));
+    assert_send(c.make_cond_own(1));
+    assert_send(c.option_families(1));
+    assert_send(c.family_strikes(1, 1));
+    assert_send(c.family_options(1, "", 1, 1));
+    assert_send(c.certain_options(&[]));
+    assert_send(c.sec_spec(&[]));
+    assert_send(c.subscribe_ticks(&[]));
+    assert_send(c.poll_ticks(&[]));
 }
 
 /// A reply shorter than its layout is a protocol error, not a transport one.

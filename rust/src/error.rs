@@ -108,6 +108,24 @@ pub enum Error {
     /// error.
     #[error("wire: short buffer")]
     ShortBuffer,
+    /// An error with the Go `fmt.Errorf("op: %w", err)` prefix, kept so that the text of
+    /// recovery errors equals Go's. [`Error::root`] looks through it.
+    #[error("{op}: {source}")]
+    Context {
+        /// The context prefix, for example `RQ_HISTORY_EXT`.
+        op: &'static str,
+        /// The wrapped error.
+        source: Box<Error>,
+    },
+    /// An error with the Go `fmt.Errorf("%w: detail", err)` suffix (a sentinel plus detail).
+    /// [`Error::root`] looks through it.
+    #[error("{base}: {detail}")]
+    Detail {
+        /// The wrapped sentinel error.
+        base: Box<Error>,
+        /// The detail text.
+        detail: String,
+    },
     /// The header checksum of a received frame does not match.
     #[error("wire: header checksum mismatch")]
     HeaderCrc,
@@ -181,13 +199,31 @@ fn bye_text(reason: &str) -> String {
 }
 
 impl Error {
+    /// The error under any [`Error::Context`] and [`Error::Detail`] wrappers, the Go
+    /// `errors.Is`/`errors.As` unwrap chain.
+    pub(crate) fn root(&self) -> &Error {
+        match self {
+            Error::Context { source, .. } => source.root(),
+            Error::Detail { base, .. } => base.root(),
+            e => e,
+        }
+    }
+
+    /// Wraps the error with a Go-style `op: ` prefix.
+    pub(crate) fn context(self, op: &'static str) -> Error {
+        Error::Context {
+            op,
+            source: Box::new(self),
+        }
+    }
+
     /// Reports whether the TCP link is unusable, so the recovery loop should try to restore the
     /// session (Go `isTransportError`): EOF, unexpected EOF, a closed connection, BYE, and any
     /// I/O failure or timeout. Protocol errors (a bad server response, a CRC failure) are not.
     #[allow(dead_code)] // consumed by the recovery loop (later task)
     pub(crate) fn is_transport(&self) -> bool {
         matches!(
-            self,
+            self.root(),
             Error::Eof
                 | Error::UnexpectedEof
                 | Error::Closed
@@ -241,5 +277,34 @@ mod tests {
         for (d, want) in cases {
             assert_eq!(fmt_go_duration(d), want, "{d:?}");
         }
+    }
+
+    /// `Context` and `Detail` keep Go's texts and look through for classification, like
+    /// `errors.Is`/`errors.As` over `%w`.
+    #[test]
+    fn wrappers_keep_text_and_classification() {
+        let e = Error::Eof.context("RQ_RELOGIN");
+        assert_eq!(e.to_string(), "RQ_RELOGIN: EOF");
+        assert!(e.is_transport() && matches!(e.root(), Error::Eof));
+        let e = Error::Timeout.context("RQ_RECOVER").context("outer");
+        assert_eq!(e.to_string(), "outer: RQ_RECOVER: i/o timeout");
+        assert!(e.is_transport());
+        let e = Error::Detail {
+            base: Box::new(Error::NotSameServer),
+            detail: "SID 1 instead of 0".into(),
+        };
+        assert_eq!(
+            e.to_string(),
+            "transaq: reconnect to a different server: SID 1 instead of 0"
+        );
+        assert!(!e.is_transport() && matches!(e.root(), Error::NotSameServer));
+        let e = Error::RecoveryTimeout {
+            ttl: Duration::from_secs(120),
+            last: Box::new(Error::Eof.context("RQ_RELOGIN")),
+        };
+        assert_eq!(
+            e.to_string(),
+            "transaq: connection lost and not recovered within 2m0s: RQ_RELOGIN: EOF"
+        );
     }
 }
