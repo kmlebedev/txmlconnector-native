@@ -11,6 +11,7 @@
 #![allow(dead_code)]
 
 mod alltrade;
+mod candles;
 mod catalog;
 mod client;
 mod clienttrade;
@@ -18,12 +19,18 @@ mod limits;
 mod margin;
 mod margintemplate;
 mod message;
+mod misc;
 mod news;
 mod options;
 mod order;
 mod portfolio;
+mod quotation;
+mod quote;
 mod rps;
+mod secinfo;
+mod secparam;
 mod security;
+mod server_message;
 mod startup;
 mod stoporder;
 mod ticks;
@@ -165,6 +172,14 @@ pub(crate) fn read_c_string(r: &mut wire::Reader<'_>, max: usize) -> Result<Vec<
     Err(RecordsError::Malformed(format!(
         "C-string longer than {max} bytes without NUL"
     )))
+}
+
+/// Reads a C-string like [`read_c_string`] and decodes it from cp1251 (R8/R11);
+/// `ctx` names the field in the error, like `fmt.Errorf("%s: %w")`.
+pub(crate) fn read_c_text(r: &mut wire::Reader<'_>, max: usize, ctx: &str) -> Result<String> {
+    read_c_string(r, max)
+        .map(|b| startup::cp1251(&b))
+        .map_err(|e| RecordsError::Malformed(format!("{ctx}: {e}")))
 }
 
 /// Splits an RQ_MAIN reply payload. R_WRAPPER bodies are read and flattened:
@@ -650,5 +665,36 @@ mod tests {
             body: w.into_bytes(),
         };
         assert_eq!(trade_date(&rec).unwrap(), 1793664000);
+    }
+
+    // The tail records that must yield no events: 0x62/0x67/0x6b/0x69 are state
+    // updates, and 0x69 must be terminated by 0xff.
+    #[test]
+    fn state_only_records() {
+        let payload = [
+            0x62, 0x00, 0x00, //
+            0x67, 0x01, 0x02, //
+            0x6b, 0x00, // R_FORTS_SESSION: packed L session = 0
+            0x69, 0x01, 0x02, 0xff,
+        ];
+        let (recs, err) = records(&payload);
+        let tags: Vec<u8> = recs.iter().map(|r| r.tag).collect();
+        assert!(
+            err.is_none() && recs.len() == 4,
+            "records = {tags:x?}, {err:?}"
+        );
+        for rec in &recs {
+            assert!(
+                [0x62, 0x67, 0x6b, 0x69].contains(&rec.tag),
+                "unexpected tag {:#04x}",
+                rec.tag
+            );
+        }
+        // Without the 0xff terminator the rest of the frame cannot be split.
+        let (_, err) = records(&[0x69, 0x01, 0x02]);
+        assert!(
+            matches!(err, Some(RecordsError::Unknown { tag: 0x69, .. })),
+            "unterminated 0x69: err = {err:?}, want Unknown(0x69)"
+        );
     }
 }

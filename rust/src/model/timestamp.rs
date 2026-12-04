@@ -60,8 +60,18 @@ impl Timestamp {
         }
     }
 
+    /// Builds a timestamp from Unix seconds plus a signed nanosecond offset
+    /// (Go `time.Unix(sec, 0).Add(d)`); saturates instead of overflowing.
+    pub(crate) fn from_unix_secs_offset(secs: i64, offset_nanos: i64) -> Self {
+        let secs = secs.saturating_add(offset_nanos.div_euclid(NANOS));
+        Self {
+            secs,
+            nanos: offset_nanos.rem_euclid(NANOS) as u32,
+        }
+    }
+
     /// Returns `(year, month, day, hour, minute, second, nanos)` in UTC.
-    fn civil(self) -> (i64, u32, u32, u32, u32, u32, u32) {
+    pub(crate) fn civil(self) -> (i64, u32, u32, u32, u32, u32, u32) {
         let days = self.secs.div_euclid(SECS_PER_DAY);
         let rem = self.secs.rem_euclid(SECS_PER_DAY) as u32;
         let (y, m, d) = civil_from_days(days);
