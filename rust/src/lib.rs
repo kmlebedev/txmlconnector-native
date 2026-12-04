@@ -16,8 +16,8 @@ pub(crate) mod zlib;
 mod transport;
 
 pub use client::{
-    Client, ClientConfig, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities, Polled, RunOptions,
-    Stats, Subscription, TimeDiff,
+    Client, ClientConfig, HistoryRequest, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities,
+    Polled, RunOptions, Stats, Subscription, TickRequest, TimeDiff,
 };
 pub use error::{Error, Result};
 pub use session::{ClientInfo, Info, VersionInfo};

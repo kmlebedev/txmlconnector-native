@@ -133,6 +133,43 @@ impl Accounts {
         })
     }
 
+    /// The stored account of a client code that is not removed, with its numeric id (Go
+    /// `accountByCode`).
+    pub(crate) fn account_by_code(&self, code: &str) -> Option<(ClientAccount, i64)> {
+        self.account_order.iter().find_map(|id| {
+            let state = self.accounts.get(id)?;
+            (state.account.id == code && !state.account.removed)
+                .then(|| (state.account.clone(), *id))
+        })
+    }
+
+    /// The first stored account of a union that is not removed, with its numeric id (Go
+    /// `accountByUnion`).
+    pub(crate) fn account_by_union(&self, union: &str) -> Option<(ClientAccount, i64)> {
+        self.account_order.iter().find_map(|id| {
+            let state = self.accounts.get(id)?;
+            (state.account.union == union && !state.account.removed)
+                .then(|| (state.account.clone(), *id))
+        })
+    }
+
+    /// The open balance of the money position of a client in the wire units (kopecks), when the
+    /// position is stored.
+    pub(crate) fn money_open_balance_units(&self, client_id: i64) -> Option<i64> {
+        self.positions
+            .get(&(client_id, MONEY_ASSET))
+            .map(|state| state.pos.saldo_in.units)
+    }
+
+    /// The paper positions of a client as (secid, open balance in units), in arrival order.
+    pub(crate) fn sec_position_balances(&self, client_id: i64) -> Vec<(u16, i64)> {
+        self.sec_position_order
+            .iter()
+            .filter(|(client, _)| *client == client_id)
+            .filter_map(|key| self.sec_positions.get(key).map(|p| (key.1, p.saldo_in)))
+            .collect()
+    }
+
     /// R_CLN_NEW.
     pub(crate) fn decode_client_new(&mut self, body: &[u8]) -> crate::Result<Vec<Event>> {
         let raw = parse_client_new(body).map_err(rec_err)?;

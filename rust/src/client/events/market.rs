@@ -44,11 +44,11 @@ impl State {
         Ok(vec![Event::Trade(trade)])
     }
 
-    /// R_HISTORY candles: the parts are collected by the history request of a later task;
-    /// `run` must not emit them (the DLL only delivers the combined `<candles>` callback), so
-    /// the record is validated and dropped.
+    /// R_HISTORY candles: the part goes to the collector of the pending `history` request;
+    /// `run` must not emit it (the DLL only delivers the combined `<candles>` callback).
     pub(super) fn decode_candles(&mut self, body: &[u8]) -> Result<Vec<Event>> {
-        Self::rec_result(records::parse_candles(body))?;
+        let part = Self::rec_result(records::parse_candles(body))?;
+        self.add_history_part(part);
         Ok(Vec::new())
     }
 

@@ -98,6 +98,14 @@ pub enum Error {
     /// recover; call `reconnect` again.
     #[error("transaq: client is not connected")]
     NotConnected,
+    /// A history request was cut short because a full reconnect replaced the session (Go
+    /// `errors.New("transaq: connection was recovered")`).
+    #[error("transaq: connection was recovered")]
+    Recovered,
+    /// A history request was cut short because the client was closed (Go
+    /// `errors.New("transaq: client is closed")`).
+    #[error("transaq: client is closed")]
+    ClientClosed,
     /// The deadline of one recovery attempt (min(remaining window, 10 s)) expired (Go
     /// `context.DeadlineExceeded` of the attempt context; a transport error, as it implements
     /// `net.Error` in Go).
@@ -231,6 +239,14 @@ impl Error {
         }
     }
 
+    /// Reports whether this is the DLL refusal "Unsupported request." of a request the server
+    /// protocol does not support (Go `errors.Is(err, session.ErrUnsupportedRequest)`): the
+    /// option requests below protocol 0x45. Other [`Error::Unsupported`] values (flags this
+    /// client does not encode yet) are not.
+    pub fn is_unsupported_request(&self) -> bool {
+        matches!(self.root(), Error::Unsupported(text) if text == "Unsupported request.")
+    }
+
     /// Reports whether the TCP link is unusable, so the recovery loop should try to restore the
     /// session (Go `isTransportError`): EOF, unexpected EOF, a closed connection, BYE, and any
     /// I/O failure or timeout. Protocol errors (a bad server response, a CRC failure) are not.
@@ -291,6 +307,27 @@ mod tests {
         for (d, want) in cases {
             assert_eq!(fmt_go_duration(d), want, "{d:?}");
         }
+    }
+
+    /// The history wake-up errors are plain errors in Go, not link failures: `run` must not try
+    /// to recover from them. Only the DLL gate text is the unsupported request.
+    #[test]
+    fn history_errors_and_unsupported_predicate() {
+        assert_eq!(
+            Error::Recovered.to_string(),
+            "transaq: connection was recovered"
+        );
+        assert_eq!(Error::ClientClosed.to_string(), "transaq: client is closed");
+        assert!(!Error::Recovered.is_transport() && !Error::ClientClosed.is_transport());
+        let gate = Error::Unsupported("Unsupported request.".into());
+        assert!(gate.is_unsupported_request());
+        assert!(
+            Error::Unsupported("Unsupported request.".into())
+                .context("RQ_CERTAIN_OPTIONS")
+                .is_unsupported_request()
+        );
+        assert!(!Error::Unsupported("other".into()).is_unsupported_request());
+        assert!(!Error::NotConnected.is_unsupported_request());
     }
 
     /// `Context` and `Detail` keep Go's texts and look through for classification, like

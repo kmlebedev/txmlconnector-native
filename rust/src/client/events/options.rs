@@ -53,13 +53,7 @@ impl State {
     /// R_END_OF_FAMILIES: one `OptionFamilies` with the families of the underlying by date.
     pub(super) fn decode_end_of_families(&mut self, body: &[u8]) -> Result<Vec<Event>> {
         let parsed = records::parse_end_of_families(body).map_err(super::super::rec_err)?;
-        let mut families: Vec<OptionFamily> = self
-            .events
-            .option_families
-            .get(&parsed.sec_id)
-            .map(|m| m.values().cloned().collect())
-            .unwrap_or_default();
-        families.sort_by_key(|f| f.family_id);
+        let families = self.events.sorted_families(parsed.sec_id);
         Ok(vec![Event::OptionFamilies(OptionFamilies {
             sec_id: parsed.sec_id,
             underlying: self.symbol_by_sec_id(parsed.sec_id),

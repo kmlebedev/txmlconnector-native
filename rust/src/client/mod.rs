@@ -6,15 +6,23 @@
 
 mod accounts;
 mod events;
+mod history;
 mod localzone;
+mod margin;
+mod news;
+mod options;
 mod orders;
 mod password;
+mod portfolio;
+mod positions;
 mod recover;
 mod rps;
+mod secinfo;
 mod security;
 mod service;
 mod stoporders;
 mod subscribe;
+mod ticks;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -35,8 +43,10 @@ use crate::session::{
 use crate::transport::{AsyncStream, DialFn};
 use crate::{Error, Result};
 
+pub use history::HistoryRequest;
 pub use service::TimeDiff;
 pub use subscribe::Subscription;
+pub use ticks::TickRequest;
 
 pub(crate) use security::security_of;
 
@@ -207,8 +217,11 @@ struct State {
     /// The subscription mask per stable symbol.
     subs: HashMap<Symbol, u8>,
     /// The RQ_SEC_SPEC cache of the subscribed securities.
-    #[allow(dead_code)] // read by the security info methods of a later task
     sec_specs: HashMap<u16, SecSpec>,
+    /// The pending history requests by series (Go `history`).
+    history: HashMap<history::HistoryKey, history::HistoryCollector>,
+    /// The last collector token handed out.
+    next_history_token: u64,
     /// The state of the event decoders.
     events: events::EventState,
     /// True while `reconnect` replaces the session (Go `recovering`): subscribe fails fast.
@@ -421,6 +434,8 @@ impl Client {
                     password,
                     subs: HashMap::new(),
                     sec_specs: HashMap::new(),
+                    history: HashMap::new(),
+                    next_history_token: 0,
                     events: events::EventState::default(),
                     recovering: false,
                     fatal: false,
@@ -808,6 +823,9 @@ impl Client {
     /// Closes the connection and stops the session task; later calls fail with
     /// [`Error::Closed`]. Closing twice is fine.
     pub async fn close(&self) -> Result<()> {
+        // A history collection still waiting for its RQ_MAIN parts can never complete after
+        // the close: wake it instead of leaving it to its caller.
+        self.lock().fail_history_parts(|| Error::ClientClosed);
         self.inner.conn.close().await;
         Ok(())
     }

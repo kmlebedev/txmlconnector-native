@@ -24,6 +24,7 @@ mod news;
 mod options;
 mod order;
 mod portfolio;
+mod positions;
 mod quotation;
 mod quote;
 mod rps;
@@ -57,9 +58,11 @@ pub(crate) use timezone::time_zone_name;
 
 // The record parsers and tags the client event layer dispatches on.
 #[allow(unused_imports)]
-pub(crate) use candles::parse_candles;
+pub(crate) use candles::{Candles as CandlesRecord, combine_candles, parse_candles};
 #[allow(unused_imports)]
 pub(crate) use clienttrade::parse_client_trade;
+#[allow(unused_imports)]
+pub(crate) use limits::parse_client_limits;
 #[allow(unused_imports)]
 pub(crate) use margin::{parse_sec_mkt_permit, parse_sec_rate};
 #[allow(unused_imports)]
@@ -77,6 +80,8 @@ pub(crate) use options::{
 #[allow(unused_imports)]
 pub(crate) use order::{OrderNew, parse_order_modify, parse_order_new};
 #[allow(unused_imports)]
+pub(crate) use positions::parse_client_holdings;
+#[allow(unused_imports)]
 pub(crate) use quotation::parse_quotation;
 #[allow(unused_imports)]
 pub(crate) use quote::parse_quotes;
@@ -87,7 +92,7 @@ pub(crate) use secparam::parse_sec_param;
 #[allow(unused_imports)]
 pub(crate) use stoporder::parse_stop_order;
 #[allow(unused_imports)]
-pub(crate) use ticks::{TAG_TICK, parse_tick_record};
+pub(crate) use ticks::{TAG_TICK, parse_tick_record, parse_ticks_reply};
 
 #[cfg(test)]
 mod robust_tests;

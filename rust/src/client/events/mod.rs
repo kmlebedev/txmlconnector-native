@@ -32,20 +32,22 @@ pub(crate) struct EventState {
     order_order: Vec<u64>,
     /// Orders that arrived before their R_CLN_NEW record.
     pending_orders: Vec<OrderNew>,
-    /// R_SEC_RATE price per secid, for the max-buy/sell formula of the margin task.
-    #[allow(dead_code)] // read by the margin methods of a later task
+    /// R_SEC_RATE price per secid, for the max-buy/sell formula of the margin methods.
     pub(crate) margin_rates: HashMap<u16, i64>,
     /// Accumulated 0x5a tick deltas per (secid, board).
     tick_trade_nos: HashMap<(u16, u16), i64>,
     tick_times: HashMap<(u16, u16), i64>,
     /// The get_news_body id waiting for its 0x36 flags=2 body.
-    #[allow(dead_code)] // set by `news_body` of a later task
     pub(crate) news_body_request: i64,
     /// The news header store with its arrival order.
-    news: HashMap<i64, crate::model::NewsHeader>,
-    #[allow(dead_code)] // read by `old_news` of a later task
+    pub(crate) news: HashMap<i64, crate::model::NewsHeader>,
+    /// The header ids in arrival order. Like Go's `newsOrder` it is only written: nothing reads
+    /// it yet.
+    #[allow(dead_code)]
     news_order: Vec<i64>,
-    #[allow(dead_code)] // read by `news_body` of a later task
+    /// The unpacked text of the bodies whose header is known. Like Go's `newsBodies` it is only
+    /// written: the body is delivered as an event, nothing reads the store yet.
+    #[allow(dead_code)]
     news_bodies: HashMap<i64, String>,
     /// R_FAMILY records by underlying and family id.
     option_families: HashMap<u16, HashMap<i32, OptionFamily>>,
@@ -54,6 +56,17 @@ pub(crate) struct EventState {
 }
 
 impl EventState {
+    /// The option families of an underlying by date (Go `sortedFamiliesLocked`).
+    pub(crate) fn sorted_families(&self, sec_id: u16) -> Vec<OptionFamily> {
+        let mut families: Vec<OptionFamily> = self
+            .option_families
+            .get(&sec_id)
+            .map(|m| m.values().cloned().collect())
+            .unwrap_or_default();
+        families.sort_by_key(|f| f.family_id);
+        families
+    }
+
     /// Clears the decoder state a new session replaces (the event part of Go
     /// `resetAccountsLocked` plus the order store reset of `relogin`): the orders, the R_SEC_RATE
     /// prices, the tick deltas and the pending news body request. The trade dedup survives, so

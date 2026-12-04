@@ -179,6 +179,8 @@ impl Client {
             s.accounts.reset();
             s.events.reset_session();
             s.sec_specs.clear();
+            // The old history collectors can never complete: wake their waiters.
+            s.fail_history_parts(|| Error::Recovered);
         }
         // The load re-runs the on_dictionaries/on_securities callbacks, as Go does (the DLL
         // behaviour here is not recovered yet).
