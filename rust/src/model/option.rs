@@ -108,9 +108,10 @@ pub struct OptionsError {
     pub message: String,
 }
 
-/// Converts a family id to its expiration date (UTC midnight).
+/// Converts a family id to its expiration date (UTC midnight). Exact for every `i32`, as
+/// Go's `time.Unix(int64(id)*86400, 0)`.
 pub fn family_date(id: i32) -> Timestamp {
-    Timestamp::from_unix_nanos(i64::from(id) * 86_400 * 1_000_000_000)
+    Timestamp::from_unix_secs(i64::from(id) * 86_400)
 }
 
 /// Converts an expiration date to the family id: days since 1970-01-01 of the
@@ -140,6 +141,19 @@ mod tests {
         // Any time of the day maps to the same family.
         let noon = Timestamp::from_civil(2026, 12, 17, 12, 30, 5, 7);
         assert_eq!(family_id(noon), 20804);
+    }
+
+    /// Go computes `time.Unix(int64(id)*86400, 0)` in seconds: no id overflows, and the date
+    /// round-trips for the whole `i32` range (a nanosecond product overflowed for
+    /// |id| > 106751).
+    #[test]
+    fn family_date_full_i32_range() {
+        for id in [i32::MAX, i32::MIN, 106_752, -106_752, 0, -1] {
+            let d = family_date(id);
+            assert_eq!(d.unix_seconds(), i64::from(id) * 86_400, "{id}");
+            assert_eq!(d.subsec_nanos(), 0);
+            assert_eq!(family_id(d), id, "{id}");
+        }
     }
 
     #[test]

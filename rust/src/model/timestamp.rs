@@ -33,6 +33,12 @@ impl Timestamp {
         }
     }
 
+    /// Builds a timestamp from whole Unix seconds (Go `time.Unix(secs, 0)`); exact for any
+    /// `i64`.
+    pub const fn from_unix_secs(secs: i64) -> Self {
+        Self { secs, nanos: 0 }
+    }
+
     /// Returns Unix nanoseconds, saturating to `i64::MIN`/`i64::MAX` for
     /// instants outside 1677-09-21..2262-04-11 (e.g. [`Timestamp::ZERO`]).
     pub fn unix_nanos(self) -> i64 {
