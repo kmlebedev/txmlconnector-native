@@ -83,9 +83,7 @@ impl Client {
                 ));
             }
             let Some(catalog) = s.catalog.as_ref() else {
-                return Err(Error::InvalidArgument(
-                    "transaq: client is not connected".into(),
-                ));
+                return Err(Error::NotConnected);
             };
             let mut items = Vec::with_capacity(next.len());
             for (sym, &mask) in &next {

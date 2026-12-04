@@ -142,13 +142,15 @@ impl Client {
         // An explicit reconnect starts a new session and clears a previous fatal.
         self.clear_fatal();
         let cfg = &self.inner.cfg;
+        // change_pass replaces the saved password for this login.
+        let password = self.lock().password.clone();
         let dial = cfg.dial.clone().unwrap_or_else(default_dial);
         let stream = dial(cfg.address.clone())
             .await
             .map_err(|e| Error::Io(e).context("dial"))?;
         let login = Config {
             login: cfg.login.clone(),
-            password: cfg.password.clone(),
+            password,
             client: cfg.client.clone(),
             request_timeout: cfg.request_timeout,
         };

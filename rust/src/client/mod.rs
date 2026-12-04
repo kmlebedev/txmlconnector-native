@@ -7,9 +7,13 @@
 mod accounts;
 mod events;
 mod localzone;
+mod orders;
+mod password;
 mod recover;
+mod rps;
 mod security;
 mod service;
+mod stoporders;
 mod subscribe;
 
 use std::collections::HashMap;
@@ -197,6 +201,9 @@ struct State {
     margin_templates: HashMap<u8, MarginTemplate>,
     /// The login of the session: the author of the stop orders of this client.
     login: String,
+    /// The password the next reconnect logs in with: the configured one until a successful
+    /// change_pass replaces it.
+    password: String,
     /// The subscription mask per stable symbol.
     subs: HashMap<Symbol, u8>,
     /// The RQ_SEC_SPEC cache of the subscribed securities.
@@ -396,6 +403,7 @@ impl Client {
             on_login(&info, cfg.request_timeout, session_ttl);
         }
         let login_name = cfg.login.clone();
+        let password = cfg.password.clone();
         let client = Client {
             inner: Arc::new(Inner {
                 cfg,
@@ -410,6 +418,7 @@ impl Client {
                     accounts: accounts::Accounts::default(),
                     margin_templates: HashMap::new(),
                     login: login_name,
+                    password,
                     subs: HashMap::new(),
                     sec_specs: HashMap::new(),
                     events: events::EventState::default(),
@@ -663,7 +672,6 @@ impl Client {
 
     /// Records the terminal failure (Go `markFatal`); set before the socket is closed, so a
     /// concurrent `run` that sees the closed link also sees the failure and does not recover.
-    #[allow(dead_code)] // called by change_password of a later task
     pub(crate) fn mark_fatal(&self) {
         self.lock().fatal = true;
     }

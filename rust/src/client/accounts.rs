@@ -122,6 +122,17 @@ impl Accounts {
             .map(|s| (s.account.id.as_str(), s.account.union.as_str()))
     }
 
+    /// The numeric client id of a client code (or, for an empty code, of a union): the id the
+    /// order payloads carry (Go `clientNumericIDLocked`).
+    pub(crate) fn numeric_id(&self, client: &str, union: &str) -> Option<i64> {
+        self.account_order.iter().find_map(|id| {
+            let state = self.accounts.get(id)?;
+            let by_code = !client.is_empty() && state.raw.code == client;
+            let by_union = client.is_empty() && !union.is_empty() && state.raw.union == union;
+            (by_code || by_union).then_some(state.raw.id)
+        })
+    }
+
     /// R_CLN_NEW.
     pub(crate) fn decode_client_new(&mut self, body: &[u8]) -> crate::Result<Vec<Event>> {
         let raw = parse_client_new(body).map_err(rec_err)?;

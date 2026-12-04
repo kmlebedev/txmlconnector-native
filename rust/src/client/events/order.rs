@@ -27,6 +27,22 @@ impl State {
         order
     }
 
+    /// The stored order of a transaction id.
+    pub(crate) fn order(&self, transaction_id: u64) -> Option<&Order> {
+        self.events.orders.get(&transaction_id)
+    }
+
+    /// The stored orders in arrival order (Go `Orders`).
+    pub(crate) fn orders(&self) -> Vec<Order> {
+        let mut seen = std::collections::HashSet::new();
+        self.events
+            .order_order
+            .iter()
+            .filter(|id| seen.insert(**id))
+            .filter_map(|id| self.events.orders.get(id).cloned())
+            .collect()
+    }
+
     /// Keeps the order for the R_ORD_MODIFY updates.
     fn store_order(&mut self, order: &Order) {
         let id = order.transaction_id;

@@ -83,6 +83,10 @@ pub enum Error {
     /// A request the DLL or this client does not support.
     #[error("{0}")]
     Unsupported(String),
+    /// The DLL refusal of makeordown: the order is not a conditional order of this session
+    /// that is still watching (Go `ErrNotOwnCondOrder`).
+    #[error("Cannot make specified transaction_id an own conditional order")]
+    NotOwnCondOrder,
     /// A bad argument of a command.
     #[error("{0}")]
     InvalidArgument(String),
