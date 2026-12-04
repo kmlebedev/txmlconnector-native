@@ -523,9 +523,20 @@ async fn recovery_window_expires() {
     assert!(srv.errors().is_empty(), "{:?}", srv.errors());
 }
 
-/// A reconnect whose load fails shuts the new connection down (Go detaches it): later requests
-/// fail with a transport error instead of using a half-loaded session, subscribe is no longer
-/// refused as "being recovered", and the next reconnect works.
+/// A dial function over a fixed list of servers: call `k` goes to `servers[min(k, len-1)]`.
+fn server_seq_dial(servers: &[&Arc<Server>]) -> DialFn {
+    let d: Vec<DialFn> = servers.iter().map(|s| s.dialer()).collect();
+    let n = Arc::new(AtomicUsize::new(0));
+    Arc::new(move |addr: String| {
+        let k = n.fetch_add(1, Ordering::SeqCst).min(d.len() - 1);
+        d[k](addr)
+    })
+}
+
+/// A reconnect whose load fails detaches the new connection (Go sets `c.conn = nil`): later
+/// requests fail with the non-transport "client is not connected" instead of using a
+/// half-loaded session, subscribe is no longer refused as "being recovered", and the next
+/// reconnect works.
 #[tokio::test]
 async fn reconnect_load_failure_detaches() {
     let first = Arc::new(new_startup_server());
@@ -533,22 +544,162 @@ async fn reconnect_load_failure_detaches() {
     broken.startup = vec![0xff]; // not a dictionary: the load fails
     let broken = Arc::new(broken);
     let good = Arc::new(new_startup_server());
-    let d = [first.dialer(), broken.dialer(), good.dialer()];
-    let n = Arc::new(AtomicUsize::new(0));
-    let dial: DialFn = Arc::new(move |addr: String| {
-        let k = n.fetch_add(1, Ordering::SeqCst).min(2);
-        d[k](addr)
-    });
-    let c = Client::dial(config(dial)).await.expect("dial");
+    let c = Client::dial(config(server_seq_dial(&[&first, &broken, &good])))
+        .await
+        .expect("dial");
 
     let err = c.reconnect().await.unwrap_err();
     assert!(err.to_string().starts_with("load: "), "{err}");
     let err = c.poll().await.unwrap_err();
-    assert_eq!(err.to_string(), "use of closed network connection");
+    assert!(matches!(err, Error::NotConnected), "{err:?}");
+    assert_eq!(err.to_string(), "transaq: client is not connected");
     let err = c.subscribe_all_trades(&[sber()]).await.unwrap_err();
     assert_ne!(err.to_string(), "transaq: connection is being recovered");
 
     c.reconnect().await.expect("second reconnect");
     c.poll().await.expect("poll on the new session");
     assert_eq!(count_requests(&good, RQ_STARTUP), 1);
+}
+
+/// Review finding 1: `run` after a failed reconnect must not short-recover the half-loaded
+/// new session (stale catalog, no subscriptions, reset accounts) and report it connected. It
+/// ends at once with "client is not connected", without events and without a redial.
+#[tokio::test(start_paused = true)]
+async fn failed_reconnect_then_run_ends_not_connected() {
+    let mut first = new_startup_server();
+    first.snapshot = sec_new_record("SBER", 26);
+    let first = Arc::new(first);
+    let mut broken = Server::new();
+    broken.startup = vec![0xff];
+    let broken = Arc::new(broken);
+    let mut good = new_startup_server();
+    good.snapshot = sec_new_record("SBER", 27);
+    let good = Arc::new(good);
+    let c = Client::dial(config(server_seq_dial(&[&first, &broken, &good])))
+        .await
+        .expect("dial");
+    c.subscribe_all_trades(&[sber()]).await.unwrap();
+    c.reconnect().await.unwrap_err();
+
+    let seen = Shared::default();
+    let err = join(spawn_run(&c, &seen)).await.unwrap_err();
+    assert!(matches!(err, Error::NotConnected), "{err:?}");
+    assert!(statuses(&seen).is_empty(), "{:?}", statuses(&seen));
+    assert!(good.requests().is_empty(), "{:?}", good.requests());
+    assert_eq!(count_requests(&broken, RQ_RECOVER), 0);
+    assert_eq!(count_requests(&broken, RQ_RELOGIN), 0);
+}
+
+/// Review finding 2: one recovery attempt (dial plus RQ_RELOGIN/RQ_RECOVER) is bounded by one
+/// deadline, min(remaining window, 10 s), as Go's attempt context. The dial is refused for
+/// 16 s, then takes 3.5 s and the server never answers RQ_RELOGIN: the restore gets only the
+/// 0.5 s left of that attempt, so the client gives up at 21 s (the attempt ends at the window,
+/// one 1 s pause, then the deadline check), not at 24.5 s. The last error is Go's
+/// `context deadline exceeded`.
+#[tokio::test(start_paused = true)]
+async fn recovery_attempt_shares_one_deadline() {
+    let mut first = new_startup_server();
+    first.session_timeout = 20;
+    let first = Arc::new(first);
+    let second = Arc::new(new_startup_server());
+    second.set_reply_delay(RQ_RELOGIN, Duration::from_secs(600));
+    let d1 = first.dialer();
+    let d2 = second.dialer();
+    let n = Arc::new(AtomicUsize::new(0));
+    let t0: Arc<Mutex<Option<Instant>>> = Arc::new(Mutex::new(None));
+    let dial: DialFn = Arc::new(move |addr: String| {
+        if n.fetch_add(1, Ordering::SeqCst) == 0 {
+            return d1(addr);
+        }
+        let start = *t0.lock().unwrap().get_or_insert_with(Instant::now);
+        let d2 = d2.clone();
+        Box::pin(async move {
+            if start.elapsed() < Duration::from_secs(16) {
+                return Err(io::Error::other("connection refused"));
+            }
+            tokio::time::sleep(Duration::from_millis(3500)).await;
+            d2(addr).await
+        })
+    });
+    let c = Client::dial(config(dial)).await.expect("dial");
+    let seen = Shared::default();
+    let task = spawn_run(&c, &seen);
+    wait_for("a poll", || count_requests(&first, RQ_MAIN) >= 1).await;
+    let start = Instant::now();
+    first.drop_connections();
+    let err = join(task).await.unwrap_err();
+    let elapsed = start.elapsed();
+    let Error::RecoveryTimeout { last, .. } = &err else {
+        panic!("run = {err:?}, want RecoveryTimeout");
+    };
+    assert_eq!(last.to_string(), "context deadline exceeded");
+    assert!(
+        elapsed >= Duration::from_secs(20) && elapsed <= Duration::from_millis(21_100),
+        "gave up after {elapsed:?}, want about 21 s"
+    );
+    assert_eq!(count_requests(&second, RQ_RELOGIN), 1);
+}
+
+/// A non-transport poll failure (an incorrect reply) ends `run` with that error: no
+/// ServerStatus event and no redial.
+#[tokio::test]
+async fn non_transport_poll_error_ends_run() {
+    let first = Arc::new(new_startup_server());
+    let (dial, dials) = two_server_dial(&first, None, Arc::new(AtomicBool::new(false)));
+    let c = Client::dial(config(dial)).await.expect("dial");
+    // A reply with the request kind is an incorrect server response, not a lost link.
+    first.handle(RQ_MAIN, |_| (0x01, Vec::new()));
+    let seen = Shared::default();
+    let err = join(spawn_run(&c, &seen)).await.unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "incorrect server response: flags 0x1 type 0x5"
+    );
+    assert!(statuses(&seen).is_empty(), "{:?}", statuses(&seen));
+    assert_eq!(dials.load(Ordering::SeqCst), 1, "no redial");
+}
+
+/// Review finding 3: `recovering` is set before the new session is installed. Here the
+/// install waits behind an RQ_MAIN in flight on the old connection; a subscribe issued then
+/// must be refused, not queued behind the install and sent to the new session with the secids
+/// of the old catalog.
+#[tokio::test(start_paused = true)]
+async fn subscribe_refused_while_reconnect_installs() {
+    let mut first = new_startup_server();
+    first.snapshot = sec_new_record("SBER", 26);
+    let first = Arc::new(first);
+    let mut second = new_startup_server();
+    second.snapshot = sec_new_record("SBER", 27);
+    let second = Arc::new(second);
+    let c = Client::dial(config(server_seq_dial(&[&first, &second])))
+        .await
+        .expect("dial");
+    let polls = count_requests(&first, RQ_MAIN);
+    first.set_reply_delay(RQ_MAIN, Duration::from_millis(500));
+    let poller = {
+        let c = c.clone();
+        tokio::spawn(async move { c.poll().await })
+    };
+    wait_for("the slow poll", || count_requests(&first, RQ_MAIN) > polls).await;
+    let reconnect = {
+        let c = c.clone();
+        tokio::spawn(async move { c.reconnect().await })
+    };
+    wait_for("the new login", || count_requests(&second, RQ_PWD) >= 1).await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(
+        !poller.is_finished(),
+        "the old poll must still be in flight"
+    );
+    let err = c.subscribe_all_trades(&[sber()]).await.unwrap_err();
+    assert_eq!(err.to_string(), "transaq: connection is being recovered");
+    let _ = poller.await.unwrap();
+    reconnect.await.unwrap().expect("reconnect");
+    assert!(
+        subscribe_payloads(&second).is_empty(),
+        "{:?}",
+        subscribe_payloads(&second)
+    );
+    c.subscribe_all_trades(&[sber()]).await.unwrap();
+    assert_eq!(subscribe_payloads(&second), ["001b002504"]);
 }

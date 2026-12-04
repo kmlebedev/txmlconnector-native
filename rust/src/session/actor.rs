@@ -185,9 +185,9 @@ impl ConnHandle {
         .await
     }
 
-    /// Shuts the connection down and marks it broken, so later requests fail with
-    /// [`Error::Closed`] until a recovery replaces it (Go: the connection detached after a
-    /// failed relogin).
+    /// Shuts the connection down and detaches it, so later requests and restores fail with
+    /// [`Error::NotConnected`] until [`ConnHandle::replace`] installs a new session (Go: the
+    /// connection detached after a failed relogin).
     pub(crate) async fn detach(&self) -> Result<()> {
         self.exec(|c| Box::pin(async move { c.detach().await }))
             .await

@@ -83,6 +83,9 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         login: &str,
         limit: Duration,
     ) -> Result<()> {
+        if self.detached {
+            return Err(Error::NotConnected);
+        }
         let timeout = self.timeout.min(limit);
         let sid = self.sid;
         let seq = self.last_seq();

@@ -237,6 +237,11 @@ pub(crate) struct Conn<S> {
     /// replaces the stream. Go has no such mark: there the next request would be written after
     /// the partial frame.
     pub(super) broken: bool,
+    /// A failed relogin detached this connection (Go `c.conn = nil`): every request and every
+    /// restore fails with [`Error::NotConnected`], which is not a transport error, so `run`
+    /// ends instead of short-recovering a half-loaded session. Only a new connection (a
+    /// successful `reconnect`) replaces it.
+    pub(super) detached: bool,
 }
 
 /// A failed exchange that remembers whether the request frame was encoded and handed to the
@@ -259,6 +264,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
             last_type: 0,
             abandoned: Vec::new(),
             broken: false,
+            detached: false,
         }
     }
 
@@ -331,6 +337,9 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
 
     /// Counts and encodes one request.
     fn begin(&mut self, typ: u8, payload: &[u8]) -> Result<Vec<u8>> {
+        if self.detached {
+            return Err(Error::NotConnected);
+        }
         if self.broken {
             return Err(Error::Closed);
         }
@@ -428,10 +437,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         self.sid
     }
 
-    /// Shuts the stream down and marks the connection broken: later requests fail with
-    /// [`Error::Closed`] until a short recovery replaces the stream.
+    /// Shuts the stream down and detaches the connection: later requests and restores fail
+    /// with [`Error::NotConnected`].
     pub(crate) async fn detach(&mut self) -> Result<()> {
-        self.broken = true;
+        self.detached = true;
         self.abandoned.clear();
         let _ = self.stream.shutdown().await;
         Ok(())

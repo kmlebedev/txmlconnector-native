@@ -68,6 +68,37 @@ impl EventState {
         self.tick_times.clear();
         self.news_body_request = 0;
     }
+
+    /// Fills every store `reset_session` clears, plus the news store it keeps (tests).
+    #[cfg(test)]
+    pub(crate) fn seed_session_for_test(&mut self) {
+        self.orders.insert(1, Order::default());
+        self.order_order.push(1);
+        self.pending_orders.push(OrderNew::default());
+        self.margin_rates.insert(26, 30512);
+        self.tick_trade_nos.insert((26, 37), 9_000_000_001);
+        self.tick_times.insert((26, 37), 1);
+        self.news_body_request = 7;
+        self.news.insert(1, crate::model::NewsHeader::default());
+    }
+
+    /// Whether the stores `reset_session` clears are empty; `None` when the news store (which
+    /// must survive) is empty too (tests).
+    #[cfg(test)]
+    pub(crate) fn session_is_clear(&self) -> Option<bool> {
+        if self.news.is_empty() {
+            return None;
+        }
+        Some(
+            self.orders.is_empty()
+                && self.order_order.is_empty()
+                && self.pending_orders.is_empty()
+                && self.margin_rates.is_empty()
+                && self.tick_trade_nos.is_empty()
+                && self.tick_times.is_empty()
+                && self.news_body_request == 0,
+        )
+    }
 }
 
 impl State {

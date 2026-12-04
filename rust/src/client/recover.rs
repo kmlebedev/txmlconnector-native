@@ -92,18 +92,33 @@ impl Client {
         if let Some(e) = self.fatal_error() {
             return Err(e);
         }
+        // One deadline for the whole attempt, as Go's attemptCtx: the dial and the
+        // RQ_RELOGIN/RQ_RECOVER exchange share it.
+        let deadline = Instant::now() + limit;
         let cfg = &self.inner.cfg;
         let dial = cfg.dial.clone().unwrap_or_else(default_dial);
-        let stream = match tokio::time::timeout(limit, dial(cfg.address.clone())).await {
+        let stream = match tokio::time::timeout_at(deadline, dial(cfg.address.clone())).await {
             Ok(Ok(s)) => s,
             Ok(Err(e)) => return Err(Error::Io(e).context("dial")),
-            Err(_) => return Err(Error::Timeout.context("dial")),
+            Err(_) => return Err(Error::DeadlineExceeded.context("dial")),
         };
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            // Go: the expired attempt context fails the first write of Restore.
+            return Err(Error::DeadlineExceeded);
+        }
         // A failed attempt drops (closes) the stream inside the session task.
-        self.inner
+        match self
+            .inner
             .conn
-            .restore(stream, cfg.login.clone(), limit)
+            .restore(stream, cfg.login.clone(), left)
             .await
+        {
+            // Go `ctxErr`: a timeout at the attempt deadline (not the shorter request
+            // timeout) reports the context error.
+            Err(Error::Timeout) if Instant::now() >= deadline => Err(Error::DeadlineExceeded),
+            r => r,
+        }
     }
 
     /// Performs the full connect the DLL leaves to the XML client after the recovery window
@@ -115,8 +130,8 @@ impl Client {
     ///
     /// The new session replaces the client store, the positions, the order store and the
     /// RQ_SEC_SPEC cache. While it loads, [`Client::subscribe`] fails at once. If the load or
-    /// the resubscribe fails, the new connection is shut down and later requests fail with a
-    /// transport error until the next `reconnect`.
+    /// the resubscribe fails, the new connection is detached: later requests (and
+    /// [`Client::run`]) fail with [`Error::NotConnected`] until the next `reconnect`.
     pub async fn reconnect(&self) -> Result<()> {
         self.relogin().await
     }
@@ -145,13 +160,18 @@ impl Client {
             cfg.request_timeout,
             effective_session_ttl(cfg.session_timeout, Some(&info)),
         ));
-        // Publish the new connection before the load so its RQ_MAIN polls use it; subscribe
-        // fails fast while recovering instead of interleaving with the load.
-        self.inner.conn.replace(conn).await?;
+        // Mark the session as recovering before the new connection is installed (Go sets
+        // both under one lock): a subscribe issued while the install waits in the session
+        // queue fails fast instead of reaching the new session with the old catalog's secids.
+        self.lock().recovering = true;
+        // Publish the new connection before the load so its RQ_MAIN polls use it.
+        if let Err(e) = self.inner.conn.replace(conn).await {
+            self.lock().recovering = false;
+            return Err(e);
+        }
         {
             let mut s = self.lock();
             s.info = info;
-            s.recovering = true;
             // The new session brings a new client store, positions, overnight flag, order
             // store and sec spec cache.
             s.accounts.reset();
@@ -170,8 +190,9 @@ impl Client {
         Ok(())
     }
 
-    /// Ends a failed relogin: the new connection is shut down so callers see a dead link, not
-    /// a half-loaded session (Go detaches it), and the recovering mark is cleared.
+    /// Ends a failed relogin: the new connection is detached (Go `c.conn = nil`), so later
+    /// requests fail with [`Error::NotConnected`] and `run` ends instead of recovering a
+    /// half-loaded session; the recovering mark is cleared.
     async fn fail_relogin(&self, err: Error) -> Error {
         let _ = self.inner.conn.detach().await;
         self.lock().recovering = false;
@@ -227,6 +248,29 @@ mod tests {
     use crate::session::{RQ_MAIN, RQ_SUBSCRIBE};
     use crate::testserver::{LOGIN, PASSWORD, Server};
     use crate::testutil::fixture;
+
+    /// Go `relogin` resets the order store and `resetAccountsLocked` the R_SEC_RATE prices,
+    /// the tick deltas and the pending news body request: none of them may leak into the new
+    /// session. The news store is kept, as in Go.
+    #[tokio::test]
+    async fn relogin_resets_session_state() {
+        let mut srv = Server::new();
+        srv.startup = fixture("records/testdata/startup-demo.hex");
+        let srv = Arc::new(srv);
+        let cfg = super::super::ClientConfig {
+            login: LOGIN.into(),
+            password: PASSWORD.into(),
+            dial: Some(srv.dialer()),
+            ..Default::default()
+        };
+        let c = Client::dial(cfg).await.unwrap();
+        c.lock().events.seed_session_for_test();
+        c.lock().sec_specs.insert(26, Default::default());
+        assert_eq!(c.lock().events.session_is_clear(), Some(false));
+        c.reconnect().await.unwrap();
+        assert_eq!(c.lock().events.session_is_clear(), Some(true));
+        assert!(c.lock().sec_specs.is_empty());
+    }
 
     /// Go `changeSubscription` refuses while `relogin` replaces the session, before anything
     /// is sent.
@@ -314,6 +358,9 @@ mod tests {
             },
             Error::Io(std::io::Error::from(std::io::ErrorKind::BrokenPipe)),
             Error::Eof.context("RQ_MAIN"),
+            // Go's context.DeadlineExceeded implements net.Error.
+            Error::DeadlineExceeded,
+            Error::DeadlineExceeded.context("dial"),
         ] {
             assert!(is_transport_error(&e), "{e:?}");
         }
@@ -324,6 +371,7 @@ mod tests {
             Error::ShortBuffer,
             Error::NotSameServer,
             Error::ChangePasswordFatal,
+            Error::NotConnected,
         ] {
             assert!(!is_transport_error(&e), "{e:?}");
         }

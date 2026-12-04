@@ -89,6 +89,16 @@ pub enum Error {
     /// The connection or client is closed.
     #[error("use of closed network connection")]
     Closed,
+    /// The client has no usable session: a failed [`Client::reconnect`](crate::Client::reconnect)
+    /// detached it (Go: `c.conn == nil`). Not a transport error, so `run` does not try to
+    /// recover; call `reconnect` again.
+    #[error("transaq: client is not connected")]
+    NotConnected,
+    /// The deadline of one recovery attempt (min(remaining window, 10 s)) expired (Go
+    /// `context.DeadlineExceeded` of the attempt context; a transport error, as it implements
+    /// `net.Error` in Go).
+    #[error("context deadline exceeded")]
+    DeadlineExceeded,
     /// An error returned by a user handler.
     #[error(transparent)]
     Handler(Box<dyn std::error::Error + Send + Sync>),
@@ -229,6 +239,7 @@ impl Error {
                 | Error::Bye { .. }
                 | Error::Io(_)
                 | Error::Timeout
+                | Error::DeadlineExceeded
         )
     }
 }
