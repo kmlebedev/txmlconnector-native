@@ -27,9 +27,8 @@ use crate::model::{
 // Divergences: quick-xml is not used (its tokenizer cannot reproduce Go's errors for
 // malformed markup, see the fuzz notes in the task report). The document is already a Rust
 // `String`, so Go's `invalid UTF-8` error cannot occur. The cp1251 step in front of this
-// parser is shared with the rest of the crate and is handled elsewhere (for example byte
-// 0x98 decodes differently in Go's x/text and in encoding_rs); this module does not claim
-// parity for it. Quoting in error texts uses Go's `IsPrint` tables (`model::goquote`).
+// parser is shared with the rest of the crate (`startup::cp1251`, which maps byte 0x98 to
+// U+FFFD like Go's x/text); this module does not claim parity for it. Quoting in error texts uses Go's `IsPrint` tables (`model::goquote`).
 // The document must already be inflated (the zlib step belongs to the session layer).
 
 use super::xml_tables::{FIRST, SECOND};
