@@ -44,6 +44,9 @@ pub(crate) use security::{Pit, SecNew, parse_sec_new};
 #[allow(unused_imports)]
 pub(crate) use startup::parse_startup;
 
+#[cfg(test)]
+mod robust_tests;
+
 use crate::wire;
 
 /// R_ALLTRADE ("NEW_MTRADE" in DLL messages); RQ_MAIN dispatcher FUN_18038d7d0, the switch value is tag-1.
@@ -594,6 +597,127 @@ fn history_len(p: &[u8]) -> Result<usize> {
         }
     }
     Ok(p.len() - c.len())
+}
+
+/// The single tag -> typed-parser dispatch, mirroring the Go `registerDecoder`
+/// tables (`native/events*.go`, `client_accounts.go`) plus the catalog and
+/// startup-only records that the Go client reads inside `native/records`.
+///
+/// It runs the typed parser for `tag` on `body` (and, where one exists, the
+/// event builder with `cat`, so catalog lookups on parsed data are exercised
+/// too) and discards the value: the point is the error/no-error outcome. Tags
+/// that the splitter yields but that have no typed parser (state, board,
+/// ReadICA, system parameters, attribute bytes other than R_SEC_MKT_PERMIT,
+/// the two state-byte records, ReadURTUpdate, R_DOUBLELEG) succeed trivially.
+/// Later tasks building events reuse this tag -> parser mapping.
+pub(crate) fn parse_any(
+    tag: u8,
+    body: &[u8],
+    cat: Option<&Catalog>,
+) -> std::result::Result<(), RecordsError> {
+    match tag {
+        message::TAG_MESSAGE => {
+            message::parse_rmsg(body)?;
+        }
+        message::TAG_SERVER_MESSAGE => {
+            server_message::parse_server_message(body)?;
+        }
+        TAG_CLIENT_NEW => {
+            client::parse_client_new(body)?;
+        }
+        TAG_CLIENT_ASSET => {
+            client::parse_client_asset(body)?;
+        }
+        TAG_OVERNIGHT => {
+            client::parse_overnight(body)?;
+        }
+        TAG_UNION => {
+            client::parse_union(body)?;
+            client::parse_union_category(body)?;
+        }
+        TAG_ORDER_NEW => {
+            order::parse_order_new(body)?;
+        }
+        TAG_ORDER_MODIFY => {
+            order::parse_order_modify(body)?;
+        }
+        TAG_CLIENT_TRADE => {
+            clienttrade::parse_client_trade(body)?.event(cat);
+        }
+        TAG_STOP_ORDER => {
+            stoporder::parse_stop_order(body)?.event(cat);
+        }
+        TAG_CANDLES => {
+            let c = candles::parse_candles(body)?;
+            c.event(cat, 0);
+            candles::combine_candles(&[c.clone(), c], cat, 0);
+        }
+        TAG_QUOTATION => {
+            quotation::parse_quotation(body)?.event(cat);
+        }
+        TAG_QUOTES => {
+            quote::parse_quotes(body)?.event(cat);
+        }
+        TAG_SEC_MKT_PERMIT => {
+            margin::parse_sec_mkt_permit(body)?;
+        }
+        TAG_SEC_RATE => {
+            margin::parse_sec_rate(body)?;
+        }
+        TAG_ALL_TRADE => {
+            let a = alltrade::parse_all_trade(body)?;
+            if let Some(cat) = cat {
+                cat.trade(&a, 0);
+            }
+        }
+        TAG_SEC_NEW => {
+            parse_sec_new(body)?;
+        }
+        TAG_DATE => {
+            trade_date(&Record {
+                tag,
+                body: body.to_vec(),
+            })?;
+        }
+        TAG_SEC_PARAM => {
+            let p = secparam::parse_sec_param(body)?;
+            if let Some(sec) = cat.and_then(|c| c.security(p.sec_id)) {
+                p.sec_info_update(sec);
+            }
+        }
+        news::TAG_NEWS => {
+            news::parse_news_header(body)?;
+        }
+        news::TAG_NEWS_UPLOAD => {
+            news::parse_news_upload(body)?;
+        }
+        ticks::TAG_TICK => {
+            ticks::parse_tick_record(body)?;
+        }
+        TAG_EDP_RATE => {
+            misc::parse_edp_rate(body)?;
+        }
+        TAG_AM_BOOK => {
+            misc::parse_am_book(body)?;
+        }
+        TAG_FORTS_SESSION => {
+            misc::parse_forts_session(body)?;
+        }
+        options::TAG_FAMILY => {
+            options::parse_family(body)?;
+        }
+        options::TAG_END_OF_FAMILIES => {
+            options::parse_end_of_families(body)?;
+        }
+        options::TAG_END_OF_FAMILY => {
+            options::parse_end_of_family(body)?;
+        }
+        options::TAG_STRIKES => {
+            options::parse_strikes(body)?;
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 /// Decodes an R_DATE body: seconds since the Unix epoch at 00:00 of the trading day (logged by the DLL as days, "R_DATE:20760").
