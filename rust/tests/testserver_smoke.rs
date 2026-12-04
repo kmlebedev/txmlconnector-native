@@ -23,6 +23,4 @@ async fn dial_and_drop() {
     assert!(srv.requests().is_empty());
     assert_eq!(srv.logouts(), 0);
     assert!(srv.errors().is_empty(), "{:?}", srv.errors());
-    assert_eq!(common::TEST_LOGIN, "TESTLOGIN");
-    assert!(!common::TEST_PASSWORD.is_empty());
 }

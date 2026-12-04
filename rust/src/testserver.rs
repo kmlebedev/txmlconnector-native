@@ -238,11 +238,13 @@ impl Server {
         let mut keys = Keys::default_keys();
         loop {
             let f = tokio::select! {
+                // Biased: a drop wins over an already buffered request.
+                biased;
+                _ = dropped.changed() => return,
                 r = keys.decode(Direction::ClientToServer, &mut nc) => match r {
                     Ok(f) => f,
                     Err(_) => return,
                 },
-                _ = dropped.changed() => return,
             };
             let handler = {
                 let mut st = self.lock();
@@ -313,7 +315,12 @@ impl Server {
                         }
                         (payload, st.delay)
                     };
-                    tokio::time::sleep(delay).await;
+                    // A drop during the delay closes the link before any reply is written.
+                    tokio::select! {
+                        biased;
+                        _ = dropped.changed() => return,
+                        _ = tokio::time::sleep(delay) => {}
+                    }
                     (f.typ, payload)
                 }
                 RQ_SUBSCRIBE => {
@@ -421,6 +428,48 @@ mod tests {
     use super::*;
     use crate::session::{Config, Conn};
     use crate::testutil::fixture;
+
+    fn cfg() -> Config {
+        Config {
+            login: LOGIN.into(),
+            password: PASSWORD.into(),
+            ..Default::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn reconnect_serves_snapshot_per_connection() {
+        let mut srv = Server::new();
+        srv.snapshot = vec![1, 2, 3];
+        let srv = Arc::new(srv);
+        let dial = srv.dialer();
+        for _ in 0..2 {
+            let stream = dial("x".into()).await.unwrap();
+            let (mut c, _) = Conn::login(stream, &cfg()).await.unwrap();
+            assert_eq!(c.main().await.unwrap().payload, [1, 2, 3]);
+            assert!(c.main().await.unwrap().payload.is_empty());
+        }
+        assert!(srv.errors().is_empty());
+    }
+
+    #[tokio::test]
+    async fn drop_during_main_delay_sends_no_reply() {
+        let mut srv = Server::new();
+        srv.snapshot = vec![9];
+        srv.main_delay = Duration::from_millis(300);
+        let srv = Arc::new(srv);
+        let dial = srv.dialer();
+        let stream = dial("x".into()).await.unwrap();
+        let (mut c, _) = Conn::login(stream, &cfg()).await.unwrap();
+        let s2 = Arc::clone(&srv);
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            s2.drop_connections();
+        });
+        let err = c.main().await.expect_err("no MAIN reply after a drop");
+        assert!(err.is_transport(), "{err:?}");
+        assert!(srv.errors().is_empty());
+    }
 
     #[tokio::test]
     async fn testserver_login_and_main() {
