@@ -2,7 +2,7 @@
 name = "txmlconnector-native"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.100.1"
 license = "MIT"
 repository = "https://github.com/kmlebedev/txmlconnector-native"
 description = "Pure Rust TRANSAQ (Finam) native client, wire-compatible with txmlconnector64.dll"

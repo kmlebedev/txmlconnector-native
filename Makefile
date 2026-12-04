@@ -115,5 +115,8 @@ cabi-conformance: cabi ## C5: replay cabi_scenarios.json and compare with the re
 	$(CC) -I cmd/connector/include -o bin/abi_conformance cmd/connector/testdata/abi_conformance.c
 	$(CABI_TEST_ENV) ./bin/abi_conformance $(CABI_TEST_LIB) cmd/connector/testdata/cabi_scenarios.json
 
-rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run.
-	cd rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --all-features && cargo publish --dry-run --allow-dirty
+# Pinned toolchain (rust/rust-toolchain.toml): put its bin dir first in PATH so a
+# non-rustup cargo/rustc earlier in PATH (e.g. Homebrew) cannot shadow it.
+RUST_BIN = $$(dirname $$(rustup which --toolchain 1.100.1 rustc))
+rust-verify: ## Rust crate: fmt, clippy, tests, publish dry-run (toolchain 1.100.1).
+	cd rust && export PATH="$(RUST_BIN):$$PATH" && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --all-features && cargo publish --dry-run --allow-dirty
