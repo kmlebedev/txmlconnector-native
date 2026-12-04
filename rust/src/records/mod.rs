@@ -12,11 +12,20 @@
 
 mod alltrade;
 mod catalog;
+mod client;
+mod clienttrade;
+mod limits;
+mod margin;
+mod margintemplate;
 mod message;
 mod news;
 mod options;
+mod order;
+mod portfolio;
+mod rps;
 mod security;
 mod startup;
+mod stoporder;
 mod ticks;
 
 #[allow(unused_imports)]

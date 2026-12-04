@@ -235,6 +235,23 @@ impl Catalog {
     }
 }
 
+/// Builds a session catalog from the RQ_STARTUP fixture and applies the catalog records of `fixture_name` (the Go oracle `LoadCatalog`).
+#[cfg(test)]
+pub(crate) fn load_catalog(fixture_name: &str) -> Catalog {
+    use super::records;
+    use super::startup::load_startup;
+    let mut c = Catalog::new(std::sync::Arc::new(load_startup()));
+    let (recs, err) = records(&crate::testutil::fixture(&format!(
+        "records/testdata/{fixture_name}"
+    )));
+    assert!(err.is_none(), "oracle: {fixture_name}: {err:?}");
+    for r in &recs {
+        c.apply_mutations(r)
+            .unwrap_or_else(|e| panic!("oracle: {fixture_name}: {e}"));
+    }
+    c
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
