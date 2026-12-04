@@ -76,9 +76,10 @@ fn news_body_package_len(rest: &[u8]) -> Result<usize> {
             rest.len()
         )));
     }
-    let got = zlib::inflate(&rest[4..], None)
+    // Go's io.Copy(io.Discard, ...): constant memory, only the length matters here.
+    let consumed = zlib::inflate_discard(&rest[4..])
         .map_err(|f| detail(format!("R_NEWS_UPLOAD zlib: {}", f.error)))?;
-    Ok(4 + got.consumed)
+    Ok(4 + consumed)
 }
 
 /// Consumes one 0x35/0x36 record body from the splitter reader.
@@ -158,7 +159,12 @@ pub(crate) fn parse_news_upload(body: &[u8]) -> Result<NewsUpload> {
                 .int32()
                 .map_err(|e| malformed("R_NEWS_UPLOAD package length", e))?;
             if size < 0 || size as usize > r.len() {
-                return Err(unknown());
+                // Go: fmt.Errorf("%w: R_NEWS_UPLOAD package length %d", ErrUnknownRecord, size)
+                return Err(RecordsError::Unknown {
+                    tag: TAG_NEWS_UPLOAD,
+                    offset: 0,
+                    detail: format!("R_NEWS_UPLOAD package length {size}"),
+                });
             }
             out.package = r
                 .raw(size as usize)
@@ -168,7 +174,11 @@ pub(crate) fn parse_news_upload(body: &[u8]) -> Result<NewsUpload> {
             // S flags=2: L id, unknown 4 bytes, then int32+zlib package; take
             // exactly the zlib stream, do not guess the unknown field as a
             // length.
-            r.skip(4).map_err(|_| unknown())?;
+            r.skip(4).map_err(|_| RecordsError::Unknown {
+                tag: TAG_NEWS_UPLOAD,
+                offset: 0,
+                detail: "R_NEWS_UPLOAD body".into(),
+            })?;
             let n = news_body_package_len(r.remaining())?;
             out.package = r
                 .raw(n)
@@ -557,7 +567,7 @@ mod tests {
             (vec![0, 0, 0, 0], "R_NEWS_UPLOAD package is 4 bytes"),
             (
                 vec![0, 0, 0, 0, 0x78, 0x9c, 0x07, 0, 0, 0, 0, 0],
-                "R_NEWS_UPLOAD zlib: flate: corrupt input",
+                "R_NEWS_UPLOAD zlib: flate: corrupt input before offset 1",
             ),
             (
                 vec![1, 2, 3, 4, 5, 6, 7, 8],
@@ -585,12 +595,43 @@ mod tests {
                 panic!("{want}: err = {err:?}, want Unknown");
             };
             assert_eq!(tag, TAG_NEWS_UPLOAD);
-            assert!(detail.starts_with(want), "detail {detail:?}, want {want:?}");
-            assert!(
-                err.as_ref().unwrap().to_string().ends_with(detail.as_str()),
-                "the text keeps the detail: {err:?}"
+            assert_eq!(detail, want);
+            // Go: fmt.Errorf("%w: R_NEWS_UPLOAD zlib: %v", ErrUnknownRecord, err), no tag or
+            // offset in the text.
+            assert_eq!(
+                err.as_ref().unwrap().to_string(),
+                format!("records: record layout not implemented: {want}")
             );
         }
+    }
+
+    // The plain wrapped error of a bad zlib package is not an UnknownRecordError: inside an
+    // R_WRAPPER body it propagates (Go records.go: errors.As fails) instead of surfacing the
+    // wrapper as a record, and the nested records before it are dropped like in Go.
+    #[test]
+    fn bad_zlib_inside_wrapper_propagates() {
+        // A good R_NEWS header record first, then the bad flags=2 upload.
+        let mut hdr = Writer::new();
+        hdr.byte(TAG_NEWS);
+        hdr.int32(1);
+        hdr.int32(1762300000);
+        hdr.string("SRC", 16);
+        hdr.string("Title", 128);
+        hdr.byte(0);
+        let mut nested = hdr.into_bytes();
+        nested.push(TAG_NEWS_UPLOAD);
+        nested.extend([2, 0, 0, 0, 7, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+        let mut w = Writer::new();
+        w.byte(crate::records::TAG_WRAPPER);
+        w.uint16(nested.len() as u16);
+        w.raw(&nested);
+        let stream = w.into_bytes();
+        let (recs, err) = records(&stream);
+        assert!(recs.is_empty(), "{recs:?}");
+        assert_eq!(
+            err.unwrap().to_string(),
+            "records: record layout not implemented: R_NEWS_UPLOAD zlib: zlib: invalid header"
+        );
     }
 
     // Truncating a flags=2 record anywhere never panics and never yields a
@@ -640,6 +681,30 @@ mod tests {
         assert_eq!(
             msg(&wrong),
             "news package: uncompressed 14 bytes, header says 99"
+        );
+    }
+
+    // Splitting finds the end of a package by decoding it with constant memory (Go:
+    // io.Copy(io.Discard)): a decompression bomb costs time, not a 64 MiB buffer per pass,
+    // and unpack_news_body never decodes past the size the header announces (+1).
+    #[test]
+    fn news_package_length_uses_bounded_memory() {
+        let pkg = zlib_pack(&vec![0u8; 64 << 20]);
+        assert!(
+            pkg.len() < 200_000,
+            "the stream is a bomb: {} bytes",
+            pkg.len()
+        );
+        let mut rest = vec![0u8; 4]; // the unknown 4-byte field is skipped by the callers
+        rest.extend(&pkg);
+        rest.extend([0x18, 0x01]);
+        assert_eq!(news_body_package_len(&rest[4..]).unwrap(), pkg.len());
+        // A header that announces 10 bytes stops after 11 and reports the mismatch.
+        let mut lying = pkg.clone();
+        lying[..4].copy_from_slice(&10u32.to_le_bytes());
+        assert_eq!(
+            unpack_news_body(&lying).unwrap_err().to_string(),
+            "news package: uncompressed 11 bytes, header says 10"
         );
     }
 }

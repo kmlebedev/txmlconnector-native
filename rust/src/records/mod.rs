@@ -141,12 +141,11 @@ pub(crate) struct Record {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum RecordsError {
     /// A record without a size prefix whose layout is not implemented; the rest of the payload cannot be split without it.
-    /// `detail` is the Go `%w: detail` suffix (for example the zlib error of a news package),
-    /// empty when there is none.
-    #[error(
-        "records: record layout not implemented: tag {tag:#04x} at offset {offset}{}",
-        detail_suffix(.detail)
-    )]
+    /// With an empty `detail` this is Go's `*UnknownRecordError` (the splitter keeps what was
+    /// parsed before `offset`). A non-empty `detail` is Go's plain `fmt.Errorf("%w: detail",
+    /// ErrUnknownRecord)`: it is only `errors.Is(ErrUnknownRecord)`, carries no usable offset
+    /// and is propagated by every caller instead of being recovered from.
+    #[error("{}", unknown_text(*.tag, *.offset, .detail))]
     Unknown {
         tag: u8,
         offset: usize,
@@ -157,11 +156,11 @@ pub(crate) enum RecordsError {
     Malformed(String),
 }
 
-fn detail_suffix(detail: &str) -> String {
+fn unknown_text(tag: u8, offset: usize, detail: &str) -> String {
     if detail.is_empty() {
-        String::new()
+        format!("records: record layout not implemented: tag {tag:#04x} at offset {offset}")
     } else {
-        format!(": {detail}")
+        format!("records: record layout not implemented: {detail}")
     }
 }
 
@@ -257,8 +256,10 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                 match err {
                     None => out.extend(nested),
                     Some(RecordsError::Unknown {
-                        tag: utag, offset, ..
-                    }) => {
+                        tag: utag,
+                        offset,
+                        detail,
+                    }) if detail.is_empty() => {
                         let parsed = &body[..offset.min(body.len())];
                         if !parsed.is_empty() {
                             let (inner, inner_err) = records(parsed);

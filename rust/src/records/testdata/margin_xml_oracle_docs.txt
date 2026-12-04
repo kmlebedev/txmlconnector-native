@@ -1,0 +1,125 @@
+<template id="1" name="N" long="1.5"/>
+<!> <template id="1"/>
+<!>"<template id="1"/>
+<!"x>"<template id="1"/>
+<!DOCTYPE x "a>b"><template id="1"/>
+<!DOCTYPE x [<!ENTITY e "a>b"> <!-- c > d --> <!ELEMENT t ANY>]><template id="2"/>
+<template id="1"><!-- a ---></template>
+<template id="1"><!---></template>
+<template id="1"><!----></template>
+<template id="1"><!-x--></template>
+<template id="1"><![CDAT[x]]></template>
+<template id="1"><![CDATA[x]]></template>
+<?xml-stylesheet encoding="koi8-r"?><template id="1"/>
+<?xml version="1.0" xencoding=1 encoding="windows-1251"?><template id="1"/>
+<?xml version="1.0" encoding="windows-1251"?><template id="1"/>
+<?xml version="1.1"?><template id="1"/>
+<?xml?><template id="1"/>
+<?xml  encoding="latin1"?><template id="1"/>
+<?XML encoding="latin1"?><template id="1"/>
+<template id="1"><?xml encoding="latin1"?></template>
+<template id="1" a:long="2" long="3"/>
+<template id="1" long="3" a:long="2"/>
+<template id="1" xmlns:long="9"/>
+<template id="1" :long="9"/>
+<template id="1" long:="9"/>
+<template id="1" a:b:long="9"/>
+<a:b:template id="1"/>
+<template id="1" long='4'/>
+<template id="1" long=4/>
+<template id="1" long/>
+<template id="1"long="4"/>
+<template id="1" long="4"name="x"/>
+<template id="1" name="a&#x41;&#65;&#X41;"/>
+<template id="1" name="&#xD800;"/>
+<template id="1" name="&#0;"/>
+<template id="1" name="&amp"/>
+<template id="1" name="&amp;&lt;&gt;&quot;&apos;"/>
+<template id="1" name="a&b"/>
+<template id="1" name="a]]>b"/>
+<template id="1">a]]>b</template>
+<template id="1">a & b</template>
+<template id="1">a &#65; b</template>
+<template id="1">&#;</template>
+<template id="1">&#x;</template>
+<template id="1">&#12a;</template>
+<template id="1">&;</template>
+<template id="1">&a b;</template>
+<template id="1">&#99999999999999999999;</template>
+<template id="1"></template>trailing & junk
+<template id="1"/><<
+<template id="1"></template >
+<template id="1"></ template>
+<template id="1"><x></x ></template>
+<template id="1"><x/ ></template>
+<template id="1"><x / ></template>
+<template id="1"><x a="1" a="2"/></template>
+<template id="1"><instruments><instr seccode="A" mkt="1"/></instruments></template>
+<t:template id="1"><x:instruments><y:instr seccode="A" mkt="1"/></x:instruments></t:template>
+<a:t id="1"></b:t>
+<a:t id="1"></t>
+<t id="1"></a:t>
+</template>
+just text
+<template id="1">
+<template id="1" name="x
+<1template id="1"/>
+<template id="1" 1name="x"/>
+<template id="1" na%me="x"/>
+<template id="1" n.a-me="x"/>
+<tem<plate id="1"/>
+<template id="1" name="a	b"/>
+<template id="1" name="a&#9;b"/>
+<template	id="1"/>
+<template id="1"/ >
+< template id="1"/>
+<template id = "1" />
+<template id="1"><x y="&#x10FFFF;"/></template>
+<template id="1"><x y="&#x110000;"/></template>
+<template id="1"><x y="&#xFFFE;"/></template>
+<template id="1">&#xFFFE;</template>
+<template id="1">&#x0041;</template>
+<template id="1">&#x00000000041;</template>
+<template id="1">&#+65;</template>
+<template id="1">&#-65;</template>
+<template id="1">&#x+41;</template>
+<!DOCTYPE template [ <!ENTITY e "x> ]><template/>
+<!DOCTYPE><template id="2"/>
+<!DOCTYPE template [<!ENTITY e "v">]><template id="1" name="&e;"/>
+<template id="1"><!DOCTYPE x></template>
+<template id="1">text<!DOCTYPE x>more</template>
+<!-- c --><!-- d --><template id="1"/>
+<!--x--y--><template id="1"/>
+<template id="x"/>
+<template id=" "/>
+<template id=" 7 "/>
+<template id="+5"/>
+<template id="99999999999999999999"/>
+<template id="-99999999999999999999"/>
+<template id="1_0"/>
+<template id="1"><x y="a<b"/></template>
+<template id="1" name="a]]>b">a]]b</template>
+<template id="1">a]]>b</template>
+<template id="1">a]]]>b</template>
+<template id="1"><![CDATA[a]]></template>
+<template id="1"><![CDATA[a
+<template id="1"><?pi x
+<template id="1"><!-- x
+<template id="1" name="a\nb&#13;c"/>
+<template id="1">\n\n  a & b\n</template>
+<template id="1">\n<x a="1"\n b=/>\n</template>
+<template id="1" xmlns:q="u"><q:x></x></template>
+<template id="1" xmlns:q="u"><q:x></q:x></template>
+<template id="1" xmlns="u"><x></x></template>
+<template id="1" xmlns="u"><x></q:x></template>
+<q:template id="1" xmlns:q="u"></p:template>
+<?xml version='1.0' encoding='UTF-8'?>\n<template id="1"/>
+<?xml version="1.0" encoding=utf-8 ?><template id="1"/>
+<template id="1"><x></y></template>
+<template id="1"><x/><y></template>
+<template id="1">a<</template>
+<template id="1"><</template>
+<template id="1" name="&#x41;&#66;&lt;"/>
+<template id="1" name="&Amp;"/>
+<template id="1" name="&amp;amp;"/>
+<template id="1">&#x1F600;</template>
