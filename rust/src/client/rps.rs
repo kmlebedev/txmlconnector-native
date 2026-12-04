@@ -163,10 +163,10 @@ impl Client {
     }
 
     /// newreport4: the payload layout is not recovered (I, rps.md), so this always fails with
-    /// [`Error::Unsupported`] and sends nothing. The arguments are the report id and the
-    /// `ustrade_leg` text of the command.
-    pub async fn new_report(&self, report_id: i64, leg: &str) -> Result<TransactionId> {
-        let _ = (report_id, leg);
+    /// [`Error::Unsupported`] and sends nothing. The argument is the `ustrade_leg` text of
+    /// the command (the DLL newreport4 takes no report id).
+    pub async fn new_report(&self, leg: &str) -> Result<TransactionId> {
+        let _ = leg;
         Err(Error::Unsupported(
             "newreport4 payload layout is not recovered (I)".into(),
         ))

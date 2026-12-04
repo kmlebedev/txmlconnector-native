@@ -739,7 +739,7 @@ async fn rps_errors() {
         &["newmrepoorder payload layout is not recovered (I)"],
     );
     expect_unsupported(
-        c.new_report(1, "leg").await.unwrap_err(),
+        c.new_report("leg").await.unwrap_err(),
         &["newreport4 payload layout is not recovered (I)"],
     );
     assert!(transacts(&srv).is_empty());
@@ -948,7 +948,10 @@ async fn trading_calls_fail_not_connected_when_detached() {
     let c = Client::dial(cfg).await.expect("dial");
     c.reconnect().await.unwrap_err();
     // The reset client store makes the identity lookup fail first, as in Go.
-    assert!(c.new_order(buy_order()).await.is_err());
+    expect_invalid(
+        c.new_order(buy_order()).await.unwrap_err(),
+        "transaq: unknown client \"TESTCLIEN\"",
+    );
     assert!(matches!(
         c.cancel_order(TransactionId(1)).await,
         Err(Error::NotConnected)
@@ -957,7 +960,10 @@ async fn trading_calls_fail_not_connected_when_detached() {
         c.cancel_stop_order(TransactionId(1)).await,
         Err(Error::NotConnected)
     ));
-    assert!(c.new_rps_order(rps_order()).await.is_err());
+    expect_invalid(
+        c.new_rps_order(rps_order()).await.unwrap_err(),
+        "Wrong client specifited.",
+    );
     assert!(matches!(
         c.cancel_neg_deal(TransactionId(1)).await,
         Err(Error::NotConnected)
@@ -968,4 +974,106 @@ async fn trading_calls_fail_not_connected_when_detached() {
     ));
     assert_eq!(count_requests(&broken, RQ_TRANSACT), 0);
     assert_eq!(count_requests(&broken, RQ_CHANGE_PWD), 0);
+}
+
+/// Go truncates an over-precise price toward zero when it rescales to the pit decimals
+/// (100.005 and 100.009 are both 100.00 on the wire), it never rounds.
+#[tokio::test]
+async fn new_order_price_truncates_toward_zero() {
+    for units in [100_005, 100_009] {
+        let srv = transact_server(&TRANSACT_OK);
+        let c = dial(&srv).await;
+        let mut o = buy_order();
+        o.price = dec(units, 3);
+        c.new_order(o).await.expect("new_order");
+        let got = one_transact(&srv);
+        let at = 6 + pack_uint(tail_client().0).len() + 2;
+        assert_eq!(
+            &got[at..at + 3],
+            pack_uint(10000).as_slice(),
+            "{units}: {got:x?}"
+        );
+    }
+}
+
+/// The order-modify fixture (a new order, then its cancellation) with the client id of the
+/// first record replaced.
+fn cancelled_order_records(client_id: u64) -> Vec<u8> {
+    let raw = fixture("records/testdata/order-modify-inject.hex");
+    let mut out = Vec::new();
+    let mut at = 0;
+    let mut first = true;
+    while at < raw.len() {
+        let len = usize::from(raw[at + 1]) << 8 | usize::from(raw[at + 2]);
+        let body = &raw[at + 3..at + 3 + len];
+        let mut body = body.to_vec();
+        if first {
+            let n = usize::from(body[5] & 7) + 1;
+            let mut patched = body[..5].to_vec();
+            patched.extend(pack_uint(client_id));
+            patched.extend_from_slice(&body[5 + n..]);
+            body = patched;
+            first = false;
+        }
+        out.extend(sized_record(raw[at], &body));
+        at += 3 + len;
+    }
+    out
+}
+
+/// makeordown is refused for an order that is no longer watching (here cancelled by 0x10), and
+/// nothing is sent.
+#[tokio::test]
+async fn make_ord_own_refuses_a_cancelled_order() {
+    let srv = order_server();
+    srv.handle(RQ_MAKE_COND_OWN, |_| (REPLY_FLAGS, Vec::new()));
+    let srv = Arc::new(srv);
+    let c = dial(&srv).await;
+    srv.queue_main(cancelled_order_records(tail_client().0));
+    c.poll().await.expect("poll");
+    let orders = c.orders();
+    assert_eq!(orders.len(), 1, "{orders:?}");
+    assert_ne!(orders[0].status, 1, "{orders:?}");
+    let err = c.make_ord_own(orders[0].transaction_id).await.unwrap_err();
+    assert!(matches!(err, Error::NotOwnCondOrder), "{err:?}");
+    assert_eq!(count_requests(&srv, RQ_MAKE_COND_OWN), 0);
+}
+
+/// change_pass replaces the saved password: the next reconnect logs in with the new one (the
+/// second server only accepts it).
+#[tokio::test]
+async fn reconnect_uses_the_changed_password() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let first = order_server();
+    first.handle(RQ_CHANGE_PWD, |_| {
+        (
+            REPLY_FLAGS,
+            fixture("session/testdata/changepwd-reply-ok.hex"),
+        )
+    });
+    let first = Arc::new(first);
+    let mut second = order_server();
+    second.password = "TestPass1!".into();
+    let second = Arc::new(second);
+    let (d1, d2) = (first.dialer(), second.dialer());
+    let n = Arc::new(AtomicUsize::new(0));
+    let mut cfg = ClientConfig::default();
+    cfg.address = "testserver:0".into();
+    cfg.login = TEST_LOGIN.into();
+    cfg.password = TEST_PASSWORD.into();
+    cfg.dial = Some(Arc::new(move |addr: String| {
+        if n.fetch_add(1, Ordering::SeqCst) == 0 {
+            d1(addr)
+        } else {
+            d2(addr)
+        }
+    }));
+    let c = Client::dial(cfg).await.expect("dial");
+    c.change_password("OldPass2!", "TestPass1!")
+        .await
+        .expect("change_password");
+    c.reconnect()
+        .await
+        .expect("reconnect with the new password");
+    c.poll().await.expect("poll on the new session");
 }
