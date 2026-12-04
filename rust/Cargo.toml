@@ -17,6 +17,8 @@ testserver = []
 
 [dependencies]
 serde = { version = "1", features = ["derive"], optional = true }
+sha1 = "0.10"
+thiserror = "2"
 
 [dev-dependencies]
 txmlconnector-native = { path = ".", features = ["serde", "testserver"] }
