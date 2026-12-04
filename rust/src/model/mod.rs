@@ -44,6 +44,7 @@ pub use message::*;
 pub use news::*;
 pub use option::*;
 pub use order::*;
+pub(crate) use order::{go_parse_int, go_quote};
 pub use portfolio::*;
 pub use position::*;
 pub use quotation::*;

@@ -125,6 +125,43 @@ impl std::fmt::Display for ParseDecimalError {
 
 impl std::error::Error for ParseDecimalError {}
 
+/// Go `strconv.Quote` (approximately: see the module comment).
+pub(crate) fn go_quote(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{7}' => out.push_str("\\a"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{b}' => out.push_str("\\v"),
+            c if c == ' ' || (!c.is_control() && !c.is_whitespace()) => out.push(c),
+            c if (c as u32) < 0x80 => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c if (c as u32) < 0x10000 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push_str(&format!("\\U{:08x}", c as u32)),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// `strconv.ParseInt(s, 10, 64)` with Go's error text (`strconv.ParseInt: parsing "x": invalid
+/// syntax` or `value out of range`).
+pub(crate) fn go_parse_int(s: &str) -> Result<i64, String> {
+    s.parse::<i64>().map_err(|e| {
+        use std::num::IntErrorKind::{NegOverflow, PosOverflow};
+        let why = match e.kind() {
+            PosOverflow | NegOverflow => "value out of range",
+            _ => "invalid syntax",
+        };
+        format!("strconv.ParseInt: parsing {}: {why}", go_quote(s))
+    })
+}
+
 /// Parses a plain decimal command value (price/yield): the scale is the number
 /// of fractional digits (100.00 -> units 10000, scale 2).
 pub fn parse_decimal(text: &str) -> Result<Decimal, ParseDecimalError> {
@@ -141,8 +178,8 @@ pub fn parse_decimal(text: &str) -> Result<Decimal, ParseDecimalError> {
     let (whole, frac) = text.split_once('.').unwrap_or((text, ""));
     let whole = if whole.is_empty() { "0" } else { whole };
     let all = format!("{whole}{frac}");
-    let units: i64 = all.parse().map_err(|e| ParseDecimalError {
-        message: format!("decimal {text:?}: {e}"),
+    let units: i64 = go_parse_int(&all).map_err(|e| ParseDecimalError {
+        message: format!("decimal {}: {e}", go_quote(text)),
     })?;
     let units = if neg { units.wrapping_neg() } else { units };
     Ok(Decimal::new(units, frac.len() as u8))

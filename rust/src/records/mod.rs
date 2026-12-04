@@ -34,6 +34,7 @@ mod server_message;
 mod startup;
 mod stoporder;
 mod ticks;
+mod xml_tables;
 
 #[allow(unused_imports)]
 pub(crate) use alltrade::{TradeDedup, parse_all_trade};
