@@ -38,10 +38,20 @@ pub(crate) fn is_transport_error(err: &Error) -> bool {
 ///
 /// A SID mismatch (-0xe) and a header CRC are not fatal: the DLL keeps retrying them until
 /// session_timeout and only then raises "Request timeout.".
+///
+/// Not in Go, because this client keeps one session task instead of swapping `c.conn`: a closed
+/// client ([`Error::ClientClosed`]), a stopped session task ([`Error::Closed`] from the restore)
+/// and a connection detached by a failed reconnect ([`Error::NotConnected`]) can never recover
+/// either, so they end the loop at once instead of redialing for the whole window.
 pub(crate) fn is_fatal_recover_error(err: &Error) -> bool {
     matches!(
         err.root(),
-        Error::Bye { .. } | Error::IncorrectRelogin | Error::IncorrectRecover
+        Error::Bye { .. }
+            | Error::IncorrectRelogin
+            | Error::IncorrectRecover
+            | Error::ClientClosed
+            | Error::Closed
+            | Error::NotConnected
     ) || matches!(err.root(), Error::PayloadCrc { typ } if *typ == RQ_RECOVER)
 }
 
@@ -89,8 +99,12 @@ impl Client {
     /// One DLL short-recovery attempt on a fresh connection (Go `shortRecover`), bounded by
     /// `limit`: the dial here, the RQ_RELOGIN/RQ_RECOVER exchange inside the session task.
     async fn short_recover(&self, limit: Duration) -> Result<()> {
-        if let Some(e) = self.fatal_error() {
+        if let Some(e) = self.terminal_error() {
             return Err(e);
+        }
+        // Go: "session connection is gone" once a failed relogin detached the connection.
+        if self.lock().detached {
+            return Err(Error::NotConnected);
         }
         // One deadline for the whole attempt, as Go's attemptCtx: the dial and the
         // RQ_RELOGIN/RQ_RECOVER exchange share it.
@@ -132,8 +146,22 @@ impl Client {
     /// RQ_SEC_SPEC cache. While it loads, [`Client::subscribe`] fails at once. If the load or
     /// the resubscribe fails, the new connection is detached: later requests (and
     /// [`Client::run`]) fail with [`Error::NotConnected`] until the next `reconnect`.
+    ///
+    /// The reconnect runs on its own task: dropping the returned future does not interrupt it
+    /// (an interrupted reconnect would leave the client half-replaced and refusing subscribe),
+    /// it completes or fails in the background. After [`Client::close`] or [`Client::logout`] it
+    /// is refused with [`Error::ClientClosed`] without dialing.
     pub async fn reconnect(&self) -> Result<()> {
-        self.relogin().await
+        if self.is_closed() {
+            return Err(Error::ClientClosed);
+        }
+        let c = self.clone();
+        match tokio::spawn(async move { c.relogin().await }).await {
+            Ok(r) => r,
+            Err(e) if e.is_panic() => std::panic::resume_unwind(e.into_panic()),
+            // The task is never aborted; a runtime shutting down cancels it.
+            Err(_) => Err(Error::Closed),
+        }
     }
 
     /// Go `relogin`: opens a new session with the configured credentials and restores the
@@ -173,6 +201,7 @@ impl Client {
         }
         {
             let mut s = self.lock();
+            s.detached = false;
             s.info = info;
             // The new session brings a new client store, positions, overnight flag, order
             // store and sec spec cache.
@@ -198,6 +227,8 @@ impl Client {
     /// requests fail with [`Error::NotConnected`] and `run` ends instead of recovering a
     /// half-loaded session; the recovering mark is cleared.
     async fn fail_relogin(&self, err: Error) -> Error {
+        // Marked before the detach, so a short recovery in flight stops at its next attempt.
+        self.lock().detached = true;
         let _ = self.inner.conn.detach().await;
         self.lock().recovering = false;
         err
@@ -336,6 +367,9 @@ mod tests {
                 false,
             ),
             ("header crc", Error::HeaderCrc, false),
+            ("client closed", Error::ClientClosed, true),
+            ("session task stopped", Error::Closed, true),
+            ("detached", Error::NotConnected, true),
             ("not same server", detail(Error::NotSameServer), false),
             (
                 "dial",

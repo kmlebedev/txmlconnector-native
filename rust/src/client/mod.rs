@@ -229,6 +229,12 @@ struct State {
     /// A terminal session failure (Go `fatal`, set by a fatal change_pass): `run` stops and no
     /// recovery is attempted until `reconnect`.
     fatal: bool,
+    /// Set by [`Client::close`] and [`Client::logout`]: the session task is stopped for good, so
+    /// `run` ends with [`Error::ClientClosed`] instead of recovering, and `reconnect` is refused.
+    closed: bool,
+    /// Set when a failed `reconnect` detached the connection, cleared when a new session is
+    /// installed: a short recovery in flight stops instead of redialing.
+    detached: bool,
 }
 
 struct Inner {
@@ -439,6 +445,8 @@ impl Client {
                     events: events::EventState::default(),
                     recovering: false,
                     fatal: false,
+                    closed: false,
+                    detached: false,
                 }),
             }),
         };
@@ -621,12 +629,12 @@ impl Client {
         let delay = self.run_rq_delay(opts.rq_delay);
         loop {
             tokio::time::sleep(delay).await;
-            if let Some(e) = self.fatal_error() {
+            if let Some(e) = self.terminal_error() {
                 return Err(e);
             }
             loop {
                 let polled = self.poll().await;
-                if let Some(e) = self.fatal_error() {
+                if let Some(e) = self.terminal_error() {
                     return Err(e);
                 }
                 let (mut events, more) = match polled {
@@ -644,6 +652,11 @@ impl Client {
                         })])
                         .map_err(Error::Handler)?;
                         if let Err(rerr) = self.recover().await {
+                            // A close during the recovery ends it without a status: the
+                            // session was stopped on purpose, not lost.
+                            if self.is_closed() {
+                                return Err(Error::ClientClosed);
+                            }
                             // DLL: "Request timeout." -> connected="false".
                             handler(vec![Event::ServerStatus(ServerStatus {
                                 connected: false,
@@ -672,6 +685,20 @@ impl Client {
                 }
             }
         }
+    }
+
+    /// What ends `run` without a recovery attempt: a closed client first, then the fatal
+    /// change_pass failure.
+    fn terminal_error(&self) -> Option<Error> {
+        if self.is_closed() {
+            return Some(Error::ClientClosed);
+        }
+        self.fatal_error()
+    }
+
+    /// Reports whether [`Client::close`] or [`Client::logout`] stopped the session.
+    pub(crate) fn is_closed(&self) -> bool {
+        self.lock().closed
     }
 
     /// The terminal session failure (Go `fatalError`): currently only the fatal change_pass
@@ -813,19 +840,30 @@ impl Client {
     }
 
     /// Sends RQ_LOGOUT and closes the connection. The DLL does not wait for a reply (FUN_18038d720)
-    /// and the demo server sends none.
+    /// and the demo server sends none. Like [`Client::close`] it ends a running [`Client::run`]
+    /// with [`Error::ClientClosed`].
     pub async fn logout(&self) -> Result<()> {
+        // Marked before the socket closes, so a concurrent `run` that sees the closed link
+        // also sees the close and does not recover.
+        self.lock().closed = true;
         let sent = self.inner.conn.send_only(RQ_LOGOUT, Vec::new()).await;
         self.inner.conn.close().await;
         sent
     }
 
-    /// Closes the connection and stops the session task; later calls fail with
-    /// [`Error::Closed`]. Closing twice is fine.
+    /// Closes the connection and stops the session task; later requests fail with
+    /// [`Error::Closed`], a running [`Client::run`] returns [`Error::ClientClosed`] without a
+    /// recovery attempt (after the exchange in flight, at most one short-recovery attempt), and
+    /// [`Client::reconnect`] is refused with [`Error::ClientClosed`]. Closing twice is fine.
     pub async fn close(&self) -> Result<()> {
-        // A history collection still waiting for its RQ_MAIN parts can never complete after
-        // the close: wake it instead of leaving it to its caller.
-        self.lock().fail_history_parts(|| Error::ClientClosed);
+        {
+            let mut s = self.lock();
+            // Marked before the socket closes (see `logout`).
+            s.closed = true;
+            // A history collection still waiting for its RQ_MAIN parts can never complete
+            // after the close: wake it instead of leaving it to its caller.
+            s.fail_history_parts(|| Error::ClientClosed);
+        }
         self.inner.conn.close().await;
         Ok(())
     }

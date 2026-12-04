@@ -703,3 +703,167 @@ async fn subscribe_refused_while_reconnect_installs() {
     c.subscribe_all_trades(&[sber()]).await.unwrap();
     assert_eq!(subscribe_payloads(&second), ["001b002504"]);
 }
+
+/// Final review I2: `close` while `run` polls ends `run` at once with "client is closed": no
+/// recovery, no redial and no ServerStatus event (before the fix `run` took the closed actor
+/// for a lost link and redialed every second for the whole session window).
+#[tokio::test(start_paused = true)]
+async fn close_during_run_ends_run_without_recovery() {
+    let first = Arc::new(new_startup_server());
+    let (dial, dials) = two_server_dial(&first, None, Arc::new(AtomicBool::new(false)));
+    let c = Client::dial(config(dial)).await.expect("dial");
+    let seen = Shared::default();
+    let task = spawn_run(&c, &seen);
+    wait_for("two polls", || count_requests(&first, RQ_MAIN) >= 2).await;
+    let start = Instant::now();
+    c.close().await.unwrap();
+    let err = join(task).await.unwrap_err();
+    assert!(matches!(err, Error::ClientClosed), "{err:?}");
+    assert!(
+        start.elapsed() < Duration::from_secs(1),
+        "run returned after {:?}",
+        start.elapsed()
+    );
+    assert_eq!(dials.load(Ordering::SeqCst), 1, "no redial");
+    assert!(statuses(&seen).is_empty(), "{:?}", statuses(&seen));
+    assert_eq!(count_requests(&first, RQ_RELOGIN), 0);
+}
+
+/// Final review I2: `logout` while `run` polls ends `run` the same way.
+#[tokio::test(start_paused = true)]
+async fn logout_during_run_ends_run_without_recovery() {
+    let first = Arc::new(new_startup_server());
+    let (dial, dials) = two_server_dial(&first, None, Arc::new(AtomicBool::new(false)));
+    let c = Client::dial(config(dial)).await.expect("dial");
+    let seen = Shared::default();
+    let task = spawn_run(&c, &seen);
+    wait_for("two polls", || count_requests(&first, RQ_MAIN) >= 2).await;
+    let start = Instant::now();
+    c.logout().await.unwrap();
+    let err = join(task).await.unwrap_err();
+    assert!(matches!(err, Error::ClientClosed), "{err:?}");
+    assert!(start.elapsed() < Duration::from_secs(1));
+    assert_eq!(dials.load(Ordering::SeqCst), 1, "no redial");
+    assert!(statuses(&seen).is_empty(), "{:?}", statuses(&seen));
+    assert_eq!(first.logouts(), 1);
+}
+
+/// Final review I2: `close` during a short recovery stops it after the attempt in flight; `run`
+/// returns "client is closed" without the connected=false status, and a later reconnect is
+/// refused without dialing.
+#[tokio::test(start_paused = true)]
+async fn close_during_recovery_stops_redialing() {
+    let first = Arc::new(new_startup_server());
+    let (dial, dials) = two_server_dial(&first, None, Arc::new(AtomicBool::new(false)));
+    let c = Client::dial(config(dial)).await.expect("dial");
+    let seen = Shared::default();
+    let task = spawn_run(&c, &seen);
+    wait_for("a poll", || count_requests(&first, RQ_MAIN) >= 1).await;
+    first.drop_connections();
+    wait_for("two refused redials", || dials.load(Ordering::SeqCst) >= 3).await;
+    let start = Instant::now();
+    c.close().await.unwrap();
+    let err = join(task).await.unwrap_err();
+    assert!(matches!(err, Error::ClientClosed), "{err:?}");
+    assert!(
+        start.elapsed() <= Duration::from_secs(1),
+        "{:?}",
+        start.elapsed()
+    );
+    let n = dials.load(Ordering::SeqCst);
+    assert!(n <= 4, "dials = {n}");
+    let st = statuses(&seen);
+    assert!(st.len() == 1 && is_recover(&st[0]), "statuses = {st:?}");
+    let err = c.reconnect().await.unwrap_err();
+    assert!(matches!(err, Error::ClientClosed), "{err:?}");
+    assert_eq!(
+        dials.load(Ordering::SeqCst),
+        n,
+        "reconnect after close must not dial"
+    );
+}
+
+/// Final review I2 (ledger): a reconnect that fails at the load detaches the session while
+/// `run` is in a short recovery. The recovery must stop at its next attempt instead of
+/// redialing for the rest of the window: `run` reports connected=false and returns
+/// `RecoveryTimeout` whose last error is "client is not connected".
+#[tokio::test(start_paused = true)]
+async fn detach_during_recovery_stops_redialing() {
+    let first = Arc::new(new_startup_server());
+    let mut broken = Server::new();
+    broken.startup = vec![0xff]; // not a dictionary: the reconnect load fails
+    let broken = Arc::new(broken);
+    let d1 = first.dialer();
+    let d2 = broken.dialer();
+    let dials = Arc::new(AtomicUsize::new(0));
+    let to_broken = Arc::new(AtomicBool::new(false));
+    let dial: DialFn = {
+        let dials = Arc::clone(&dials);
+        let to_broken = Arc::clone(&to_broken);
+        Arc::new(move |addr: String| {
+            if dials.fetch_add(1, Ordering::SeqCst) == 0 {
+                return d1(addr);
+            }
+            if to_broken.swap(false, Ordering::SeqCst) {
+                return d2(addr);
+            }
+            Box::pin(async { Err(io::Error::other("connection refused")) })
+        })
+    };
+    let c = Client::dial(config(dial)).await.expect("dial");
+    let seen = Shared::default();
+    let task = spawn_run(&c, &seen);
+    wait_for("a poll", || count_requests(&first, RQ_MAIN) >= 1).await;
+    first.drop_connections();
+    wait_for("two refused redials", || dials.load(Ordering::SeqCst) >= 3).await;
+    to_broken.store(true, Ordering::SeqCst);
+    let err = c.reconnect().await.unwrap_err();
+    assert!(err.to_string().starts_with("load: "), "{err}");
+    let after_detach = dials.load(Ordering::SeqCst);
+    let start = Instant::now();
+    let err = join(task).await.unwrap_err();
+    assert!(
+        start.elapsed() <= Duration::from_secs(1),
+        "{:?}",
+        start.elapsed()
+    );
+    let Error::RecoveryTimeout { last, .. } = &err else {
+        panic!("run = {err:?}, want RecoveryTimeout");
+    };
+    assert!(matches!(**last, Error::NotConnected), "{last:?}");
+    assert_eq!(
+        dials.load(Ordering::SeqCst),
+        after_detach,
+        "no redial after the detach"
+    );
+    let st = statuses(&seen);
+    assert!(
+        st.len() == 2 && is_recover(&st[0]) && is_lost(&st[1]),
+        "statuses = {st:?}"
+    );
+}
+
+/// Final review I3: a reconnect whose caller is dropped mid-load (here by a timeout while the
+/// new session's RQ_TIME is slow) still completes in the background, so the client never stays
+/// "being recovered": afterwards subscribe works on the new session.
+#[tokio::test(start_paused = true)]
+async fn dropped_reconnect_does_not_leave_client_recovering() {
+    let mut first = new_startup_server();
+    first.snapshot = sec_new_record("SBER", 26);
+    let first = Arc::new(first);
+    let mut second = new_startup_server();
+    second.snapshot = sec_new_record("SBER", 27);
+    let second = Arc::new(second);
+    second.set_reply_delay(RQ_TIME, Duration::from_millis(300));
+    let c = Client::dial(config(server_seq_dial(&[&first, &second])))
+        .await
+        .expect("dial");
+    let r = tokio::time::timeout(Duration::from_millis(100), c.reconnect()).await;
+    assert!(r.is_err(), "the caller must be dropped mid-reconnect");
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    c.subscribe_all_trades(&[sber()])
+        .await
+        .expect("subscribe after the dropped reconnect");
+    assert_eq!(subscribe_payloads(&second), ["001b002504"]);
+    c.poll().await.expect("poll on the new session");
+}
