@@ -72,3 +72,115 @@ pub fn now_secs() -> i64 {
         .unwrap()
         .as_secs() as i64
 }
+
+/// Packs a non-negative integer like the wire `L`/`G` (low nibble in the head byte, the rest
+/// little-endian).
+pub fn pack_uint(v: u64) -> Vec<u8> {
+    let mut out = vec![((v & 0xf) as u8) << 4];
+    let mut m = v >> 4;
+    while m != 0 {
+        out.push(m as u8);
+        m >>= 8;
+    }
+    out[0] |= (out.len() - 1) as u8;
+    out
+}
+
+/// A sized record: tag, big-endian size, body.
+pub fn sized_record(tag: u8, body: &[u8]) -> Vec<u8> {
+    let mut out = vec![tag, (body.len() >> 8) as u8, body.len() as u8];
+    out.extend_from_slice(body);
+    out
+}
+
+/// The R_SEC_NEW record (0x28) of a fixture security in the demo snapshot, with the
+/// session-local secid replaced (Go `secNewRecord`). The record layout starts with
+/// `W secid, B market, B kind, B class, Z25 seccode`, so the code is found at offset 6.
+pub fn sec_new_record(sec_code: &str, sec_id: u16) -> Vec<u8> {
+    let snapshot = fixture("records/testdata/main1-demo.hex.gz");
+    let mut needle = sec_code.as_bytes().to_vec();
+    needle.push(0);
+    let mut from = 0;
+    while let Some(pos) = snapshot[from..]
+        .windows(needle.len())
+        .position(|w| w == needle.as_slice())
+    {
+        let at = from + pos;
+        from = at + 1;
+        if at < 8 || snapshot[at - 8] != 0x28 {
+            continue;
+        }
+        let len = usize::from(snapshot[at - 7]) << 8 | usize::from(snapshot[at - 6]);
+        if at - 5 + len > snapshot.len() || len < 20 {
+            continue;
+        }
+        let mut body = snapshot[at - 5..at - 5 + len].to_vec();
+        body[0] = (sec_id >> 8) as u8;
+        body[1] = sec_id as u8;
+        return sized_record(0x28, &body);
+    }
+    panic!("the fixture has no {sec_code} R_SEC_NEW record");
+}
+
+/// The numeric client id and the R_CLN_NEW record of the live snapshot tail (the client code
+/// is `TESTCLIEN`).
+pub fn tail_client() -> (u64, Vec<u8>) {
+    let tail = fixture("testdata/snapshot-tail-live.hex");
+    let at = tail
+        .windows(9)
+        .position(|w| w == b"TESTCLIEN")
+        .expect("the tail has no client record");
+    for start in at.saturating_sub(12)..at {
+        if tail[start] != 2 {
+            continue;
+        }
+        let len = usize::from(tail[start + 1]) << 8 | usize::from(tail[start + 2]);
+        if len > 200 || start + 3 + len <= at || start + 3 + len > tail.len() {
+            continue;
+        }
+        let body = &tail[start + 3..start + 3 + len];
+        let n = usize::from(body[0] & 7) + 1;
+        let mut m = 0u64;
+        for i in (1..n).rev() {
+            m = m << 8 | u64::from(body[i]);
+        }
+        let id = m << 4 | u64::from(body[0] >> 4);
+        return (id, tail[start..start + 3 + len].to_vec());
+    }
+    panic!("the tail has no R_CLN_NEW record");
+}
+
+/// A load snapshot with the SBER security and the live client record, so a trade of that
+/// client resolves (Go `clientSnapshot`).
+pub fn client_snapshot() -> Vec<u8> {
+    let mut out = sec_new_record("SBER", 26);
+    out.extend(tail_client().1);
+    out
+}
+
+/// The client trade fixture with its numeric client id replaced (Go `patchTradeClient`).
+pub fn trade_with_client(client_id: u64) -> Vec<u8> {
+    let rec = fixture("records/testdata/trade-inject.hex");
+    assert_eq!(rec[0], 0x04);
+    let body = &rec[3..];
+    // W secid, W board, then the packed client id (three bytes in the fixture).
+    let n = usize::from(body[4] & 7) + 1;
+    let mut patched = body[..4].to_vec();
+    patched.extend(pack_uint(client_id));
+    patched.extend_from_slice(&body[4 + n..]);
+    sized_record(0x04, &patched)
+}
+
+/// The hex of every RQ_SUBSCRIBE payload the server saw (Go `subscribePayloads`).
+pub fn subscribe_payloads(srv: &Server) -> Vec<String> {
+    srv.requests()
+        .into_iter()
+        .filter(|r| r.typ == 10)
+        .map(|r| hex::encode(r.payload))
+        .collect()
+}
+
+/// The number of requests of a type the server saw.
+pub fn count_requests(srv: &Server, typ: u8) -> usize {
+    srv.requests().iter().filter(|r| r.typ == typ).count()
+}

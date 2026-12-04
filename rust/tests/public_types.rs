@@ -2,7 +2,7 @@
 
 use txmlconnector_native::{
     Client, ClientConfig, ClientInfo, Info, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities,
-    Stats, TimeDiff, VersionInfo,
+    Polled, RunOptions, Stats, Subscription, TimeDiff, VersionInfo,
 };
 
 #[test]
@@ -21,4 +21,6 @@ fn login_types_are_nameable() {
         Option<OnSecurities>,
     ) = (None, None, None);
     let _ = (Stats::default(), TimeDiff::default());
+    let _ = (RunOptions::default(), Subscription::default());
+    let _: Option<Polled> = None;
 }

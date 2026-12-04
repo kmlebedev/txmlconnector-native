@@ -105,6 +105,18 @@ impl Accounts {
         *self = Accounts::default();
     }
 
+    /// Whether no client record has been stored yet (Go `len(c.accounts) == 0`).
+    pub(crate) fn is_empty(&self) -> bool {
+        self.accounts.is_empty()
+    }
+
+    /// The client code and union of a numeric client id.
+    pub(crate) fn client_by_id(&self, id: i64) -> Option<(&str, &str)> {
+        self.accounts
+            .get(&id)
+            .map(|s| (s.account.id.as_str(), s.account.union.as_str()))
+    }
+
     /// R_CLN_NEW.
     pub(crate) fn decode_client_new(&mut self, body: &[u8]) -> crate::Result<Vec<Event>> {
         let raw = parse_client_new(body).map_err(rec_err)?;
@@ -126,8 +138,7 @@ impl Accounts {
                 raw,
             },
         );
-        // Go also flushes the orders that waited for this client; orders arrive with the order
-        // task.
+        // The orders that waited for this client are flushed by `State::decode`.
         Ok(vec![Event::ClientAccount(account)])
     }
 

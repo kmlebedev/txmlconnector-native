@@ -55,6 +55,40 @@ pub(crate) use startup::{SharedStartup, cp1251, parse_startup};
 #[allow(unused_imports)]
 pub(crate) use timezone::time_zone_name;
 
+// The record parsers and tags the client event layer dispatches on.
+#[allow(unused_imports)]
+pub(crate) use candles::parse_candles;
+#[allow(unused_imports)]
+pub(crate) use clienttrade::parse_client_trade;
+#[allow(unused_imports)]
+pub(crate) use margin::{parse_sec_mkt_permit, parse_sec_rate};
+#[allow(unused_imports)]
+pub(crate) use message::{TAG_MESSAGE, parse_rmsg};
+#[allow(unused_imports)]
+pub(crate) use news::{
+    NewsHeaderRecord, TAG_NEWS, TAG_NEWS_UPLOAD, parse_news_header, parse_news_upload,
+    unpack_news_body,
+};
+#[allow(unused_imports)]
+pub(crate) use options::{
+    TAG_END_OF_FAMILIES, TAG_END_OF_FAMILY, TAG_FAMILY, TAG_STRIKES, parse_end_of_families,
+    parse_end_of_family, parse_family, parse_strikes,
+};
+#[allow(unused_imports)]
+pub(crate) use order::{OrderNew, parse_order_modify, parse_order_new};
+#[allow(unused_imports)]
+pub(crate) use quotation::parse_quotation;
+#[allow(unused_imports)]
+pub(crate) use quote::parse_quotes;
+#[allow(unused_imports)]
+pub(crate) use secinfo::{SecSpec, parse_sec_spec};
+#[allow(unused_imports)]
+pub(crate) use secparam::parse_sec_param;
+#[allow(unused_imports)]
+pub(crate) use stoporder::parse_stop_order;
+#[allow(unused_imports)]
+pub(crate) use ticks::{TAG_TICK, parse_tick_record};
+
 #[cfg(test)]
 mod robust_tests;
 

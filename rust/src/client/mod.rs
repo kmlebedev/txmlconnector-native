@@ -5,9 +5,11 @@
 //! end-of-load account store in `accounts`, the `<security>` conversion in `security`.
 
 mod accounts;
+mod events;
 mod localzone;
 mod security;
 mod service;
+mod subscribe;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -15,12 +17,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use crate::model::{
-    ClientAccount, Event, MarginTemplate, MoneyPosition, Overnight, SecPosition, Security, Startup,
-    Symbol, Timestamp, Trade, Union, UnknownRecord,
+    ClientAccount, Event, MarginTemplate, MoneyPosition, Overnight, SecPosition, SecuritiesAdded,
+    Security, Startup, Symbol, Timestamp, Trade, Union, UnknownRecord,
 };
 use crate::records::{
-    self, Catalog, RecordsError, SharedStartup, TAG_CLIENT_ASSET, TAG_CLIENT_NEW, TAG_OVERNIGHT,
-    TAG_UNION, parse_margin_template, parse_startup, time_zone_name,
+    self, Catalog, RecordsError, SecSpec, SharedStartup, parse_margin_template, parse_startup,
+    time_zone_name,
 };
 use crate::session::{
     ClientInfo, Config, Conn, ConnHandle, DEFAULT_REQUEST_TIMEOUT, Info, RQ_LOGOUT, spawn,
@@ -29,14 +31,13 @@ use crate::transport::{AsyncStream, DialFn};
 use crate::{Error, Result};
 
 pub use service::TimeDiff;
+pub use subscribe::Subscription;
 
 pub(crate) use security::security_of;
 
 /// The default RQ_MAIN poll period of `run`.
-#[allow(dead_code)] // used by `run_rq_delay`, which `run` (a later task) calls
 const DEFAULT_RUN_RQ_DELAY: Duration = Duration::from_millis(100);
 /// The smallest RQ_MAIN poll period, as the DLL raises smaller values.
-#[allow(dead_code)] // used by `run_rq_delay`, which `run` (a later task) calls
 const MIN_RUN_RQ_DELAY: Duration = Duration::from_millis(10);
 /// The recovery window when the server gave no value.
 const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(120);
@@ -151,6 +152,34 @@ pub struct Stats {
     pub last_unknown_tag: u8,
 }
 
+/// The outcome of [`Client::poll_partial`] (the Go `Poll` triple).
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct Polled {
+    /// The events decoded from the reply, in wire order; on an error the ones before it.
+    pub events: Vec<Event>,
+    /// The reply filled the buffer and the server has queued data.
+    pub more: bool,
+    /// The failure of the exchange or of decoding the payload.
+    pub error: Option<Error>,
+}
+
+/// Options of [`Client::run`] (Go `RunOptions`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RunOptions {
+    /// The pause between RQ_MAIN poll rounds. Zero means [`ClientConfig::rq_delay`], then
+    /// 100 ms; values below 10 ms are raised to 10 ms, as the DLL does.
+    pub rq_delay: Duration,
+}
+
+impl RunOptions {
+    /// Options with the given poll period.
+    pub fn with_rq_delay(rq_delay: Duration) -> Self {
+        Self { rq_delay }
+    }
+}
+
 /// The mutable session state (the Go `Client` fields behind `c.mu`).
 struct State {
     info: Info,
@@ -164,6 +193,15 @@ struct State {
     stats: Stats,
     accounts: accounts::Accounts,
     margin_templates: HashMap<u8, MarginTemplate>,
+    /// The login of the session: the author of the stop orders of this client.
+    login: String,
+    /// The subscription mask per stable symbol.
+    subs: HashMap<Symbol, u8>,
+    /// The RQ_SEC_SPEC cache of the subscribed securities.
+    #[allow(dead_code)] // read by the security info methods of a later task
+    sec_specs: HashMap<u16, SecSpec>,
+    /// The state of the event decoders.
+    events: events::EventState,
 }
 
 struct Inner {
@@ -350,6 +388,7 @@ impl Client {
         if let Some(on_login) = &cfg.on_login {
             on_login(&info, cfg.request_timeout, session_ttl);
         }
+        let login_name = cfg.login.clone();
         let client = Client {
             inner: Arc::new(Inner {
                 cfg,
@@ -363,6 +402,10 @@ impl Client {
                     stats: Stats::default(),
                     accounts: accounts::Accounts::default(),
                     margin_templates: HashMap::new(),
+                    login: login_name,
+                    subs: HashMap::new(),
+                    sec_specs: HashMap::new(),
+                    events: events::EventState::default(),
                 }),
             }),
         };
@@ -459,46 +502,98 @@ impl Client {
     /// Sends one RQ_MAIN and returns the events of that reply in wire order; `more` reports
     /// that the reply filled the buffer and the server has queued data. A record with an
     /// unimplemented layout ends decoding of that payload: it is counted in [`Stats`] and
-    /// reported as one [`UnknownRecord`] whose payload is the remaining tail.
+    /// reported as one [`UnknownRecord`] whose payload is the remaining tail (the rest of the
+    /// payload cannot be split without the layout).
     ///
-    /// The record families other than the end-of-load accounts are decoded by the event layer
-    /// of the later tasks; their records only update the catalog here.
-    pub(crate) async fn poll(&self) -> Result<(Vec<Event>, bool)> {
-        let reply = self.inner.conn.main().await?;
-        let (recs, split_err) = records::records(&reply.payload);
+    /// Go's `Poll` returns the events decoded before a failure together with the error. A Rust
+    /// `Result` cannot carry both, so this method returns the error alone and drops those
+    /// events; [`Client::poll_partial`] keeps them (it is the same poll). The state of the
+    /// client (counters, catalog, order store) is updated either way, as in Go.
+    pub async fn poll(&self) -> Result<(Vec<Event>, bool)> {
+        let polled = self.poll_partial().await;
+        match polled.error {
+            Some(e) => Err(e),
+            None => Ok((polled.events, polled.more)),
+        }
+    }
+
+    /// The same poll as [`Client::poll`], with the Go signature semantics: `events` holds what
+    /// was decoded before `error`, and `more` is the reply flag even when decoding failed.
+    pub async fn poll_partial(&self) -> Polled {
+        let reply = match self.inner.conn.main().await {
+            Ok(r) => r,
+            Err(e) => {
+                return Polled {
+                    events: Vec::new(),
+                    more: false,
+                    error: Some(e),
+                };
+            }
+        };
+        let (events, error) = self.lock().decode_reply(&reply.payload);
+        Polled {
+            events,
+            more: reply.more,
+            error,
+        }
+    }
+
+    /// The securities the poll added to the catalog since the load or the previous call, in
+    /// R_SEC_NEW order (Go `securitiesAdded`). It tracks its own cursor, separate from the
+    /// catalog's drain cursor that belongs to the connector.
+    fn securities_added(&self) -> Option<SecuritiesAdded> {
         let mut s = self.lock();
-        s.stats.polls += 1;
-        let mut unknown = None;
-        match split_err {
-            None => {}
-            Some(RecordsError::Unknown {
-                tag,
-                offset,
-                detail,
-            }) => {
-                s.stats.unknown_records += 1;
-                if detail.is_empty() {
-                    s.stats.last_unknown_tag = tag;
-                    unknown = Some((tag, offset));
+        let cat = s.catalog.as_ref()?;
+        let n = cat.len();
+        if n <= s.sec_reported {
+            return None;
+        }
+        let startup = Arc::clone(cat.startup());
+        let items: Vec<Security> = cat
+            .since(s.sec_reported as isize)
+            .iter()
+            .map(|sec| security_of(&startup, sec))
+            .collect();
+        s.sec_reported = n;
+        Some(SecuritiesAdded { items })
+    }
+
+    /// Polls RQ_MAIN and hands every reply's events to `handler` in wire order until an
+    /// exchange fails or the handler returns an error (returned as [`Error::Handler`]).
+    /// Dropping the future stops the loop; an exchange in flight is not cancelled (the session
+    /// task finishes it), so the next call sees a consistent connection.
+    ///
+    /// The handler is called once per RQ_MAIN reply that has events; a reply without events
+    /// (for example one that carried only catalog mutations) is not passed on, unlike Go's
+    /// `Run`, which also calls its handler with an empty slice. The handler runs on the
+    /// polling task, so it must not block for long, and it may call `Client` methods (no lock
+    /// is held). An unknown record ends a batch: its [`UnknownRecord`] is the last event of
+    /// that batch and polling continues with the next RQ_MAIN. A [`SecuritiesAdded`] for the
+    /// R_SEC_NEW records of the reply is the first event of its batch, as the DLL emits
+    /// `<securities>` first.
+    ///
+    /// Recovery of a lost link is not part of this method yet: a transport error ends the run.
+    pub async fn run<F>(&self, opts: RunOptions, mut handler: F) -> Result<()>
+    where
+        F: FnMut(Vec<Event>) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>>
+            + Send,
+    {
+        let delay = self.run_rq_delay(opts.rq_delay);
+        loop {
+            tokio::time::sleep(delay).await;
+            loop {
+                let (mut events, more) = self.poll().await?;
+                if let Some(added) = self.securities_added() {
+                    events.insert(0, Event::SecuritiesAdded(added));
+                }
+                if !events.is_empty() {
+                    handler(events).map_err(Error::Handler)?;
+                }
+                if !more {
+                    break;
                 }
             }
-            Some(e) => return Err(rec_err(e)),
         }
-        let mut events = Vec::new();
-        for rec in &recs {
-            if let Some(cat) = s.catalog.as_mut() {
-                cat.apply_mutations(rec).map_err(rec_err)?;
-            }
-            events.extend(s.decode(rec)?);
-        }
-        if let Some((tag, offset)) = unknown {
-            events.push(Event::UnknownRecord(UnknownRecord {
-                tag,
-                offset: offset as i64,
-                payload: reply.payload[offset..].to_vec(),
-            }));
-        }
-        Ok((events, reply.more))
     }
 
     /// The RQ_PWD reply of the current session.
@@ -611,7 +706,6 @@ impl Client {
 
     /// The RQ_MAIN poll period: the given one first, then [`ClientConfig::rq_delay`], then
     /// 100 ms; below 10 ms it is raised to 10 ms (Go `runRqDelay`).
-    #[allow(dead_code)] // called by `run` (a later task)
     pub(crate) fn run_rq_delay(&self, requested: Duration) -> Duration {
         let mut delay = requested;
         if delay.is_zero() {
@@ -640,18 +734,49 @@ impl Client {
 }
 
 impl State {
-    /// Decodes one record into events. The end-of-load account records are handled here; the
-    /// remaining families are added by the event layer.
-    fn decode(&mut self, rec: &records::Record) -> Result<Vec<Event>> {
-        match rec.tag {
-            TAG_CLIENT_NEW => self.accounts.decode_client_new(&rec.body),
-            TAG_CLIENT_ASSET => self
-                .accounts
-                .decode_client_asset(&rec.body, self.catalog.as_ref()),
-            TAG_OVERNIGHT => self.accounts.decode_overnight(&rec.body),
-            TAG_UNION => self.accounts.decode_union(&rec.body),
-            _ => Ok(Vec::new()),
+    /// Splits and decodes one RQ_MAIN payload (the body of Go `Poll` under the client lock).
+    /// The events decoded before a failure are returned with it, unbatched, as in Go.
+    fn decode_reply(&mut self, payload: &[u8]) -> (Vec<Event>, Option<Error>) {
+        let (recs, split_err) = records::records(payload);
+        self.stats.polls += 1;
+        let mut unknown = None;
+        match split_err {
+            None => {}
+            Some(RecordsError::Unknown {
+                tag,
+                offset,
+                detail,
+            }) => {
+                self.stats.unknown_records += 1;
+                if detail.is_empty() {
+                    self.stats.last_unknown_tag = tag;
+                    unknown = Some((tag, offset));
+                }
+            }
+            Some(e) => return (Vec::new(), Some(rec_err(e))),
         }
+        let mut events = Vec::new();
+        for rec in &recs {
+            if let Some(cat) = self.catalog.as_mut()
+                && let Err(e) = cat.apply_mutations(rec)
+            {
+                return (events, Some(rec_err(e)));
+            }
+            match self.decode(rec) {
+                Ok(evs) => events.extend(evs),
+                Err(e) => return (events, Some(e)),
+            }
+        }
+        // The DLL batches the R_MSG records of one reply before the unknown tail is appended.
+        let mut events = events::batch_messages(events);
+        if let Some((tag, offset)) = unknown {
+            events.push(Event::UnknownRecord(UnknownRecord {
+                tag,
+                offset: offset as i64,
+                payload: payload[offset..].to_vec(),
+            }));
+        }
+        (events, None)
     }
 }
 
@@ -660,6 +785,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
+    use crate::records::{TAG_CLIENT_ASSET, TAG_CLIENT_NEW, TAG_OVERNIGHT, TAG_UNION};
     use crate::testserver::{LOGIN, PASSWORD, Server};
     use crate::testutil::fixture;
 
