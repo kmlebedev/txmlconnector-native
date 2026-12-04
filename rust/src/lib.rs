@@ -4,6 +4,7 @@
 pub mod model;
 
 pub(crate) mod crypto;
+pub(crate) mod records;
 pub(crate) mod wire;
 
 #[cfg(test)]
