@@ -1,9 +1,8 @@
 //! Port of `native/session/inquireut.go`: RQ_INQUIRE_UT, the margin template request (D:
 //! FUN_1803dc4e0; S on production 2026-11-05).
 //!
-//! The chunk assembly is ported. The final zlib inflate is not: it waits for the dependency
-//! decision, so [`Conn::inquire_ut`] reports [`Error::Unsupported`] after assembling the
-//! compressed document (use [`Conn::inquire_ut_compressed`] to get it).
+//! The chunks are assembled and the document is inflated with Go's `compress/zlib` semantics
+//! ([`crate::zlib`]); [`Conn::inquire_ut_compressed`] returns the document before the inflate.
 
 use tokio::io::{AsyncRead, AsyncWrite};
 
@@ -40,17 +39,20 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// B, L inflated size, L compressed size, L chunk size, chunk; the client asks again from
     /// the next offset until the compressed document is complete, then inflates it (zlib). S:
     /// category 18, chunks of 65496 and 40186 bytes, 991306 bytes of CP1251 XML.
-    ///
-    /// Inflating is not available yet: the zlib dependency is pending a decision, so this
-    /// returns [`Error::Unsupported`] after the document is fetched.
     pub(crate) async fn inquire_ut(&mut self, category: u8) -> Result<Vec<u8>> {
         let doc = self.inquire_ut_compressed(category).await?;
-        Err(Error::Unsupported(format!(
-            "zlib not available: RQ_INQUIRE_UT cannot inflate {} compressed bytes into {} \
-             (pending the zlib dependency decision)",
-            doc.compressed.len(),
-            doc.inflated_size
-        )))
+        let inflated = crate::zlib::inflate(&doc.compressed, None)
+            .map_err(|f| Error::Protocol(f.error.to_string()).context("RQ_INQUIRE_UT inflate"))?;
+        // Go compares int32(len(doc)) with the announced size.
+        if inflated.data.len() as i32 != doc.inflated_size {
+            return Err(Error::Protocol(format!(
+                "inflated {} bytes, header says {}",
+                inflated.data.len() as i32,
+                doc.inflated_size
+            ))
+            .context("RQ_INQUIRE_UT"));
+        }
+        Ok(inflated.data)
     }
 
     /// The chunk loop of `InquireUT` without the inflate step.
@@ -161,18 +163,47 @@ mod tests {
         );
     }
 
-    /// Inflating needs zlib, which is excluded until the dependency decision: the call reports
-    /// it after the chunks are assembled.
+    /// Corrupt documents give the Go errors of `InquireUT`: zlib failures under
+    /// `RQ_INQUIRE_UT inflate`, a size mismatch under `RQ_INQUIRE_UT`.
     #[tokio::test]
-    async fn inquire_ut_reports_missing_zlib() {
-        let (client, server) = duplex(1 << 16);
-        let mut c = Conn::for_test(client, Duration::from_secs(5));
-        let _srv = serve_chunks(server, 10, vec![1, 2, 3, 4], 4);
-        let err = c.inquire_ut(0x12).await.unwrap_err();
-        assert!(
-            matches!(err, Error::Unsupported(ref m) if m.contains("zlib not available")),
-            "{err}"
-        );
+    async fn inquire_ut_inflate_errors_match_go() {
+        use std::io::Write;
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(b"<template id=\"1\"/>").unwrap();
+        let good = z.finish().unwrap();
+        let mut bad_sum = good.clone();
+        *bad_sum.last_mut().unwrap() ^= 1;
+        let cases: [(Vec<u8>, usize, &str); 5] = [
+            (
+                vec![1, 2, 3, 4],
+                10,
+                "RQ_INQUIRE_UT inflate: zlib: invalid header",
+            ),
+            (
+                good[..good.len() - 6].to_vec(),
+                18,
+                "RQ_INQUIRE_UT inflate: unexpected EOF",
+            ),
+            (bad_sum, 18, "RQ_INQUIRE_UT inflate: zlib: invalid checksum"),
+            (
+                good.clone(),
+                7,
+                "RQ_INQUIRE_UT: inflated 18 bytes, header says 7",
+            ),
+            (
+                vec![0x78, 0x9c, 0x07, 0, 0, 0, 0, 0],
+                10,
+                "RQ_INQUIRE_UT inflate: flate: corrupt input before offset ",
+            ),
+        ];
+        for (compressed, full, want) in cases {
+            let (client, server) = duplex(1 << 16);
+            let mut c = Conn::for_test(client, Duration::from_secs(5));
+            let n = compressed.len();
+            let _srv = serve_chunks(server, full, compressed, n);
+            let err = c.inquire_ut(0x12).await.unwrap_err();
+            assert!(err.to_string().starts_with(want), "{err}, want {want}");
+        }
     }
 
     /// Malformed chunk headers are protocol errors with the Go texts.
@@ -219,9 +250,8 @@ mod tests {
     }
 
     /// Full `TestInquireUTAssemblesChunks`: the assembled document is inflated and compared with
-    /// the original. Needs the zlib inflate of `inquire_ut`.
+    /// the original.
     #[tokio::test]
-    #[ignore = "needs zlib (pending dependency decision)"]
     async fn inquire_ut_assembles_chunks_inflated() {
         use std::io::Write;
         let doc = br#"<instr seccode="SBER" long="15.00"/>"#.repeat(4000);

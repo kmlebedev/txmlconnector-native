@@ -2,14 +2,14 @@
 //! are unsized records with variable C-strings (no zero padding): the
 //! splitter walks the fields to find the end (news.md, D/O).
 //!
-//! The zlib body package (R_NEWS_UPLOAD flags=2, [`unpack_news_body`]) needs an
-//! inflate implementation, which is pending the dependency decision: until
-//! then the S flags=2 form is reported as an unknown-layout record, exactly as
-//! the splitter did before this task, and [`unpack_news_body`] returns an
-//! error after validating the package header.
+//! The S flags=2 body is an int32 size plus a zlib stream with no length
+//! prefix: the splitter finds its end by inflating it ([`crate::zlib`] keeps
+//! Go's `compress/zlib` byte accounting), and [`unpack_news_body`] returns the
+//! text.
 
 use super::{RecordsError, Result, malformed, read_c_text};
 use crate::wire::Reader;
+use crate::zlib::{self, Stage};
 
 /// R_NEWS.
 pub(crate) const TAG_NEWS: u8 = 0x35;
@@ -56,20 +56,29 @@ fn read_news_header_fields(r: &mut Reader<'_>) -> Result<NewsHeaderRecord> {
 }
 
 fn unknown() -> RecordsError {
-    RecordsError::Unknown {
-        tag: TAG_NEWS_UPLOAD,
-        offset: 0,
-    }
+    RecordsError::unknown(TAG_NEWS_UPLOAD, 0)
 }
 
 /// Returns the length of an S flags=2 package (int32 uncompressed size + zlib
-/// stream) after the fixed unknown 4-byte field. Go locates the zlib stream end
-/// by decoding it; that needs an inflate implementation, which is pending the
-/// dependency decision, so every package is reported as an unknown-layout
-/// record, never guessed at ("consume the rest" would swallow the next record).
+/// stream) after the fixed unknown 4-byte field. The zlib stream end is
+/// located by decoding it; an invalid stream is an explicit unknown-record
+/// error (with the zlib error as detail), never a silent "consume the rest"
+/// fallback.
 fn news_body_package_len(rest: &[u8]) -> Result<usize> {
-    let _ = rest;
-    Err(unknown())
+    let detail = |what: String| RecordsError::Unknown {
+        tag: TAG_NEWS_UPLOAD,
+        offset: 0,
+        detail: what,
+    };
+    if rest.len() < 8 {
+        return Err(detail(format!(
+            "R_NEWS_UPLOAD package is {} bytes",
+            rest.len()
+        )));
+    }
+    let got = zlib::inflate(&rest[4..], None)
+        .map_err(|f| detail(format!("R_NEWS_UPLOAD zlib: {}", f.error)))?;
+    Ok(4 + got.consumed)
 }
 
 /// Consumes one 0x35/0x36 record body from the splitter reader.
@@ -180,8 +189,6 @@ pub(crate) fn parse_news_upload(body: &[u8]) -> Result<NewsUpload> {
 /// a zlib stream (D: FUN_180451c10). The byte order is the one the fixture
 /// demonstrates; the DLL code path is I beyond that.
 ///
-/// The header is validated like Go; the inflate step is not implemented yet
-/// (pending the zlib dependency decision) and returns an error.
 pub(crate) fn unpack_news_body(pkg: &[u8]) -> Result<Vec<u8>> {
     if pkg.len() < 8 {
         return Err(RecordsError::Malformed(format!(
@@ -195,9 +202,22 @@ pub(crate) fn unpack_news_body(pkg: &[u8]) -> Result<Vec<u8>> {
             "news package: suspicious uncompressed size {expected}"
         )));
     }
-    Err(RecordsError::Malformed(
-        "news package inflate: zlib is not available (pending dependency decision)".into(),
-    ))
+    // Go reads through an io.LimitReader of expected+1 bytes: a longer stream is a size
+    // mismatch, not an unbounded inflate.
+    let body = zlib::inflate(&pkg[4..], Some(expected as usize + 1)).map_err(|f| {
+        let what = match f.stage {
+            Stage::Open => "news package zlib",
+            Stage::Read => "news package inflate",
+        };
+        RecordsError::Malformed(format!("{what}: {}", f.error))
+    })?;
+    if body.data.len() != expected as usize {
+        return Err(RecordsError::Malformed(format!(
+            "news package: uncompressed {} bytes, header says {expected}",
+            body.data.len()
+        )));
+    }
+    Ok(body.data)
 }
 
 #[cfg(test)]
@@ -213,7 +233,7 @@ mod tests {
     }
 
     // The unsized 0x35/0x36 records split by their variable C-strings (no
-    // padding), not by a size prefix. The header part runs without zlib.
+    // padding), not by a size prefix.
     #[test]
     fn news_records_split_headers() {
         let (recs, err) = records(&news_fixture());
@@ -240,7 +260,6 @@ mod tests {
 
     // Same as the Go test: the full flow including the zlib body.
     #[test]
-    #[ignore = "needs zlib (pending dependency decision)"]
     fn news_records_split() {
         let (recs, err) = records(&news_fixture());
         assert!(err.is_none(), "Records: {err:?}");
@@ -361,7 +380,6 @@ mod tests {
 
     // The body-only form (flags=2) has its own news id.
     #[test]
-    #[ignore = "needs zlib (pending dependency decision)"]
     fn news_upload_flags2() {
         let (recs, err) = records(&news_fixture());
         assert!(err.is_none() && recs.len() == 2, "fixture: {err:?}");
@@ -388,7 +406,6 @@ mod tests {
     // flags=1 (header only) and flags=2 (body only) are both unsized walkers
     // and keep the stream aligned when concatenated.
     #[test]
-    #[ignore = "needs zlib (pending dependency decision)"]
     fn news_upload_flag_forms() {
         let (recs, err) = records(&news_fixture());
         assert!(err.is_none() && recs.len() == 2, "fixture: {err:?}");
@@ -424,7 +441,7 @@ mod tests {
         assert!(p.has_id && p.news_id == 2002, "flags=2: {p:?}");
     }
 
-    // flags=1 (header only) keeps working without zlib.
+    // flags=1 (header only) has no package.
     #[test]
     fn news_upload_header_only_form() {
         let mut header = Writer::new();
@@ -457,27 +474,172 @@ mod tests {
         ));
     }
 
-    // The zlib dependency is not decided yet: flags=2 keeps being reported as
-    // an unknown-layout record by the splitter instead of being guessed at.
+    fn zlib_pack(data: &[u8]) -> Vec<u8> {
+        use std::io::Write;
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(data).unwrap();
+        let mut pkg = (data.len() as u32).to_le_bytes().to_vec();
+        pkg.extend(z.finish().unwrap());
+        pkg
+    }
+
+    // The S flags=2 package splits where the zlib stream ends (Go
+    // newsBodyPackageLen): a following record is not swallowed.
     #[test]
-    fn news_upload_flags2_is_unknown_until_zlib() {
-        let mut stream = vec![TAG_NEWS_UPLOAD];
+    fn news_upload_flags2_splits_like_go() {
+        let pkg = zlib_pack(b"flags two body");
         let mut w = Writer::new();
         w.byte(2);
         w.int32(7);
         w.raw(&[0u8; 4]);
-        w.raw(&[0x78, 0x9c, 0, 0, 0, 0, 0, 0]);
+        w.raw(&pkg);
+        let mut stream = vec![TAG_NEWS_UPLOAD];
         stream.extend(w.bytes());
-        let (_, err) = records(&stream);
+        stream.extend([0x18, 0x01]);
+        let (recs, err) = records(&stream);
+        assert!(err.is_none(), "{err:?}");
         assert!(
-            matches!(
-                err,
-                Some(RecordsError::Unknown {
-                    tag: TAG_NEWS_UPLOAD,
-                    ..
-                })
+            recs.len() == 2 && recs[0].tag == TAG_NEWS_UPLOAD && recs[1].tag == 0x18,
+            "{recs:?}"
+        );
+        let up = parse_news_upload(&recs[0].body).unwrap();
+        assert_eq!(up.package, pkg);
+        assert_eq!(unpack_news_body(&up.package).unwrap(), b"flags two body");
+    }
+
+    // S capture: the R_NEWS_UPLOAD flags=2 record of the live injection is
+    // split exactly (Go client_news_body_test.go consumes it); the records of
+    // the same payload after it stay aligned, also with a trailing 0x18.
+    #[test]
+    fn news_body_live_fixture_splits() {
+        let live = fixture("records/testdata/news-body-live-inject.hex");
+        assert_eq!(live[0], TAG_NEWS_UPLOAD);
+        let (recs, err) = records(&live);
+        assert!(err.is_none(), "{err:?}");
+        assert_eq!(recs[0].tag, TAG_NEWS_UPLOAD);
+        assert!(
+            recs.len() > 1 && recs[1].tag == 0x5e,
+            "{} records",
+            recs.len()
+        );
+        let up = parse_news_upload(&recs[0].body).unwrap();
+        assert!(up.has_id && up.flags == 2, "{up:?}");
+        let body = unpack_news_body(&up.package).unwrap();
+        assert!(!body.is_empty());
+        // The package is the whole record: id (4) + unknown (4) + package.
+        assert_eq!(recs[0].body.len(), 1 + 4 + 4 + up.package.len());
+        let mut with_next = live.clone();
+        with_next.extend([0x18, 0x01]);
+        let (recs2, err) = records(&with_next);
+        assert!(err.is_none(), "{err:?}");
+        assert!(
+            recs2.len() == recs.len() + 1 && recs2.last().unwrap().tag == 0x18,
+            "{recs2:?}"
+        );
+    }
+
+    // A short or invalid zlib stream is the unknown-record error with the
+    // zlib error as detail, never a silent consume of the rest.
+    #[test]
+    fn news_upload_flags2_bad_zlib_is_unknown_with_detail() {
+        let good = zlib_pack(b"flags two body");
+        let build = |pkg: &[u8]| {
+            let mut w = Writer::new();
+            w.byte(2);
+            w.int32(7);
+            w.raw(&[0u8; 4]);
+            w.raw(pkg);
+            let mut stream = vec![TAG_NEWS_UPLOAD];
+            stream.extend(w.bytes());
+            stream
+        };
+        let cases: [(Vec<u8>, &str); 5] = [
+            (vec![0, 0, 0, 0], "R_NEWS_UPLOAD package is 4 bytes"),
+            (
+                vec![0, 0, 0, 0, 0x78, 0x9c, 0x07, 0, 0, 0, 0, 0],
+                "R_NEWS_UPLOAD zlib: flate: corrupt input",
             ),
-            "{err:?}"
+            (
+                vec![1, 2, 3, 4, 5, 6, 7, 8],
+                "R_NEWS_UPLOAD zlib: zlib: invalid header",
+            ),
+            (
+                good[..good.len() - 6].to_vec(),
+                "R_NEWS_UPLOAD zlib: unexpected EOF",
+            ),
+            (
+                {
+                    let mut bad = good.clone();
+                    *bad.last_mut().unwrap() ^= 1;
+                    bad
+                },
+                "R_NEWS_UPLOAD zlib: zlib: invalid checksum",
+            ),
+        ];
+        for (pkg, want) in cases {
+            let (_, err) = records(&build(&pkg));
+            let Some(RecordsError::Unknown {
+                tag, ref detail, ..
+            }) = err
+            else {
+                panic!("{want}: err = {err:?}, want Unknown");
+            };
+            assert_eq!(tag, TAG_NEWS_UPLOAD);
+            assert!(detail.starts_with(want), "detail {detail:?}, want {want:?}");
+            assert!(
+                err.as_ref().unwrap().to_string().ends_with(detail.as_str()),
+                "the text keeps the detail: {err:?}"
+            );
+        }
+    }
+
+    // Truncating a flags=2 record anywhere never panics and never yields a
+    // body (parse_any is the tag dispatch).
+    #[test]
+    fn truncated_zlib_bodies_through_parse_any() {
+        let live = fixture("records/testdata/news-body-live-inject.hex");
+        let (recs, _) = records(&live);
+        let first = recs[0].body.len() + 1;
+        for cut in 1..first {
+            let (got, err) = records(&live[..cut]);
+            assert!(
+                err.is_some() && got.is_empty(),
+                "cut {cut}: {err:?} {got:?}"
+            );
+        }
+        for cut in 0..recs[0].body.len() {
+            let _ = crate::records::parse_any(TAG_NEWS_UPLOAD, &recs[0].body[..cut], None);
+        }
+    }
+
+    // unpack_news_body errors keep the Go texts.
+    #[test]
+    fn unpack_news_body_errors() {
+        let good = zlib_pack(b"flags two body");
+        let msg = |pkg: &[u8]| unpack_news_body(pkg).unwrap_err().to_string();
+        assert_eq!(msg(&[1, 2, 3]), "news package: 3 bytes, need at least 8");
+        assert_eq!(
+            msg(&[0xff, 0xff, 0xff, 0x7f, 0, 0, 0, 0]),
+            "news package: suspicious uncompressed size 2147483647"
+        );
+        assert_eq!(
+            msg(&[5, 0, 0, 0, 1, 2, 3, 4]),
+            "news package zlib: zlib: invalid header"
+        );
+        assert_eq!(
+            msg(&good[..good.len() - 2]),
+            "news package inflate: unexpected EOF"
+        );
+        let mut wrong = good.clone();
+        wrong[0] = 3;
+        assert_eq!(
+            msg(&wrong),
+            "news package: uncompressed 4 bytes, header says 3"
+        );
+        wrong[0] = 99;
+        assert_eq!(
+            msg(&wrong),
+            "news package: uncompressed 14 bytes, header says 99"
         );
     }
 }

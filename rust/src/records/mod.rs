@@ -141,11 +141,39 @@ pub(crate) struct Record {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum RecordsError {
     /// A record without a size prefix whose layout is not implemented; the rest of the payload cannot be split without it.
-    #[error("records: record layout not implemented: tag {tag:#04x} at offset {offset}")]
-    Unknown { tag: u8, offset: usize },
+    /// `detail` is the Go `%w: detail` suffix (for example the zlib error of a news package),
+    /// empty when there is none.
+    #[error(
+        "records: record layout not implemented: tag {tag:#04x} at offset {offset}{}",
+        detail_suffix(.detail)
+    )]
+    Unknown {
+        tag: u8,
+        offset: usize,
+        detail: String,
+    },
     /// A truncated or inconsistent record.
     #[error("{0}")]
     Malformed(String),
+}
+
+fn detail_suffix(detail: &str) -> String {
+    if detail.is_empty() {
+        String::new()
+    } else {
+        format!(": {detail}")
+    }
+}
+
+impl RecordsError {
+    /// An unknown-layout error without detail.
+    pub(crate) fn unknown(tag: u8, offset: usize) -> Self {
+        RecordsError::Unknown {
+            tag,
+            offset,
+            detail: String::new(),
+        }
+    }
 }
 
 pub(crate) type Result<T> = std::result::Result<T, RecordsError>;
@@ -228,7 +256,9 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                 let (nested, err) = split(body, true);
                 match err {
                     None => out.extend(nested),
-                    Some(RecordsError::Unknown { tag: utag, offset }) => {
+                    Some(RecordsError::Unknown {
+                        tag: utag, offset, ..
+                    }) => {
                         let parsed = &body[..offset.min(body.len())];
                         if !parsed.is_empty() {
                             let (inner, inner_err) = records(parsed);
@@ -301,7 +331,7 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                     .map_err(|e| RecordsError::Malformed(format!("R_RES text: {e}")))?;
                 r.int64().map_err(|e| malformed("R_RES transactionid", e))?;
                 if (trn_type != 1 && trn_type != 2) || trr_status == 4 {
-                    return Err(RecordsError::Unknown { tag, offset: start });
+                    return Err(RecordsError::unknown(tag, start));
                 }
                 out.push(Record {
                     tag,
@@ -520,7 +550,7 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                     }
                 }
                 if !terminated {
-                    return Err(RecordsError::Unknown { tag, offset: start });
+                    return Err(RecordsError::unknown(tag, start));
                 }
                 out.push(Record {
                     tag,
@@ -554,10 +584,7 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                 });
             }
             _ => {
-                return Err(RecordsError::Unknown {
-                    tag,
-                    offset: pos!() - 1,
-                });
+                return Err(RecordsError::unknown(tag, pos!() - 1));
             }
         }
     }

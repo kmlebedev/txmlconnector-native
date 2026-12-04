@@ -17,10 +17,7 @@ pub(crate) struct ServerMessage {
 }
 
 fn unknown() -> RecordsError {
-    RecordsError::Unknown {
-        tag: super::message::TAG_SERVER_MESSAGE,
-        offset: 0,
-    }
+    RecordsError::unknown(super::message::TAG_SERVER_MESSAGE, 0)
 }
 
 /// Decodes one 0x0f body.

@@ -8,6 +8,7 @@ pub(crate) mod crypto;
 pub(crate) mod records;
 pub(crate) mod session;
 pub(crate) mod wire;
+pub(crate) mod zlib;
 
 mod transport;
 
