@@ -33,6 +33,8 @@ use crate::session::{
 use crate::transport::{AsyncStream, DialFn};
 use crate::wire::{Direction, Frame, KIND_REPLY, Keys, Writer};
 
+/// The reply flags of a normal reply, for [`Server::handle`].
+pub const REPLY_FLAGS: u8 = KIND_REPLY;
 /// The login the server expects.
 pub const LOGIN: &str = "TESTLOGIN";
 /// The password the server expects; it also wraps the session key issued in the RQ_PWD reply.

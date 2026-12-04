@@ -40,3 +40,35 @@ pub fn new_run_server() -> Arc<Server> {
     srv.snapshot = fixture("records/testdata/main1-demo.hex.gz");
     Arc::new(srv)
 }
+
+/// A server with the demo-server dictionaries only (Go `newTestServer`).
+pub fn new_startup_server() -> Server {
+    let mut srv = Server::new();
+    srv.startup = fixture("records/testdata/startup-demo.hex");
+    srv
+}
+
+/// The RQ_TIME reply payload: a packed `L` of Unix seconds (the server wall clock encoded as a
+/// fake UTC instant) and the 16-byte zone block of the demo server (bias -180 minutes).
+pub fn time_reply(wall_secs: i64) -> Vec<u8> {
+    assert!((0..1 << 31).contains(&wall_secs));
+    let mut m = wall_secs as u64;
+    let mut out = vec![((m & 0xf) as u8) << 4];
+    m >>= 4;
+    while m != 0 {
+        out.push(m as u8);
+        m >>= 8;
+    }
+    out[0] |= (out.len() - 1) as u8;
+    out.extend_from_slice(&[0x4c, 0xff, 0x00, 0x00, 0xc4, 0xff]);
+    out.resize(out.len() + 10, 0);
+    out
+}
+
+/// The current Unix time in whole seconds.
+pub fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}

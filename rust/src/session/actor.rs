@@ -21,6 +21,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use super::{
     ChangePasswordReply, Conn, InquireUtDocument, MainReply, ServerTime, SubscribeItem, TxKind,
+    next_local_id,
 };
 use crate::model::TransactionId;
 use crate::transport::AsyncStream;
@@ -101,7 +102,8 @@ async fn run(
 }
 
 impl ConnHandle {
-    async fn exec<T, F>(&self, f: F) -> Result<T>
+    /// Queues `f`; an error means nothing was queued.
+    async fn enqueue<T, F>(&self, f: F) -> Result<oneshot::Receiver<Result<T>>>
     where
         T: Send + 'static,
         F: for<'a> FnOnce(&'a mut BoxConn) -> BoxFuture<'a, Result<T>> + Send + 'static,
@@ -111,7 +113,15 @@ impl ConnHandle {
             .send(Command::Run(job(tx, f)))
             .await
             .map_err(|_| Error::Closed)?;
-        rx.await.map_err(|_| Error::Closed)?
+        Ok(rx)
+    }
+
+    async fn exec<T, F>(&self, f: F) -> Result<T>
+    where
+        T: Send + 'static,
+        F: for<'a> FnOnce(&'a mut BoxConn) -> BoxFuture<'a, Result<T>> + Send + 'static,
+    {
+        self.enqueue(f).await?.await.map_err(|_| Error::Closed)?
     }
 
     /// Sends one request and waits for its reply.
@@ -121,9 +131,25 @@ impl ConnHandle {
     }
 
     /// Sends RQ_TRANSACT once; never retried.
+    ///
+    /// Once the command is queued the transaction may be written at any moment, so if the
+    /// actor task disappears before it reports (a panic), the outcome is unknown, not a
+    /// definite failure: the caller must not resend the order. Only a failed enqueue (nothing
+    /// was queued, nothing was sent) is a plain [`Error::Closed`].
     pub(crate) async fn transact(&self, kind: TxKind, body: Vec<u8>) -> Result<TransactionId> {
-        self.exec(move |c| Box::pin(async move { c.transact(kind, &body).await }))
-            .await
+        let local = next_local_id();
+        let rx = self
+            .enqueue(move |c| Box::pin(async move { c.transact_local(local, kind, &body).await }))
+            .await?;
+        match rx.await {
+            Ok(r) => r,
+            Err(_) => Err(Error::OutcomeUnknown {
+                transaction_id: TransactionId(local),
+                cause: Box::new(Error::Protocol(
+                    "connection actor stopped before it reported the result".into(),
+                )),
+            }),
+        }
     }
 
     /// Sends a request without waiting for a reply.
@@ -400,5 +426,77 @@ mod tests {
         let h = connect(&srv, Duration::from_secs(5)).await;
         h.close().await;
         assert!(matches!(h.time().await, Err(Error::Closed)));
+    }
+
+    #[tokio::test]
+    async fn transact_after_close_is_plain_closed() {
+        let srv = Arc::new(Server::new());
+        let h = connect(&srv, Duration::from_secs(5)).await;
+        h.close().await;
+        // Nothing was enqueued, so nothing can have been sent: a definite failure.
+        let err = h
+            .transact(TxKind::NEW_ORDER, b"x".to_vec())
+            .await
+            .unwrap_err();
+        assert!(matches!(err, Error::Closed), "{err:?}");
+        let n = srv
+            .requests()
+            .iter()
+            .filter(|r| r.typ == RQ_TRANSACT)
+            .count();
+        assert_eq!(n, 0);
+    }
+
+    /// A transact that was already queued when the actor task died must not look like a
+    /// definite failure: the caller could resend the order.
+    #[tokio::test]
+    async fn transact_queued_when_actor_dies_is_outcome_unknown() {
+        let srv = Arc::new(Server::new());
+        let h = connect(&srv, Duration::from_secs(5)).await;
+
+        // Job 1 holds the actor until the gate opens, then panics (the actor task exits).
+        let (gate_tx, gate_rx) = oneshot::channel::<()>();
+        let h1 = h.clone();
+        let blocker = tokio::spawn(async move {
+            let _ = h1
+                .exec::<(), _>(move |_c| {
+                    Box::pin(async move {
+                        let _ = gate_rx.await;
+                        panic!("actor job panics on purpose");
+                    })
+                })
+                .await;
+        });
+        // Job 2 is queued behind it.
+        let h2 = h.clone();
+        let tx_task =
+            tokio::spawn(async move { h2.transact(TxKind::NEW_ORDER, b"body".to_vec()).await });
+        // Job 1 was taken by the actor (one slot freed) and job 2 is waiting in the queue.
+        while h.tx.capacity() != QUEUE - 1 {
+            tokio::task::yield_now().await;
+        }
+        gate_tx.send(()).unwrap();
+
+        let err = tx_task.await.unwrap().unwrap_err();
+        match err {
+            Error::OutcomeUnknown {
+                transaction_id,
+                cause,
+            } => {
+                assert!(transaction_id.0 > 0);
+                assert!(
+                    !cause.is_transport(),
+                    "cause must not look retryable: {cause:?}"
+                );
+            }
+            other => panic!("want OutcomeUnknown, got {other:?}"),
+        }
+        let _ = blocker.await;
+        let n = srv
+            .requests()
+            .iter()
+            .filter(|r| r.typ == RQ_TRANSACT)
+            .count();
+        assert_eq!(n, 0, "the queued transaction was never written");
     }
 }

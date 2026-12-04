@@ -1,0 +1,757 @@
+//! The typed TRANSAQ client (port of `native/client.go` and its service files).
+//!
+//! [`Client::dial`] logs in, loads the dictionaries and the initial snapshot and builds the
+//! security catalog. This file is the dial/load part; the service methods are in `service`, the
+//! end-of-load account store in `accounts`, the `<security>` conversion in `security`.
+
+mod accounts;
+mod security;
+mod service;
+
+use std::collections::HashMap;
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use crate::model::{
+    ClientAccount, Event, MarginTemplate, MoneyPosition, Overnight, SecPosition, Security, Startup,
+    Symbol, Timestamp, Trade, Union, UnknownRecord,
+};
+use crate::records::{
+    self, Catalog, RecordsError, SharedStartup, TAG_CLIENT_ASSET, TAG_CLIENT_NEW, TAG_OVERNIGHT,
+    TAG_UNION, parse_margin_template, parse_startup, time_zone_name,
+};
+use crate::session::{
+    ClientInfo, Config, Conn, ConnHandle, DEFAULT_REQUEST_TIMEOUT, Info, RQ_LOGOUT, spawn,
+};
+use crate::transport::{AsyncStream, DialFn};
+use crate::{Error, Result};
+
+pub use service::TimeDiff;
+
+pub(crate) use security::security_of;
+
+/// The default RQ_MAIN poll period of `run`.
+#[allow(dead_code)] // used by `run_rq_delay`, which `run` (a later task) calls
+const DEFAULT_RUN_RQ_DELAY: Duration = Duration::from_millis(100);
+/// The smallest RQ_MAIN poll period, as the DLL raises smaller values.
+#[allow(dead_code)] // used by `run_rq_delay`, which `run` (a later task) calls
+const MIN_RUN_RQ_DELAY: Duration = Duration::from_millis(10);
+/// The recovery window when the server gave no value.
+const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(120);
+const NANOS: i64 = 1_000_000_000;
+
+/// Called once RQ_PWD succeeded, before the load, with the effective request timeout and
+/// session window (DLL log: "Logged in").
+pub type OnLogin = Arc<dyn Fn(&Info, Duration, Duration) + Send + Sync>;
+/// Called once after RQ_STARTUP is parsed, before the first RQ_MAIN poll.
+pub type OnDictionaries = Arc<dyn Fn(&Startup) + Send + Sync>;
+/// Called after every load poll that carried new R_SEC_NEW records, with exactly those.
+pub type OnSecurities = Arc<dyn Fn(&[Security]) + Send + Sync>;
+/// Called while the snapshot is loading with the events of one RQ_MAIN reply in wire order.
+pub type OnLoadEvent = Arc<dyn Fn(&[Event]) + Send + Sync>;
+
+/// Configures a typed session (Go `ClientConfig`).
+#[derive(Clone, Default)]
+#[non_exhaustive]
+pub struct ClientConfig {
+    /// `host:port` of the server.
+    pub address: String,
+    /// The login.
+    pub login: String,
+    /// The password. It is never printed by `Debug`.
+    pub password: String,
+    /// The host description sent at login; a description of this host when it is zero.
+    pub client: ClientInfo,
+    /// Bounds each exchange; 20 s when zero. A value not below the session window becomes half
+    /// of it.
+    pub request_timeout: Duration,
+    /// The `<connect>` language: `"ru"` (default) or `"en"`, the trailer byte of RQ_PWD (RE-1:
+    /// ru=0, en=1). An unknown value fails [`Client::dial`].
+    pub language: String,
+    /// XML-layer `<connect>` option (RE-1), stored only.
+    pub milliseconds: bool,
+    /// XML-layer `<connect>` option (RE-1), stored only.
+    pub utc_time: bool,
+    /// XML-layer `<connect>` option (RE-1), stored only: its XML effect is not recovered.
+    pub auto_pos: bool,
+    /// XML-layer `<connect>` option (RE-1), stored only.
+    pub micex_registers: bool,
+    /// The default RQ_MAIN poll period of `run` when its options do not set one; 100 ms when
+    /// zero.
+    pub rq_delay: Duration,
+    /// Overrides the recovery window (the RQ_PWD value when zero); values below 20 s are
+    /// raised to 20 s, as the DLL does.
+    pub session_timeout: Duration,
+    /// The client refresh period of the limits request; stored only.
+    pub push_u_limits: Duration,
+    /// The client refresh period of the positions request; stored only.
+    pub push_pos_equity: Duration,
+    /// Offset of the host local time from UTC in seconds, used by
+    /// [`Client::server_time_difference`]; UTC when `None`. The standard library has no time
+    /// zone database, so a caller on a non-UTC host sets it to match the DLL.
+    pub local_utc_offset_secs: Option<i32>,
+    /// Opens the connection; a TCP connection when `None`.
+    pub dial: Option<DialFn>,
+    /// See [`OnLogin`].
+    pub on_login: Option<OnLogin>,
+    /// See [`OnDictionaries`].
+    pub on_dictionaries: Option<OnDictionaries>,
+    /// See [`OnSecurities`]. Unlike Go this gets [`Security`] values: the raw record type is
+    /// not public.
+    pub on_securities: Option<OnSecurities>,
+    /// See [`OnLoadEvent`].
+    pub on_load_event: Option<OnLoadEvent>,
+}
+
+impl fmt::Debug for ClientConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClientConfig")
+            .field("address", &self.address)
+            .field("login", &self.login)
+            .field("password", &"***")
+            .field("client", &self.client)
+            .field("request_timeout", &self.request_timeout)
+            .field("language", &self.language)
+            .field("milliseconds", &self.milliseconds)
+            .field("utc_time", &self.utc_time)
+            .field("auto_pos", &self.auto_pos)
+            .field("micex_registers", &self.micex_registers)
+            .field("rq_delay", &self.rq_delay)
+            .field("session_timeout", &self.session_timeout)
+            .field("push_u_limits", &self.push_u_limits)
+            .field("push_pos_equity", &self.push_pos_equity)
+            .field("local_utc_offset_secs", &self.local_utc_offset_secs)
+            .field("dial", &self.dial.as_ref().map(|_| ".."))
+            .field("on_login", &self.on_login.as_ref().map(|_| ".."))
+            .field(
+                "on_dictionaries",
+                &self.on_dictionaries.as_ref().map(|_| ".."),
+            )
+            .field("on_securities", &self.on_securities.as_ref().map(|_| ".."))
+            .field("on_load_event", &self.on_load_event.as_ref().map(|_| ".."))
+            .finish()
+    }
+}
+
+/// What decoding has seen (Go `Stats`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Stats {
+    /// RQ_MAIN polls.
+    pub polls: i64,
+    /// Trades delivered.
+    pub trades: i64,
+    /// Trades dropped as duplicates.
+    pub duplicates: i64,
+    /// Polls that stopped at a record without a known layout.
+    pub unknown_records: i64,
+    /// The tag that stopped decoding of a payload.
+    pub last_unknown_tag: u8,
+}
+
+/// The mutable session state (the Go `Client` fields behind `c.mu`).
+struct State {
+    info: Info,
+    catalog: Option<Catalog>,
+    /// How many catalog securities the load and the securities-added events of `run` have
+    /// covered. It is separate from the catalog's drain cursor.
+    sec_reported: usize,
+    server_tz: String,
+    /// UTC = wall + bias, in nanoseconds.
+    bias: i64,
+    stats: Stats,
+    accounts: accounts::Accounts,
+    margin_templates: HashMap<u8, MarginTemplate>,
+}
+
+struct Inner {
+    /// The configuration with the request timeout normalized after RQ_PWD.
+    cfg: ClientConfig,
+    conn: ConnHandle,
+    state: Mutex<State>,
+}
+
+/// A native TRANSAQ session with typed market data. Cloning shares the session.
+#[derive(Clone)]
+pub struct Client {
+    inner: Arc<Inner>,
+}
+
+impl fmt::Debug for Client {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Client").finish_non_exhaustive()
+    }
+}
+
+fn rec_err(e: RecordsError) -> Error {
+    Error::Protocol(e.to_string())
+}
+
+fn default_dial() -> DialFn {
+    Arc::new(|address: String| {
+        Box::pin(async move {
+            let stream = tokio::net::TcpStream::connect(address).await?;
+            stream.set_nodelay(true)?;
+            Ok(Box::new(stream) as Box<dyn AsyncStream>)
+        })
+    })
+}
+
+fn is_zero_client(ci: &ClientInfo) -> bool {
+    ci.computer_name.is_empty()
+        && ci.user_name.is_empty()
+        && ci.os.is_empty()
+        && ci.hardware_id == 0
+        && ci.addresses.is_empty()
+}
+
+/// A description of this host (Go `DefaultClientInfo`): host and user from the environment, the
+/// OS as `goos/goarch `.
+fn default_client_info() -> ClientInfo {
+    let env = |names: &[&str]| {
+        names
+            .iter()
+            .find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()))
+            .unwrap_or_default()
+    };
+    let arch = match std::env::consts::ARCH {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        "x86" => "386",
+        other => other,
+    };
+    ClientInfo {
+        computer_name: env(&["HOSTNAME", "COMPUTERNAME", "HOST"]),
+        user_name: env(&["USER", "USERNAME", "LOGNAME"]),
+        os: format!("{}/{arch} ", std::env::consts::OS),
+        ..Default::default()
+    }
+}
+
+/// Maps the `<connect>` language to the RQ_PWD trailer byte the DLL writes (RE-1: `ru` is 0,
+/// `en` is 1).
+fn language_trailer(language: &str) -> Result<u8> {
+    match language {
+        "" | "ru" => Ok(0),
+        "en" => Ok(1),
+        other => Err(Error::InvalidArgument(format!(
+            "unknown language {}",
+            crate::model::go_quote(other)
+        ))),
+    }
+}
+
+/// The session lifetime (the recovery window): the `<connect>` override first, otherwise the
+/// RQ_PWD value with the DLL normalization (below 0x14 is 20 s, below 300 is seconds, otherwise
+/// milliseconds). Go `effectiveSessionTTL`.
+pub(crate) fn effective_session_ttl(override_: Duration, info: Option<&Info>) -> Duration {
+    if !override_.is_zero() {
+        return if override_ < Duration::from_secs(20) {
+            // The DLL statcard: below 20 s becomes 20 s (Go also maps negative values there;
+            // a std Duration has none).
+            Duration::from_secs(20)
+        } else if override_ < Duration::from_secs(300) {
+            override_
+        } else {
+            // From 300 on the value is treated as milliseconds.
+            Duration::from_millis(override_.as_secs())
+        };
+    }
+    let Some(info) = info else {
+        return DEFAULT_SESSION_TTL;
+    };
+    match info.session_timeout {
+        v if v < 0x14 => Duration::from_secs(20),
+        v if v < 300 => Duration::from_secs(v as u64),
+        v => Duration::from_millis(v as u64),
+    }
+}
+
+/// Applies the DLL request_timeout rules: 20 s by default, and a value not below the session
+/// window becomes half of it. Go `normalizeRequestTimeout`.
+pub(crate) fn normalize_request_timeout(request: Duration, session_ttl: Duration) -> Duration {
+    let request = if request.is_zero() {
+        DEFAULT_REQUEST_TIMEOUT
+    } else {
+        request
+    };
+    if !session_ttl.is_zero() && request >= session_ttl {
+        session_ttl / 2
+    } else {
+        request
+    }
+}
+
+impl Client {
+    /// Logs in, loads the dictionaries and the initial snapshot (RQ_TIME, RQ_STARTUP, RQ_MAIN
+    /// until drained), builds the security catalog and requests the margin templates. Dropping
+    /// the future abandons the dial and closes the connection.
+    pub async fn dial(mut cfg: ClientConfig) -> Result<Client> {
+        let dial = cfg.dial.clone().unwrap_or_else(default_dial);
+        if is_zero_client(&cfg.client) {
+            cfg.client = default_client_info();
+        }
+        if !cfg.language.is_empty() {
+            cfg.client.trailer = language_trailer(&cfg.language)?;
+        }
+        let stream = dial(cfg.address.clone()).await?;
+        let login = Config {
+            login: cfg.login.clone(),
+            password: cfg.password.clone(),
+            client: cfg.client.clone(),
+            request_timeout: cfg.request_timeout,
+        };
+        // A failed login drops (closes) the stream.
+        let (mut conn, info) = Conn::login(stream, &login).await?;
+        // The DLL normalizes request_timeout against session_timeout once RQ_PWD brought the
+        // server value: the default is 20 s, and a value >= the window becomes half the window
+        // (docs/protocol/connect.md).
+        let session_ttl = effective_session_ttl(cfg.session_timeout, Some(&info));
+        cfg.request_timeout = normalize_request_timeout(cfg.request_timeout, session_ttl);
+        conn.set_request_timeout(cfg.request_timeout);
+        if let Some(on_login) = &cfg.on_login {
+            on_login(&info, cfg.request_timeout, session_ttl);
+        }
+        let client = Client {
+            inner: Arc::new(Inner {
+                cfg,
+                conn: spawn(conn),
+                state: Mutex::new(State {
+                    info,
+                    catalog: None,
+                    sec_reported: 0,
+                    server_tz: String::new(),
+                    bias: 0,
+                    stats: Stats::default(),
+                    accounts: accounts::Accounts::default(),
+                    margin_templates: HashMap::new(),
+                }),
+            }),
+        };
+        if let Err(e) = client.load().await {
+            client.inner.conn.close().await;
+            return Err(e);
+        }
+        client.load_margin_templates().await;
+        Ok(client)
+    }
+
+    fn lock(&self) -> MutexGuard<'_, State> {
+        // A callback that panicked must not make the whole client unusable.
+        self.inner.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Requests the margin template of every union category after the load, as the DLL does
+    /// once R_UNION arrives (S: one RQ_INQUIRE_UT for category 18 on production; none on the
+    /// demo, which has no union). A failure leaves the permissions on the template-less path,
+    /// like a missing template in the DLL.
+    async fn load_margin_templates(&self) {
+        let cats = self.lock().accounts.union_category_list();
+        for cat in cats {
+            let Ok(doc) = self.inner.conn.inquire_ut(cat).await else {
+                continue;
+            };
+            let Ok(template) = parse_margin_template(&doc) else {
+                continue;
+            };
+            self.lock().margin_templates.insert(cat, template);
+        }
+    }
+
+    /// Consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot. Trades are not
+    /// expected before the subscription (the DLL delivers none either). The events of each poll
+    /// are handed to [`ClientConfig::on_load_event`] in wire order; unknown layouts are counted
+    /// in [`Stats`], not reported.
+    async fn load(&self) -> Result<()> {
+        let conn = &self.inner.conn;
+        let st = conn.time().await?;
+        // Bytes 0..1 of the zone block hold the bias in minutes (-180 for MSK), with Windows
+        // sign: UTC = local + bias.
+        let minutes = i16::from_le_bytes([st.zone[0], st.zone[1]]);
+        {
+            let mut s = self.lock();
+            s.bias = i64::from(minutes) * 60 * NANOS;
+            s.server_tz = time_zone_name(st.zone).unwrap_or("").to_owned();
+        }
+        let payload = conn.startup().await?;
+        let startup: SharedStartup = Arc::new(parse_startup(&payload).map_err(rec_err)?);
+        self.lock().catalog = Some(Catalog::new(Arc::clone(&startup)));
+        if let Some(f) = &self.inner.cfg.on_dictionaries {
+            f(&startup);
+        }
+        loop {
+            let (events, more) = self.poll().await?;
+            if events.iter().any(|e| matches!(e, Event::Trade(_))) {
+                return Err(Error::Protocol("trades before subscription".into()));
+            }
+            if let Some(f) = &self.inner.cfg.on_securities {
+                let secs = self.drain_pending_securities();
+                if !secs.is_empty() {
+                    f(&secs);
+                }
+            }
+            if let Some(f) = &self.inner.cfg.on_load_event
+                && !events.is_empty()
+            {
+                f(&events);
+            }
+            if !more {
+                break;
+            }
+        }
+        let mut s = self.lock();
+        s.sec_reported = s.catalog.as_ref().map_or(0, Catalog::len);
+        Ok(())
+    }
+
+    /// The securities the catalog got since the last call, converted.
+    fn drain_pending_securities(&self) -> Vec<Security> {
+        let mut s = self.lock();
+        let Some(cat) = s.catalog.as_mut() else {
+            return Vec::new();
+        };
+        let pending = cat.drain_pending();
+        let startup = Arc::clone(cat.startup());
+        pending
+            .iter()
+            .map(|sec| security_of(&startup, sec))
+            .collect()
+    }
+
+    /// Sends one RQ_MAIN and returns the events of that reply in wire order; `more` reports
+    /// that the reply filled the buffer and the server has queued data. A record with an
+    /// unimplemented layout ends decoding of that payload: it is counted in [`Stats`] and
+    /// reported as one [`UnknownRecord`] whose payload is the remaining tail.
+    ///
+    /// The record families other than the end-of-load accounts are decoded by the event layer
+    /// of the later tasks; their records only update the catalog here.
+    pub(crate) async fn poll(&self) -> Result<(Vec<Event>, bool)> {
+        let reply = self.inner.conn.main().await?;
+        let (recs, split_err) = records::records(&reply.payload);
+        let mut s = self.lock();
+        s.stats.polls += 1;
+        let mut unknown = None;
+        match split_err {
+            None => {}
+            Some(RecordsError::Unknown {
+                tag,
+                offset,
+                detail,
+            }) => {
+                s.stats.unknown_records += 1;
+                if detail.is_empty() {
+                    s.stats.last_unknown_tag = tag;
+                    unknown = Some((tag, offset));
+                }
+            }
+            Some(e) => return Err(rec_err(e)),
+        }
+        let mut events = Vec::new();
+        for rec in &recs {
+            if let Some(cat) = s.catalog.as_mut() {
+                cat.apply_mutations(rec).map_err(rec_err)?;
+            }
+            events.extend(s.decode(rec)?);
+        }
+        if let Some((tag, offset)) = unknown {
+            events.push(Event::UnknownRecord(UnknownRecord {
+                tag,
+                offset: offset as i64,
+                payload: reply.payload[offset..].to_vec(),
+            }));
+        }
+        Ok((events, reply.more))
+    }
+
+    /// The RQ_PWD reply of the current session.
+    pub fn info(&self) -> Info {
+        self.lock().info.clone()
+    }
+
+    /// The Windows name of the server time zone, empty for an unknown block.
+    pub fn server_tz(&self) -> String {
+        self.lock().server_tz.clone()
+    }
+
+    /// A snapshot of the counters.
+    pub fn stats(&self) -> Stats {
+        self.lock().stats
+    }
+
+    /// The security catalog in R_SEC_NEW arrival order (Go `Catalog()`, as typed values).
+    pub fn securities(&self) -> Vec<Security> {
+        let s = self.lock();
+        let Some(cat) = s.catalog.as_ref() else {
+            return Vec::new();
+        };
+        let startup = cat.startup();
+        cat.list()
+            .iter()
+            .map(|sec| security_of(startup, sec))
+            .collect()
+    }
+
+    /// Resolves the `<security>` form of gethistorydata (board code plus seccode) through the
+    /// local catalog.
+    pub fn symbol_by_board(&self, board: &str, sec_code: &str) -> Option<Symbol> {
+        let s = self.lock();
+        s.catalog.as_ref()?.lookup(board, sec_code)?;
+        Some(Symbol::new(board, sec_code))
+    }
+
+    /// Resolves the `<security>` form of get_securities_info: the DLL looks the security up by
+    /// market id and code in the local catalog.
+    pub fn symbol_by_market(&self, market: i64, sec_code: &str) -> Option<Symbol> {
+        let s = self.lock();
+        let cat = s.catalog.as_ref()?;
+        let sec = cat
+            .list()
+            .into_iter()
+            .find(|sec| i64::from(sec.market) == market && sec.sec_code == sec_code)?;
+        let pit = sec.default_pit()?;
+        let board = cat.board(pit.board)?;
+        Some(Symbol::new(board.code.clone(), sec.sec_code))
+    }
+
+    /// Resolves the `<secid>` form of get_securities_info.
+    pub fn symbol_by_sec_id(&self, sec_id: u16) -> Option<Symbol> {
+        let s = self.lock();
+        let cat = s.catalog.as_ref()?;
+        let sec = cat.security(sec_id)?;
+        let pit = sec.default_pit()?;
+        let board = cat.board(pit.board)?;
+        Some(Symbol::new(board.code.clone(), sec.sec_code.clone()))
+    }
+
+    /// Renders the trade time as the server (and the DLL) shows it: the UTC instant shifted back
+    /// by the server time-zone bias.
+    pub fn wall_time(&self, t: &Trade) -> Timestamp {
+        let off = -self.lock().bias;
+        let nanos = i64::from(t.time.subsec_nanos()) + off.rem_euclid(NANOS);
+        Timestamp::from_unix_secs_offset(
+            t.time.unix_seconds().saturating_add(off.div_euclid(NANOS)),
+            nanos,
+        )
+    }
+
+    /// The client accounts of the session in arrival order.
+    pub fn accounts(&self) -> Vec<ClientAccount> {
+        self.lock().accounts.accounts()
+    }
+
+    /// The money positions of the session in arrival order.
+    pub fn money_positions(&self) -> Vec<MoneyPosition> {
+        self.lock().accounts.money_positions()
+    }
+
+    /// The paper positions in the order they arrived.
+    pub fn sec_positions(&self) -> Vec<SecPosition> {
+        self.lock().accounts.sec_positions()
+    }
+
+    /// The current R_OVERNIGHT flag (default false).
+    pub fn overnight(&self) -> Overnight {
+        self.lock().accounts.overnight()
+    }
+
+    /// The `<union>` records seen in the session.
+    pub fn unions(&self) -> Vec<Union> {
+        self.lock().accounts.unions()
+    }
+
+    /// The effective request timeout after the normalization against the session window.
+    pub fn request_timeout(&self) -> Duration {
+        self.inner.cfg.request_timeout
+    }
+
+    /// The recovery window: the configured override or the server value, normalized (Go
+    /// `sessionTimeout`).
+    pub fn session_timeout(&self) -> Duration {
+        let info = self.lock().info.clone();
+        effective_session_ttl(self.inner.cfg.session_timeout, Some(&info))
+    }
+
+    /// The RQ_MAIN poll period: the given one first, then [`ClientConfig::rq_delay`], then
+    /// 100 ms; below 10 ms it is raised to 10 ms (Go `runRqDelay`).
+    #[allow(dead_code)] // called by `run` (a later task)
+    pub(crate) fn run_rq_delay(&self, requested: Duration) -> Duration {
+        let mut delay = requested;
+        if delay.is_zero() {
+            delay = self.inner.cfg.rq_delay;
+        }
+        if delay.is_zero() {
+            delay = DEFAULT_RUN_RQ_DELAY;
+        }
+        delay.max(MIN_RUN_RQ_DELAY)
+    }
+
+    /// Sends RQ_LOGOUT and closes the connection. The DLL does not wait for a reply (FUN_18038d720)
+    /// and the demo server sends none.
+    pub async fn logout(&self) -> Result<()> {
+        let sent = self.inner.conn.send_only(RQ_LOGOUT, Vec::new()).await;
+        self.inner.conn.close().await;
+        sent
+    }
+
+    /// Closes the connection and stops the session task; later calls fail with
+    /// [`Error::Closed`]. Closing twice is fine.
+    pub async fn close(&self) -> Result<()> {
+        self.inner.conn.close().await;
+        Ok(())
+    }
+}
+
+impl State {
+    /// Decodes one record into events. The end-of-load account records are handled here; the
+    /// remaining families are added by the event layer.
+    fn decode(&mut self, rec: &records::Record) -> Result<Vec<Event>> {
+        match rec.tag {
+            TAG_CLIENT_NEW => self.accounts.decode_client_new(&rec.body),
+            TAG_CLIENT_ASSET => self
+                .accounts
+                .decode_client_asset(&rec.body, self.catalog.as_ref()),
+            TAG_OVERNIGHT => self.accounts.decode_overnight(&rec.body),
+            TAG_UNION => self.accounts.decode_union(&rec.body),
+            _ => Ok(Vec::new()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::testserver::{LOGIN, PASSWORD, Server};
+    use crate::testutil::fixture;
+
+    fn secs(n: u64) -> Duration {
+        Duration::from_secs(n)
+    }
+
+    /// The DLL normalization of session_timeout (FUN_1803895c0): 0 means "use the server
+    /// value"; below 20 s becomes 20 s; 20..299 s are seconds; 300 and above are milliseconds.
+    #[test]
+    fn session_timeout_normalization() {
+        for (name, over, want) in [
+            ("below 20s", secs(5), secs(20)),
+            ("seconds", secs(30), secs(30)),
+            ("milliseconds", secs(300), Duration::from_millis(300)),
+            ("more milliseconds", secs(1000), secs(1)),
+        ] {
+            assert_eq!(effective_session_ttl(over, None), want, "{name}");
+        }
+        assert_eq!(effective_session_ttl(Duration::ZERO, None), secs(120));
+        for (raw, want) in [
+            (10, secs(20)),
+            (-5, secs(20)),
+            (120, secs(120)),
+            (120_000, secs(120)),
+        ] {
+            let info = Info {
+                session_timeout: raw,
+                ..Default::default()
+            };
+            assert_eq!(
+                effective_session_ttl(Duration::ZERO, Some(&info)),
+                want,
+                "server value {raw}"
+            );
+        }
+    }
+
+    /// The DLL request_timeout rules: 20 s by default, and a value not below session_timeout
+    /// becomes half the window.
+    #[test]
+    fn request_timeout_normalization() {
+        let ms = Duration::from_millis;
+        for (request, ttl, want) in [
+            (secs(0), secs(120), DEFAULT_REQUEST_TIMEOUT),
+            (secs(5), secs(120), secs(5)),
+            (secs(10), ms(300), ms(150)),
+            (secs(120), secs(120), secs(60)),
+        ] {
+            assert_eq!(
+                normalize_request_timeout(request, ttl),
+                want,
+                "{request:?} {ttl:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn language_trailer_values() {
+        assert_eq!(language_trailer("").unwrap(), 0);
+        assert_eq!(language_trailer("ru").unwrap(), 0);
+        assert_eq!(language_trailer("en").unwrap(), 1);
+        let e = language_trailer("de").unwrap_err();
+        assert_eq!(e.to_string(), "unknown language \"de\"");
+    }
+
+    async fn client_with_delay(delay: Duration) -> Client {
+        let mut srv = Server::new();
+        srv.startup = fixture("records/testdata/startup-demo.hex");
+        let srv = Arc::new(srv);
+        let cfg = ClientConfig {
+            login: LOGIN.into(),
+            password: PASSWORD.into(),
+            rq_delay: delay,
+            dial: Some(srv.dialer()),
+            ..Default::default()
+        };
+        Client::dial(cfg).await.unwrap()
+    }
+
+    /// `ClientConfig::rq_delay` is the run default and the run option overrides it (the DLL's
+    /// 100 ms default and 10 ms minimum).
+    #[tokio::test]
+    async fn run_rq_delay_default() {
+        let ms = Duration::from_millis;
+        let c = client_with_delay(ms(25)).await;
+        assert_eq!(c.run_rq_delay(Duration::ZERO), ms(25));
+        assert_eq!(c.run_rq_delay(ms(40)), ms(40));
+        assert_eq!(
+            client_with_delay(Duration::ZERO)
+                .await
+                .run_rq_delay(Duration::ZERO),
+            ms(100)
+        );
+        assert_eq!(
+            client_with_delay(ms(5)).await.run_rq_delay(Duration::ZERO),
+            ms(10)
+        );
+        assert_eq!(c.run_rq_delay(ms(1)), ms(10));
+    }
+
+    /// The accounts of the E07 end-of-load tail decode like Go `TestSnapshotTailMatchesDLL`.
+    #[test]
+    fn accounts_decode_snapshot_tail() {
+        let payload = fixture("testdata/snapshot-tail-live.hex");
+        let (recs, err) = records::records(&payload);
+        assert!(err.is_none(), "{err:?}");
+        assert_eq!(recs.len(), 662, "the full E07 tail");
+        let mut acc = accounts::Accounts::default();
+        for rec in &recs {
+            match rec.tag {
+                TAG_CLIENT_NEW => drop(acc.decode_client_new(&rec.body).unwrap()),
+                TAG_CLIENT_ASSET => drop(acc.decode_client_asset(&rec.body, None).unwrap()),
+                TAG_OVERNIGHT => drop(acc.decode_overnight(&rec.body).unwrap()),
+                TAG_UNION => drop(acc.decode_union(&rec.body).unwrap()),
+                _ => {}
+            }
+        }
+        let accounts = acc.accounts();
+        assert!(
+            accounts.len() == 1 && accounts[0].id == "TESTCLIEN",
+            "{accounts:?}"
+        );
+        let positions = acc.money_positions();
+        assert_eq!(positions.len(), 1);
+        let p = &positions[0];
+        assert_eq!(p.client, "TESTCLIEN");
+        assert_eq!(p.asset, "FOND_MICEX");
+        assert_eq!(p.register, "T0");
+        assert!(!acc.overnight().status);
+    }
+}

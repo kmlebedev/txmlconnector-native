@@ -1,6 +1,7 @@
 //! Pure Rust TRANSAQ (Finam) native client, wire-compatible with `txmlconnector64.dll`.
 #![warn(missing_docs)]
 
+mod client;
 mod error;
 pub mod model;
 
@@ -12,6 +13,9 @@ pub(crate) mod zlib;
 
 mod transport;
 
+pub use client::{
+    Client, ClientConfig, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities, Stats, TimeDiff,
+};
 pub use error::{Error, Result};
 pub use transport::{AsyncStream, DialFn};
 

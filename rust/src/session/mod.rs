@@ -58,4 +58,6 @@ pub(crate) use requests::{
 };
 pub(crate) use secspec::sec_spec_request;
 pub(crate) use ticks::{RQ_SUBSCRIBE_TICKS, RQ_TICKS, TickItem, ticks_payload};
-pub(crate) use transact::{RQ_ENFORCE_TRN_RELEASE, RQ_TRANSACT, RQ_TRNS_IN_PROGRESS, TxKind};
+pub(crate) use transact::{
+    RQ_ENFORCE_TRN_RELEASE, RQ_TRANSACT, RQ_TRNS_IN_PROGRESS, TxKind, next_local_id,
+};

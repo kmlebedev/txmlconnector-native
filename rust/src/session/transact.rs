@@ -52,6 +52,11 @@ impl TxKind {
 /// (docs/protocol/orders.md), so an unknown outcome still has one.
 static TRANSACTION_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// Allocates the next local transaction number.
+pub(crate) fn next_local_id() -> u64 {
+    TRANSACTION_SEQ.fetch_add(1, Ordering::Relaxed) + 1
+}
+
 fn outcome_unknown(id: u64, cause: Error) -> Error {
     Error::OutcomeUnknown {
         transaction_id: TransactionId(id),
@@ -68,7 +73,18 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// also returns the local number next to such an error; here only the unknown outcome
     /// carries it.
     pub(crate) async fn transact(&mut self, kind: TxKind, body: &[u8]) -> Result<TransactionId> {
-        let local = TRANSACTION_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+        self.transact_local(next_local_id(), kind, body).await
+    }
+
+    /// [`Conn::transact`] with a local number the caller allocated with [`next_local_id`], so
+    /// that a caller which loses the connection task still knows the number of an unknown
+    /// outcome.
+    pub(crate) async fn transact_local(
+        &mut self,
+        local: u64,
+        kind: TxKind,
+        body: &[u8],
+    ) -> Result<TransactionId> {
         let mut payload = Vec::with_capacity(1 + body.len());
         payload.push(kind.0);
         payload.extend_from_slice(body);
