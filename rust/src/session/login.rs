@@ -120,81 +120,136 @@ pub struct VersionInfo {
     pub b: i64,
 }
 
-/// The RQ_PWD reply fields in wire order. Names are given only where the DLL log identifies
-/// them; the rest are named by order.
+/// The RQ_PWD reply (Go `session.Info`). The fields the DLL log identifies have accessors; the
+/// unnamed bytes, integers and texts of the reply are recovered only by position (RE), so they
+/// are kept private until their meaning is known.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Info {
     /// The RQ_LOGIN version block, when present.
-    pub version: Option<VersionInfo>,
+    pub(crate) version: Option<VersionInfo>,
 
     /// Unnamed byte 1.
-    pub byte1: u8,
+    pub(crate) byte1: u8,
     /// Unnamed byte 2.
-    pub byte2: u8,
+    pub(crate) byte2: u8,
     /// Unnamed byte 3.
-    pub byte3: u8,
+    pub(crate) byte3: u8,
     /// The server's value, used when the client sets none (values below 300 are seconds,
     /// otherwise milliseconds).
-    pub session_timeout: i32,
+    pub(crate) session_timeout: i32,
     /// Unnamed byte 4.
-    pub byte4: u8,
+    pub(crate) byte4: u8,
     /// Unnamed byte 5.
-    pub byte5: u8,
+    pub(crate) byte5: u8,
     /// Unnamed byte 6.
-    pub byte6: u8,
+    pub(crate) byte6: u8,
     /// Unnamed byte 7.
-    pub byte7: u8,
+    pub(crate) byte7: u8,
     /// Unnamed integer 1.
-    pub int1: i32,
+    pub(crate) int1: i32,
 
     // The following fields are optional in the reply.
     /// Bit 0 and bit 1 are stored separately by the DLL.
-    pub flags: u8,
+    pub(crate) flags: u8,
     /// Unnamed byte 8.
-    pub byte8: u8,
+    pub(crate) byte8: u8,
     /// Non-zero logs "incorrect SUBBRK value".
-    pub sub_broker: u8,
+    pub(crate) sub_broker: u8,
     /// Server text 1.
-    pub text1: String,
+    pub(crate) text1: String,
     /// Unnamed byte 9.
-    pub byte9: u8,
+    pub(crate) byte9: u8,
     /// Server text 2.
-    pub text2: String,
+    pub(crate) text2: String,
     /// Server text 3.
-    pub text3: String,
+    pub(crate) text3: String,
     /// Unnamed byte 10.
-    pub byte10: u8,
+    pub(crate) byte10: u8,
     /// "UID#".
-    pub uid: i32,
+    pub(crate) uid: i32,
     /// Unnamed byte 11.
-    pub byte11: u8,
+    pub(crate) byte11: u8,
     /// "SID#", reported as server_status id.
-    pub sid: u8,
+    pub(crate) sid: u8,
     /// Unnamed byte 12.
-    pub byte12: u8,
+    pub(crate) byte12: u8,
     /// Unnamed byte 13.
-    pub byte13: u8,
+    pub(crate) byte13: u8,
     /// "SYS#".
-    pub sys_version: i32,
+    pub(crate) sys_version: i32,
     /// "BLD#".
-    pub build: i32,
+    pub(crate) build: i32,
     /// Unnamed byte 14.
-    pub byte14: u8,
+    pub(crate) byte14: u8,
     /// Unnamed integer 2.
-    pub int2: i32,
+    pub(crate) int2: i32,
     /// Server text 4.
-    pub text4: String,
+    pub(crate) text4: String,
     /// Server text 5.
-    pub text5: String,
+    pub(crate) text5: String,
     /// Server text 6.
-    pub text6: String,
+    pub(crate) text6: String,
     /// "PRO#", 62 when absent.
-    pub protocol: u16,
+    pub(crate) protocol: u16,
     /// Days, "FORTS Date:".
-    pub forts_date: i32,
+    pub(crate) forts_date: i32,
     /// Server text 7.
-    pub text7: String,
+    pub(crate) text7: String,
+}
+
+impl Info {
+    /// The RQ_LOGIN version block, when present.
+    pub fn version(&self) -> Option<&VersionInfo> {
+        self.version.as_ref()
+    }
+
+    /// The raw server session timeout (the recovery window when the client sets none): values
+    /// below 20 mean 20 s, below 300 seconds, otherwise milliseconds. See
+    /// [`Client::session_timeout`](crate::Client::session_timeout) for the normalized value.
+    pub fn session_timeout(&self) -> i32 {
+        self.session_timeout
+    }
+
+    /// The flags byte; the DLL stores bit 0 and bit 1 separately.
+    pub fn flags(&self) -> u8 {
+        self.flags
+    }
+
+    /// The sub-broker byte (non-zero logs "incorrect SUBBRK value" in the DLL).
+    pub fn sub_broker(&self) -> u8 {
+        self.sub_broker
+    }
+
+    /// "UID#" of the DLL log.
+    pub fn uid(&self) -> i32 {
+        self.uid
+    }
+
+    /// "SID#" of the DLL log, the server id reported in `server_status`.
+    pub fn sid(&self) -> u8 {
+        self.sid
+    }
+
+    /// "SYS#" of the DLL log.
+    pub fn sys_version(&self) -> i32 {
+        self.sys_version
+    }
+
+    /// "BLD#" of the DLL log.
+    pub fn build(&self) -> i32 {
+        self.build
+    }
+
+    /// "PRO#" of the DLL log, the protocol version; 62 when the reply has no tail.
+    pub fn protocol(&self) -> u16 {
+        self.protocol
+    }
+
+    /// "FORTS Date:" of the DLL log, in days.
+    pub fn forts_date(&self) -> i32 {
+        self.forts_date
+    }
 }
 
 /// Builds the login error of a status code; `message` is the server's own text, else the DLL

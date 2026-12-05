@@ -6,7 +6,7 @@
 
 use super::Client;
 use crate::model::{
-    MCPortfolio, MCPortfolioRequest, PortfolioMCT, PortfolioTPlus, UnitedEquity, UnitedGO,
+    McPortfolio, McPortfolioRequest, PortfolioMct, PortfolioTPlus, UnitedEquity, UnitedGo,
     UnitedPortfolio,
 };
 use crate::{Error, Result};
@@ -24,13 +24,13 @@ impl Client {
     }
 
     /// get_portfolio_mct: layout I, always an [`Error::Unsupported`].
-    pub async fn portfolio_mct(&self, client: &str) -> Result<PortfolioMCT> {
+    pub async fn portfolio_mct(&self, client: &str) -> Result<PortfolioMct> {
         let _ = client;
         Err(layout_not_recovered("get_portfolio_mct"))
     }
 
     /// get_mc_portfolio: layout I, always an [`Error::Unsupported`].
-    pub async fn mc_portfolio(&self, req: MCPortfolioRequest) -> Result<MCPortfolio> {
+    pub async fn mc_portfolio(&self, req: McPortfolioRequest) -> Result<McPortfolio> {
         let _ = req;
         Err(layout_not_recovered("get_mc_portfolio"))
     }
@@ -48,7 +48,7 @@ impl Client {
     }
 
     /// get_united_go: layout I, always an [`Error::Unsupported`].
-    pub async fn united_go(&self, union: &str) -> Result<UnitedGO> {
+    pub async fn united_go(&self, union: &str) -> Result<UnitedGo> {
         let _ = union;
         Err(layout_not_recovered("get_united_go"))
     }

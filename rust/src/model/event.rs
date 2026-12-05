@@ -114,8 +114,8 @@ pub enum Event {
     Tick(Tick),
     /// A [`Ticks`] event.
     Ticks(Ticks),
-    /// A [`RPSTradeForExecution`] event.
-    RPSTradeForExecution(RPSTradeForExecution),
+    /// A [`RpsTradeForExecution`] event.
+    RpsTradeForExecution(RpsTradeForExecution),
     /// A [`ExecutionReport`] event.
     ExecutionReport(ExecutionReport),
 }

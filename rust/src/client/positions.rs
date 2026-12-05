@@ -11,7 +11,7 @@ impl Client {
     /// (42) direct reply, not through RQ_MAIN (O). The money is always present on success
     /// (the DLL renders it even for no positions); a client the session does not know fails
     /// before any request.
-    pub async fn get_forts_positions(
+    pub async fn forts_positions(
         &self,
         client: &str,
     ) -> Result<(Vec<FortsPosition>, Option<FortsMoney>)> {

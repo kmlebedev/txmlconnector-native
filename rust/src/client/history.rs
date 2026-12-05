@@ -159,9 +159,7 @@ impl Client {
         let token = {
             let mut s = self.lock();
             if s.recovering {
-                return Err(Error::InvalidArgument(
-                    "transaq: connection is being recovered".into(),
-                ));
+                return Err(Error::Recovering);
             }
             if s.history.contains_key(&key) {
                 return Err(Error::InvalidArgument(

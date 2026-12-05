@@ -8,11 +8,11 @@ use txmlconnector_native::{
 #[test]
 fn login_types_are_nameable() {
     let _: fn(&Client) -> Info = Client::info;
-    let _: Option<VersionInfo> = Info::default().version;
+    let _: Option<VersionInfo> = Info::default().version().cloned();
     let mut cfg = ClientConfig::default();
     cfg.client = ClientInfo::default();
     let on_login: OnLogin = std::sync::Arc::new(|info: &Info, _, _| {
-        let _ = info.sid;
+        let _ = info.sid();
     });
     cfg.on_login = Some(on_login);
     let _: (

@@ -11,17 +11,17 @@ pub struct PortfolioTPlus {
     pub raw_w: [u16; 7],
 }
 
-/// PortfolioMCT is a placeholder for get_portfolio_mct: its exchange/XML schema is not recovered (I), so no fields are fabricated.
+/// PortfolioMct is a placeholder for get_portfolio_mct: its exchange/XML schema is not recovered (I), so no fields are fabricated.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct PortfolioMCT {}
+pub struct PortfolioMct {}
 
-/// MCPortfolioRequest are the PDF 3.30 command attributes (client/union/ currency/asset/money/depo/registers/maxbs); the request payload is I.
+/// McPortfolioRequest are the PDF 3.30 command attributes (client/union/ currency/asset/money/depo/registers/maxbs); the request payload is I.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct MCPortfolioRequest {
+pub struct McPortfolioRequest {
     /// Client code.
     pub client: String,
     /// Union code.
@@ -40,11 +40,11 @@ pub struct MCPortfolioRequest {
     pub max_bs: bool,
 }
 
-/// MCPortfolio is a placeholder for get_mc_portfolio (schema I).
+/// McPortfolio is a placeholder for get_mc_portfolio (schema I).
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct MCPortfolio {}
+pub struct McPortfolio {}
 
 /// UnitedPortfolio is a placeholder for get_united_portfolio (schema I).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,11 +58,11 @@ pub struct UnitedPortfolio {}
 #[non_exhaustive]
 pub struct UnitedEquity {}
 
-/// UnitedGO is a placeholder for get_united_go (schema I).
+/// UnitedGo is a placeholder for get_united_go (schema I).
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct UnitedGO {}
+pub struct UnitedGo {}
 
 /// MarginPos is the preliminary RQ_MARGIN_POS (84) reply: the ~19 fields are read in the D order but their meanings are I.
 #[derive(Clone, Debug, Default, PartialEq)]

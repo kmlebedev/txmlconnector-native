@@ -6,7 +6,7 @@
 
 use super::Client;
 use super::orders::{invalid, is_side, pit_decimals, price_field, quantity_field, wire_i32};
-use crate::model::{Decimal, NewRPSOrder, NewRepoOrder, Symbol, TransactionId};
+use crate::model::{Decimal, NewRepoOrder, NewRpsOrder, Symbol, TransactionId};
 use crate::session::TxKind;
 use crate::wire::Writer;
 use crate::{Error, Result};
@@ -92,7 +92,7 @@ impl Client {
     }
 
     /// Sends newrpsorder (TRN_NEWRPSREPO 0x04) with the O base payload.
-    pub async fn new_rps_order(&self, order: NewRPSOrder) -> Result<TransactionId> {
+    pub async fn new_rps_order(&self, order: NewRpsOrder) -> Result<TransactionId> {
         if !is_side(order.buy_sell) {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }

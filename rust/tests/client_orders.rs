@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use txmlconnector_native::model::{
-    Decimal, Event, MoveOrder, NewCondOrder, NewOrder, NewRPSOrder, NewRepoOrder, NewStopOrder,
+    Decimal, Event, MoveOrder, NewCondOrder, NewOrder, NewRepoOrder, NewRpsOrder, NewStopOrder,
     StopLoss, Symbol, TakeProfit, Timestamp, TransactionId,
 };
 use txmlconnector_native::testserver::{REPLY_FLAGS, Server};
@@ -633,8 +633,8 @@ async fn stop_order_decode_filter() {
     );
 }
 
-fn rps_order() -> NewRPSOrder {
-    let mut o = NewRPSOrder::default();
+fn rps_order() -> NewRpsOrder {
+    let mut o = NewRpsOrder::default();
     o.symbol = sber();
     o.client = "TESTCLIEN".into();
     o.buy_sell = b'B';

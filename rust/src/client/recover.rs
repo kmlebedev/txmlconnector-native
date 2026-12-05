@@ -327,8 +327,9 @@ mod tests {
             .subscribe_all_trades(&[Symbol::new("TQBR", "SBER")])
             .await
             .unwrap_err();
+        assert!(matches!(err, Error::Recovering), "{err:?}");
         assert_eq!(err.to_string(), "transaq: connection is being recovered");
-        assert!(!err.is_transport());
+        assert!(!err.is_connection_lost());
         assert!(srv.requests().iter().all(|r| r.typ != RQ_SUBSCRIBE));
         c.lock().recovering = false;
         c.subscribe_all_trades(&[Symbol::new("TQBR", "SBER")])

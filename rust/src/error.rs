@@ -99,6 +99,11 @@ pub enum Error {
     /// recover; call `reconnect` again.
     #[error("transaq: client is not connected")]
     NotConnected,
+    /// A subscribe or history request was refused because [`Client::reconnect`](crate::Client::reconnect)
+    /// is replacing the session (Go `errors.New("transaq: connection is being recovered")`).
+    /// Not a lost connection: retry once the reconnect has returned.
+    #[error("transaq: connection is being recovered")]
+    Recovering,
     /// A history request was cut short because a full reconnect replaced the session (Go
     /// `errors.New("transaq: connection was recovered")`).
     #[error("transaq: connection was recovered")]
@@ -223,8 +228,9 @@ fn bye_text(reason: &str) -> String {
 
 impl Error {
     /// The error under any [`Error::Context`] and [`Error::Detail`] wrappers, the Go
-    /// `errors.Is`/`errors.As` unwrap chain.
-    pub(crate) fn root(&self) -> &Error {
+    /// `errors.Is`/`errors.As` unwrap chain. Match on it to classify an error whose text
+    /// carries a Go-style `op: ` prefix, for example `RQ_MAIN: EOF`.
+    pub fn root(&self) -> &Error {
         match self {
             Error::Context { source, .. } => source.root(),
             Error::Detail { base, .. } => base.root(),
@@ -248,9 +254,27 @@ impl Error {
         matches!(self.root(), Error::Unsupported(text) if text == "Unsupported request.")
     }
 
-    /// Reports whether the TCP link is unusable, so the recovery loop should try to restore the
-    /// session (Go `isTransportError`): EOF, unexpected EOF, a closed connection, BYE, and any
-    /// I/O failure or timeout. Protocol errors (a bad server response, a CRC failure) are not.
+    /// Reports whether the TCP link is unusable (Go `isTransportError`): EOF, unexpected EOF, a
+    /// closed connection, BYE, and any I/O failure or timeout, under any wrappers. Protocol
+    /// errors (a bad server response, a CRC failure), [`Error::NotConnected`],
+    /// [`Error::ClientClosed`] and [`Error::Recovering`] are not.
+    ///
+    /// [`Client::run`](crate::Client::run) uses it to decide on a short recovery. A custom loop
+    /// over [`Client::poll`](crate::Client::poll) can classify the same way:
+    ///
+    /// - `is_connection_lost()` — the link is gone: call
+    ///   [`Client::reconnect`](crate::Client::reconnect) (this client exposes no public short
+    ///   recovery; `run` does it itself);
+    /// - [`Error::NotConnected`] — a failed reconnect detached the session: `reconnect` again;
+    /// - [`Error::ClientClosed`] — the client was closed: stop;
+    /// - [`Error::Recovering`] — a reconnect is in progress: retry after it returns;
+    /// - anything else (match on [`Error::root`]) — a protocol or request error, not a reason
+    ///   to reconnect.
+    pub fn is_connection_lost(&self) -> bool {
+        self.is_transport()
+    }
+
+    /// Crate-internal name of [`Error::is_connection_lost`] (Go `isTransportError`).
     pub(crate) fn is_transport(&self) -> bool {
         matches!(
             self.root(),
@@ -320,6 +344,13 @@ mod tests {
         );
         assert_eq!(Error::ClientClosed.to_string(), "transaq: client is closed");
         assert!(!Error::Recovered.is_transport() && !Error::ClientClosed.is_transport());
+        assert_eq!(
+            Error::Recovering.to_string(),
+            "transaq: connection is being recovered"
+        );
+        assert!(!Error::Recovering.is_connection_lost());
+        assert!(Error::Eof.context("RQ_MAIN").is_connection_lost());
+        assert!(matches!(Error::Eof.context("RQ_MAIN").root(), Error::Eof));
         let gate = Error::Unsupported("Unsupported request.".into());
         assert!(gate.is_unsupported_request());
         assert!(

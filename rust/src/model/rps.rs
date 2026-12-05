@@ -6,7 +6,7 @@ use super::{Decimal, Symbol, TransactionId};
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct NewRPSOrder {
+pub struct NewRpsOrder {
     /// Security identity (board and code).
     pub symbol: Symbol,
     /// Client code.
@@ -21,7 +21,7 @@ pub struct NewRPSOrder {
     pub quantity: i64,
 }
 
-/// A newrepoorder command; see [`NewRPSOrder`] for the O/I status of the fields.
+/// A newrepoorder command; see [`NewRpsOrder`] for the O/I status of the fields.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
@@ -52,11 +52,11 @@ pub struct NewRepoOrder {
     pub block: u8,
 }
 
-/// RPSTradeForExecution is the PDF 5.7 event (`<negdeal>`); the fields are the D-literals, the exact XML order is I (no oracle capture).
+/// RpsTradeForExecution is the PDF 5.7 event (`<negdeal>`); the fields are the D-literals, the exact XML order is I (no oracle capture).
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[non_exhaustive]
-pub struct RPSTradeForExecution {
+pub struct RpsTradeForExecution {
     /// Server transaction number.
     pub transaction_id: TransactionId,
     /// Session-local security id.

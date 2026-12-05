@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use txmlconnector_native::model::{
-    Decimal, Event, MCPortfolioRequest, MarketOrd, MaxBuySell, NewsBody, OptionsRequest, Symbol,
+    Decimal, Event, MarketOrd, MaxBuySell, McPortfolioRequest, NewsBody, OptionsRequest, Symbol,
     Tick, Timestamp,
 };
 use txmlconnector_native::testserver::{REPLY_FLAGS, Server};
@@ -670,7 +670,7 @@ async fn client_limits_unknown_client() {
     assert!(matches!(err, Error::InvalidArgument(_)), "{err:?}");
     assert_eq!(err.to_string(), "transaq: unknown client \"NOPE\"");
     assert_eq!(count_requests(&srv, RQ_CLIENT_LIMITS), 0);
-    let err = c.get_forts_positions("NOPE").await.unwrap_err();
+    let err = c.forts_positions("NOPE").await.unwrap_err();
     assert_eq!(err.to_string(), "transaq: unknown client \"NOPE\"");
     assert_eq!(count_requests(&srv, RQ_CLIENT_HOLDINGS), 0);
 }
@@ -717,7 +717,7 @@ async fn forts_positions_from_holdings_reply() {
     let srv = server(client_snapshot(), |_| {});
     srv.handle(RQ_CLIENT_HOLDINGS, move |_| (REPLY_FLAGS, reply.clone()));
     let c = dial(&srv).await;
-    let (positions, money) = c.get_forts_positions("TESTCLIEN").await.expect("positions");
+    let (positions, money) = c.forts_positions("TESTCLIEN").await.expect("positions");
     assert_eq!(positions.len(), 1);
     let p = &positions[0];
     assert_eq!(p.client, "");
@@ -750,7 +750,7 @@ async fn portfolio_layouts_are_explicit_i() {
         "get_portfolio_mct",
         c.portfolio_mct("TESTCLIEN").await.err(),
     ));
-    let mut req = MCPortfolioRequest::default();
+    let mut req = McPortfolioRequest::default();
     req.client = "TESTCLIEN".into();
     errs.push(("get_mc_portfolio", c.mc_portfolio(req).await.err()));
     errs.push((
@@ -779,7 +779,7 @@ async fn portfolio_no_data() {
     assert!(c.money_positions().is_empty());
     let before = non_main_requests(&srv);
     assert!(c.portfolio_tplus("TESTCLIEN").await.is_err());
-    assert!(c.mc_portfolio(MCPortfolioRequest::default()).await.is_err());
+    assert!(c.mc_portfolio(McPortfolioRequest::default()).await.is_err());
     assert_eq!(non_main_requests(&srv), before, "no request is sent");
 }
 

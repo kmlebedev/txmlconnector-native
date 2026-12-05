@@ -249,7 +249,7 @@ async fn recover_strict_sid() {
     let second = Arc::new(second);
     let (dial, _) = two_server_dial(&first, Some(&second), Arc::new(AtomicBool::new(true)));
     let c = Client::dial(config(dial)).await.expect("dial");
-    assert_eq!(c.info().sid, 0);
+    assert_eq!(c.info().sid(), 0);
 
     let seen = Shared::default();
     let task = spawn_run(&c, &seen);

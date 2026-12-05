@@ -212,7 +212,7 @@ async fn dial_loads_demo_catalog() {
         }));
         let logins = Arc::clone(&logins);
         cfg.on_login = Some(Arc::new(move |info, request, window| {
-            logins.lock().unwrap().push((info.sid, request, window));
+            logins.lock().unwrap().push((info.sid(), request, window));
         }));
     }
     let c = Client::dial(cfg).await.unwrap();
