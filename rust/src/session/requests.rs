@@ -1,8 +1,8 @@
 //! Port of `native/session/requests.go`: the base requests of an authenticated connection.
 
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncWrite};
 
-use super::login::{Conn, RQ_LOGOUT, RQ_MAIN, RQ_STARTUP, RQ_SUBSCRIBE, RQ_TIME};
+use super::login::{Conn, RQ_MAIN, RQ_STARTUP, RQ_SUBSCRIBE, RQ_TIME};
 use crate::model::Timestamp;
 use crate::wire::{self, Reader, Writer};
 use crate::{Error, Result};
@@ -98,14 +98,6 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         })
     }
 
-    /// Sends RQ_LOGOUT and closes the connection. The DLL does not wait for a reply
-    /// (FUN_18038d720) and the demo server sends none.
-    pub(crate) async fn logout(mut self) -> Result<()> {
-        let sent = self.send_only(RQ_LOGOUT, &[]).await;
-        let closed = self.close().await;
-        sent.and(closed)
-    }
-
     /// Sends RQ_SUBSCRIBE; the server answers with an empty payload and streams the data
     /// through RQ_MAIN.
     pub(crate) async fn subscribe(&mut self, items: &[SubscribeItem]) -> Result<()> {
@@ -122,10 +114,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
 mod tests {
     use std::time::Duration;
 
-    use tokio::io::{AsyncReadExt, duplex};
+    use tokio::io::duplex;
 
     use super::*;
-    use crate::wire::{Direction, Frame, KIND_REPLY, KIND_REQUEST, Keys};
+    use crate::wire::{Direction, Frame, KIND_REPLY, Keys};
 
     /// RQ_TIME reply payload from the Finam demo server (sent unencrypted, flags 0x82); the DLL
     /// logged it as "Server time:3/11/2026 21:03:03".
@@ -168,23 +160,6 @@ mod tests {
             assert_eq!(r.payload.len(), n);
             drop(srv.await.unwrap());
         }
-    }
-
-    #[tokio::test]
-    async fn logout_sends_without_waiting() {
-        let (client, mut server) = duplex(4096);
-        let c = Conn::for_test(client, Duration::from_secs(1));
-        let srv = tokio::spawn(async move {
-            Keys::default_keys()
-                .decode(Direction::ClientToServer, &mut server)
-                .await
-                .unwrap()
-        });
-        c.logout().await.unwrap();
-        let f = srv.await.unwrap();
-        assert_eq!(f.typ, RQ_LOGOUT);
-        assert_eq!(f.kind(), KIND_REQUEST);
-        assert!(f.payload.is_empty());
     }
 
     /// RQ_SUBSCRIBE payloads the DLL sent on the demo server: alltrades for LKOH, VTBR, GAZP,

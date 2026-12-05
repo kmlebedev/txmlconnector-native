@@ -6,10 +6,10 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 
 use super::errortable::login_error_text;
-use crate::crypto::{self, Cipher, DEFAULT_SYNC, KEY_SIZE, SYNC_SIZE, password_key};
+use crate::crypto::{Cipher, DEFAULT_SYNC, KEY_SIZE, SYNC_SIZE, password_key};
 use crate::records::cp1251;
 use crate::wire::{self, Direction, Frame, Keys, Reader, Writer};
 use crate::{Error, Result};
@@ -37,8 +37,6 @@ pub(crate) const RQ_TIME: u8 = 50;
 pub(crate) const RQ_RELOGIN: u8 = 63;
 /// RQ_RECOVER (short recovery path).
 pub(crate) const RQ_RECOVER: u8 = 64;
-/// RQ_HANDSHAKE, external crypto providers only.
-pub(crate) const RQ_HANDSHAKE: u8 = 106;
 
 // Constant RQ_LOGIN fields written by FUN_1803895c0.
 const LOGIN_MAGIC: u8 = b'x';
@@ -488,6 +486,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     }
 
     /// The server id from the RQ_PWD reply.
+    #[cfg(test)]
     pub(crate) fn sid(&self) -> u8 {
         self.sid
     }
@@ -549,14 +548,6 @@ fn check_reply(f: Frame, typ: u8) -> Result<Frame> {
         )));
     }
     Ok(f)
-}
-
-/// Parses an RQ_PWD reply payload with the account password and returns its fields and the
-/// session keys. It is used to decode captures.
-pub(crate) fn session_keys(password: &str, reply: &[u8]) -> Result<(Info, Keys)> {
-    let pw_key = Cipher::new(&password_key(password))?;
-    let (info, key, sync) = parse_pwd_reply(&pw_key, reply)?;
-    Ok((info, Keys::new(&key, sync)?))
 }
 
 /// Builds RQ_LOGIN: C:'x' W:78 W:1 W:540 Z12:login W:65512.

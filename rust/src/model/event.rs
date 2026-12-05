@@ -123,7 +123,6 @@ pub enum Event {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
     fn event_json_shape() {
@@ -139,7 +138,7 @@ mod tests {
     }
 
     #[test]
-    fn bytes_and_duration_json() {
+    fn bytes_json() {
         let rec = UnknownRecord {
             tag: 0x7f,
             offset: 3,
@@ -147,10 +146,5 @@ mod tests {
         };
         let v = serde_json::to_value(rec).unwrap();
         assert_eq!(v["payload"], "AQID");
-
-        #[derive(serde::Serialize)]
-        struct W(#[serde(with = "crate::model::duration_nanos")] Duration);
-        let v = serde_json::to_value(W(Duration::from_millis(1))).unwrap();
-        assert_eq!(v, serde_json::json!(1_000_000));
     }
 }

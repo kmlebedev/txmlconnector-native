@@ -3,8 +3,8 @@
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::login::Conn;
+use crate::Result;
 use crate::wire::Writer;
-use crate::{Error, Result};
 
 /// RQ_CLIENT_LIMITS (43). The request payload is one packed L client_id (limits.md, D+O); the
 /// reply is the limits stream.

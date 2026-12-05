@@ -5,7 +5,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::login::Conn;
 use crate::records::cp1251;
-use crate::wire::{self, Reader};
+use crate::wire::Reader;
 use crate::{Error, Result};
 
 /// RQ_CHANGE_PWD.

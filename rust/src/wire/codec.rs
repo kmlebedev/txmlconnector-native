@@ -20,6 +20,7 @@ impl Writer {
     }
 
     /// Borrows the bytes written so far.
+    #[cfg(test)]
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.buf
     }
@@ -174,6 +175,7 @@ impl<'a> Reader<'a> {
 
     /// [`Reader::string_bytes`] converted lossily to UTF-8; use the byte form when the exact
     /// wire bytes matter.
+    #[cfg(test)]
     pub(crate) fn string(&mut self, max: usize) -> Result<String, Error> {
         Ok(String::from_utf8_lossy(self.string_bytes(max)?).into_owned())
     }

@@ -14,15 +14,12 @@
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicI32, AtomicU8, Ordering};
 use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 
 use super::{
-    ChangePasswordReply, Conn, InquireUtDocument, MainReply, ServerTime, SubscribeItem, TxKind,
-    next_local_id,
+    ChangePasswordReply, Conn, MainReply, ServerTime, SubscribeItem, TxKind, next_local_id,
 };
 use crate::model::{LocalTransactionId, TransactionId};
 use crate::transport::AsyncStream;
@@ -64,31 +61,20 @@ where
 #[derive(Clone)]
 pub(crate) struct ConnHandle {
     tx: mpsc::Sender<Command>,
-    last_seq: Arc<AtomicI32>,
-    sid: Arc<AtomicU8>,
 }
 
 /// Starts the actor task that owns `conn`. Needs a Tokio runtime.
 pub(crate) fn spawn(conn: BoxConn) -> ConnHandle {
-    let last_seq = Arc::new(AtomicI32::new(conn.last_seq()));
-    let sid = Arc::new(AtomicU8::new(conn.sid()));
     let (tx, rx) = mpsc::channel(QUEUE);
-    tokio::spawn(run(conn, rx, Arc::clone(&last_seq), Arc::clone(&sid)));
-    ConnHandle { tx, last_seq, sid }
+    tokio::spawn(run(conn, rx));
+    ConnHandle { tx }
 }
 
-async fn run(
-    mut conn: BoxConn,
-    mut rx: mpsc::Receiver<Command>,
-    last_seq: Arc<AtomicI32>,
-    sid: Arc<AtomicU8>,
-) {
+async fn run(mut conn: BoxConn, mut rx: mpsc::Receiver<Command>) {
     while let Some(cmd) = rx.recv().await {
         match cmd {
             Command::Run(j) => {
                 j(&mut conn).await;
-                last_seq.store(conn.last_seq(), Ordering::Relaxed);
-                sid.store(conn.sid(), Ordering::Relaxed);
             }
             Command::Close(done) => {
                 // Close the queue first so later calls fail fast with Closed.
@@ -202,16 +188,6 @@ impl ConnHandle {
         }
     }
 
-    /// The send counter after the last finished command.
-    pub(crate) fn last_seq(&self) -> i32 {
-        self.last_seq.load(Ordering::Relaxed)
-    }
-
-    /// The server id of the session.
-    pub(crate) fn sid(&self) -> u8 {
-        self.sid.load(Ordering::Relaxed)
-    }
-
     /// RQ_TIME.
     pub(crate) async fn time(&self) -> Result<ServerTime> {
         self.exec(|c| Box::pin(async move { c.time().await })).await
@@ -270,12 +246,6 @@ impl ConnHandle {
             .await
     }
 
-    /// RQ_INQUIRE_UT, still compressed.
-    pub(crate) async fn inquire_ut_compressed(&self, category: u8) -> Result<InquireUtDocument> {
-        self.exec(move |c| Box::pin(async move { c.inquire_ut_compressed(category).await }))
-            .await
-    }
-
     /// RQ_CHANGE_PWD.
     pub(crate) async fn change_password(
         &self,
@@ -294,12 +264,6 @@ impl ConnHandle {
             .await
     }
 
-    /// RQ_TRNS_IN_PROGRESS.
-    pub(crate) async fn transactions_in_progress(&self) -> Result<Vec<TransactionId>> {
-        self.exec(|c| Box::pin(async move { c.transactions_in_progress().await }))
-            .await
-    }
-
     /// RQ_OPTION_FAMILIES.
     pub(crate) async fn option_families(&self, sec_id: u16) -> Result<()> {
         self.exec(move |c| Box::pin(async move { c.option_families(sec_id).await }))
@@ -310,20 +274,6 @@ impl ConnHandle {
     pub(crate) async fn family_strikes(&self, sec_id: u16, family_id: i64) -> Result<()> {
         self.exec(move |c| Box::pin(async move { c.family_strikes(sec_id, family_id).await }))
             .await
-    }
-
-    /// RQ_FAMILIY_OPTIONS.
-    pub(crate) async fn family_options(
-        &self,
-        sec_id: u16,
-        text: String,
-        first: i64,
-        second: i64,
-    ) -> Result<()> {
-        self.exec(move |c| {
-            Box::pin(async move { c.family_options(sec_id, &text, first, second).await })
-        })
-        .await
     }
 
     /// RQ_CERTAIN_OPTIONS.

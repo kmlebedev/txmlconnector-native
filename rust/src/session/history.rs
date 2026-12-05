@@ -3,10 +3,11 @@
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::login::Conn;
+use crate::Result;
 use crate::wire::Writer;
-use crate::{Error, Result};
 
 /// RQ_HISTORY.
+#[cfg(any(test, feature = "testserver"))]
 pub(crate) const RQ_HISTORY: u8 = 11;
 /// RQ_HISTORY_EXT, the one the DLL sends live.
 pub(crate) const RQ_HISTORY_EXT: u8 = 148;

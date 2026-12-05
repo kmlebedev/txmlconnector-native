@@ -244,6 +244,7 @@ fn xml_currency(id: &str) -> String {
 
 /// Renders a decimal with exactly `scale` digits (the DLL facevalue and money
 /// fields keep their trailing zeros, e.g. 1000.0000).
+#[cfg(test)]
 fn spec_decimal_fixed(d: Decimal, scale: u32) -> String {
     let mut units = d.units;
     let have = u32::from(d.scale);
@@ -265,6 +266,7 @@ fn spec_decimal_fixed(d: Decimal, scale: u32) -> String {
     if neg { format!("-{text}") } else { text }
 }
 
+#[cfg(test)]
 fn pow10(n: u32) -> i64 {
     (0..n).fold(1i64, |v, _| v.wrapping_mul(10))
 }

@@ -5,6 +5,7 @@
 /// XML are not wired into the renderer because no record decoder exists yet (I).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("RPS/REPO record layout is not recovered (I)")]
+#[cfg(test)]
 pub(crate) struct RpsLayoutError;
 
 #[cfg(test)]

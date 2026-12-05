@@ -237,6 +237,7 @@ impl Keys {
     }
 
     /// Synchronous [`Keys::decode`] over a buffer; returns the frame and the bytes consumed.
+    #[cfg(test)]
     pub(crate) fn decode_bytes(&self, dir: Direction, buf: &[u8]) -> Result<(Frame, usize), Error> {
         if buf.is_empty() {
             return Err(Error::Eof);

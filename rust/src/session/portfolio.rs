@@ -3,12 +3,16 @@
 //! pinned, no request is sent until RE completes the formats.
 
 /// RQ_GET_RPSREPO.
+#[cfg(test)]
 pub(crate) const RQ_GET_RPS_REPO: u8 = 82;
 /// RQ_MARGIN_POS.
+#[cfg(test)]
 pub(crate) const RQ_MARGIN_POS: u8 = 84;
 /// RQ_MARGIN_POS_LIST.
+#[cfg(test)]
 pub(crate) const RQ_MARGIN_POS_LIST: u8 = 85;
 /// RQ_FOND_PORTFOLIO.
+#[cfg(test)]
 pub(crate) const RQ_FOND_PORTFOLIO: u8 = 86;
 
 #[cfg(test)]

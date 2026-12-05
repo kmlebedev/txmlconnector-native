@@ -194,6 +194,7 @@ pub(crate) fn parse_overnight(body: &[u8]) -> Result<bool> {
 }
 
 /// Decodes R_UNION (tag 0x68): L id, Z20 name, Z32 category, B unicat.
+#[cfg(test)]
 pub(crate) fn parse_union(body: &[u8]) -> Result<String> {
     parse_union_category(body).map(|(name, _)| name)
 }

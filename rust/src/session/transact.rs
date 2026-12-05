@@ -14,8 +14,10 @@ use crate::{Error, Result};
 /// RQ_TRANSACT.
 pub(crate) const RQ_TRANSACT: u8 = 14;
 /// RQ_TRNS_IN_PROGRESS.
+#[cfg(test)]
 pub(crate) const RQ_TRNS_IN_PROGRESS: u8 = 156;
 /// RQ_ENFORCE_TRN_RELEASE.
+#[cfg(test)]
 pub(crate) const RQ_ENFORCE_TRN_RELEASE: u8 = 157;
 
 /// The transaction kind byte the DLL puts in front of the request body (RE-1 FUN_18039f490; the
@@ -72,6 +74,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// A known rejection (a non-zero RSM code) is [`Error::Transaction`]. The Go function
     /// also returns the local number next to such an error; here only the unknown outcome
     /// carries it.
+    #[cfg(test)]
     pub(crate) async fn transact(&mut self, kind: TxKind, body: &[u8]) -> Result<TransactionId> {
         self.transact_local(next_local_id(), kind, body).await
     }
@@ -156,6 +159,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// The record layout is D-only (L, L, B, G, Z12, B, Z25, B, L, Z15, Z15) and only the first
     /// L is interpreted as the transaction number; the rest is I. The stream ends at the first
     /// failed read, as in the DLL.
+    #[cfg(test)]
     pub(crate) async fn transactions_in_progress(&mut self) -> Result<Vec<TransactionId>> {
         let payload = self.request(RQ_TRNS_IN_PROGRESS, &[]).await?;
         let mut r = Reader::new(&payload);
@@ -172,6 +176,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     }
 }
 
+#[cfg(test)]
 fn skip_record_tail(r: &mut Reader<'_>) -> std::result::Result<(), wire::Error> {
     r.int32()?;
     r.byte()?;

@@ -20,9 +20,6 @@ fn header_of(h: &crate::records::NewsHeaderRecord) -> NewsHeader {
 
 impl State {
     fn store_news_header(&mut self, header: &NewsHeader) {
-        if !self.events.news.contains_key(&header.id) {
-            self.events.news_order.push(header.id);
-        }
         self.events.news.insert(header.id, header.clone());
     }
 

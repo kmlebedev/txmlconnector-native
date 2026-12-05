@@ -14,12 +14,14 @@ use crate::{Error, Result};
 /// RQ_OPTION_FAMILIES.
 pub(crate) const RQ_OPTION_FAMILIES: u8 = 149;
 /// RQ_FAMILIY_OPTIONS (DLL spelling).
+#[cfg(test)]
 pub(crate) const RQ_FAMILIY_OPTIONS: u8 = 150;
 /// RQ_CERTAIN_OPTIONS.
 pub(crate) const RQ_CERTAIN_OPTIONS: u8 = 151;
 /// RQ_FAMILY_STRIKES.
 pub(crate) const RQ_FAMILY_STRIKES: u8 = 153;
 /// The server-version gate of 153 and 151.
+#[cfg(test)]
 pub(crate) const SERVER_VERSION_GATE: u8 = 0x45;
 
 /// The lowest server protocol (PRO# of the RQ_PWD reply, `Info::protocol`) for which the DLL
@@ -49,6 +51,7 @@ pub(crate) fn family_strikes_payload(sec_id: u16, family_id: i64) -> Vec<u8> {
 }
 
 /// W secid + Z6 string + two packed L values (D).
+#[cfg(test)]
 pub(crate) fn family_options_payload(sec_id: u16, text: &str, first: i64, second: i64) -> Vec<u8> {
     let mut w = Writer::new();
     w.uint16(sec_id);
@@ -119,6 +122,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
 
     /// Sends RQ_FAMILIY_OPTIONS (150, no 0x45 gate). The connector command for 150 is not
     /// wired yet (options.md I).
+    #[cfg(test)]
     pub(crate) async fn family_options(
         &mut self,
         sec_id: u16,

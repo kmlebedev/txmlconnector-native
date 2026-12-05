@@ -39,12 +39,8 @@ pub(crate) struct EventState {
     tick_times: HashMap<(u16, u16), i64>,
     /// The get_news_body id waiting for its 0x36 flags=2 body.
     pub(crate) news_body_request: i64,
-    /// The news header store with its arrival order.
+    /// The news header store (Go also keeps an arrival order that nothing reads).
     pub(crate) news: HashMap<i64, crate::model::NewsHeader>,
-    /// The header ids in arrival order. Like Go's `newsOrder` it is only written: nothing reads
-    /// it yet.
-    #[allow(dead_code)]
-    news_order: Vec<i64>,
     /// R_FAMILY records by underlying and family id.
     option_families: HashMap<u16, HashMap<i32, OptionFamily>>,
     /// R_STRIKES lists collected until their final byte.

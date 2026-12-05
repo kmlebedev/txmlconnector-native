@@ -5,9 +5,6 @@ use tokio::io::{AsyncWriteExt, DuplexStream};
 
 use crate::wire::{Direction, Frame, Keys};
 
-/// The test password of the Go tests (`testserver.Password`).
-pub(crate) const TEST_PASSWORD: &str = "TESTPASS";
-
 /// Encodes one server frame.
 pub(crate) fn server_frame(keys: &Keys, flags: u8, typ: u8, payload: &[u8]) -> Vec<u8> {
     keys.encode(

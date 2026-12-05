@@ -8,8 +8,6 @@ mod client;
 mod clienttrade;
 mod decimal;
 mod dictionary;
-#[cfg(feature = "serde")]
-mod duration_nanos;
 mod event;
 mod limits;
 mod margin;

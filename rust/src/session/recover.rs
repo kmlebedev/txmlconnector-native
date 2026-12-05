@@ -70,6 +70,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// connection is left as it was and `stream` is dropped.
     ///
     /// The whole exchange is bounded by the request timeout.
+    #[cfg(test)]
     pub(crate) async fn restore(&mut self, stream: S, login: &str) -> Result<()> {
         let limit = self.timeout;
         self.restore_within(stream, login, limit).await

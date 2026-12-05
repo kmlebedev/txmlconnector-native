@@ -8,7 +8,6 @@
 // Items below are consumed by later tasks (session, client, the remaining
 // records files): the tag constants, `Record`, `records`, `trade_date`,
 // `SecNew`, `Catalog`, `TradeDedup` and the parse functions.
-#![allow(dead_code)]
 
 mod alltrade;
 mod candles;
@@ -19,10 +18,14 @@ mod limits;
 mod margin;
 mod margintemplate;
 mod message;
+// Parsers verified against the Go fixtures whose records the client does not decode yet.
+#[cfg(test)]
 mod misc;
 mod news;
 mod options;
 mod order;
+// Parsers verified against the Go fixtures whose records the client does not decode yet.
+#[cfg(test)]
 mod portfolio;
 mod positions;
 mod quotation;
@@ -31,6 +34,8 @@ mod rps;
 mod secinfo;
 mod secparam;
 mod security;
+// Parsers verified against the Go fixtures whose records the client does not decode yet.
+#[cfg(test)]
 mod server_message;
 mod startup;
 mod stoporder;
@@ -38,60 +43,40 @@ mod ticks;
 mod timezone;
 mod xml_tables;
 
-#[allow(unused_imports)]
 pub(crate) use alltrade::{TradeDedup, parse_all_trade};
-#[allow(unused_imports)]
 pub(crate) use catalog::Catalog;
-#[allow(unused_imports)]
 pub(crate) use client::{
     ClientAsset, ClientNew, client_type_name, currency_name, parse_client_asset, parse_client_new,
     parse_overnight, parse_union_category,
 };
-#[allow(unused_imports)]
 pub(crate) use margintemplate::parse_margin_template;
-#[allow(unused_imports)]
-pub(crate) use security::{Pit, SecNew, parse_sec_new};
-#[allow(unused_imports)]
+pub(crate) use security::SecNew;
+#[cfg(test)]
+pub(crate) use security::parse_sec_new;
 pub(crate) use startup::{SharedStartup, cp1251, parse_startup};
-#[allow(unused_imports)]
 pub(crate) use timezone::time_zone_name;
 
 // The record parsers and tags the client event layer dispatches on.
-#[allow(unused_imports)]
 pub(crate) use candles::{Candles as CandlesRecord, combine_candles, parse_candles};
-#[allow(unused_imports)]
 pub(crate) use clienttrade::parse_client_trade;
-#[allow(unused_imports)]
 pub(crate) use limits::parse_client_limits;
-#[allow(unused_imports)]
 pub(crate) use margin::{parse_sec_mkt_permit, parse_sec_rate};
-#[allow(unused_imports)]
 pub(crate) use message::{TAG_MESSAGE, parse_rmsg};
-#[allow(unused_imports)]
 pub(crate) use news::{
     NewsHeaderRecord, TAG_NEWS, TAG_NEWS_UPLOAD, parse_news_header, parse_news_upload,
     unpack_news_body,
 };
-#[allow(unused_imports)]
 pub(crate) use options::{
     TAG_END_OF_FAMILIES, TAG_END_OF_FAMILY, TAG_FAMILY, TAG_STRIKES, parse_end_of_families,
     parse_end_of_family, parse_family, parse_strikes,
 };
-#[allow(unused_imports)]
 pub(crate) use order::{OrderNew, parse_order_modify, parse_order_new};
-#[allow(unused_imports)]
 pub(crate) use positions::parse_client_holdings;
-#[allow(unused_imports)]
 pub(crate) use quotation::parse_quotation;
-#[allow(unused_imports)]
 pub(crate) use quote::parse_quotes;
-#[allow(unused_imports)]
 pub(crate) use secinfo::{SecSpec, parse_sec_spec};
-#[allow(unused_imports)]
 pub(crate) use secparam::parse_sec_param;
-#[allow(unused_imports)]
 pub(crate) use stoporder::parse_stop_order;
-#[allow(unused_imports)]
 pub(crate) use ticks::{TAG_TICK, parse_tick_record, parse_ticks_reply};
 
 #[cfg(test)]
@@ -113,8 +98,6 @@ pub(crate) const TAG_DATE: u8 = 0x3d;
 pub(crate) const TAG_SEC_PARAM: u8 = 0x5e;
 /// R_WRAPPER.
 pub(crate) const TAG_WRAPPER: u8 = 0x5f;
-/// R_DOUBLELEG.
-pub(crate) const TAG_DOUBLE_LEG: u8 = 0x66;
 
 // Tags declared in the Go files of the later records tasks; the splitter
 // needs them now.
@@ -690,6 +673,7 @@ fn history_len(p: &[u8]) -> Result<usize> {
 /// ReadICA, system parameters, attribute bytes other than R_SEC_MKT_PERMIT,
 /// the two state-byte records, ReadURTUpdate, R_DOUBLELEG) succeed trivially.
 /// Later tasks building events reuse this tag -> parser mapping.
+#[cfg(test)]
 pub(crate) fn parse_any(
     tag: u8,
     body: &[u8],

@@ -38,6 +38,7 @@ pub(crate) fn parse_sec_mkt_permit(body: &[u8]) -> Result<SecMktPermit> {
 /// request is dead code in DLL 6.47 (O), so this parser exists only for
 /// completeness of the recovered format (I for the field meanings).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct MarginPosReply {
     pub(crate) g1: i64,
     pub(crate) g2: i64,
@@ -57,6 +58,7 @@ pub(crate) struct MarginPosReply {
 }
 
 /// Decodes the normal-client branch of RQ_MARGIN_POS.
+#[cfg(test)]
 pub(crate) fn parse_margin_pos_reply(body: &[u8]) -> Result<MarginPosReply> {
     let mut r = StickyReader::new(body);
     let mut out = MarginPosReply {
@@ -95,6 +97,7 @@ pub(crate) fn parse_margin_pos_reply(body: &[u8]) -> Result<MarginPosReply> {
 
 /// Decodes one RQ_MARGIN_POS_LIST (85) element: 7 packed G values (margin.md;
 /// the request is dead code in DLL 6.47).
+#[cfg(test)]
 pub(crate) fn parse_margin_pos_list_reply(body: &[u8]) -> Result<Vec<i64>> {
     let mut r = StickyReader::new(body);
     let mut out = Vec::with_capacity(7);

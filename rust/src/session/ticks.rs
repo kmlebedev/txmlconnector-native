@@ -4,8 +4,8 @@
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::login::Conn;
+use crate::Result;
 use crate::wire::Writer;
-use crate::{Error, Result};
 
 /// RQ_SUBSCRIBE_TICKS.
 pub(crate) const RQ_SUBSCRIBE_TICKS: u8 = 120;

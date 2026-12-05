@@ -3,8 +3,8 @@
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::login::{Conn, RQ_SEC_SPEC};
+use crate::Result;
 use crate::wire::Writer;
-use crate::{Error, Result};
 
 /// Builds RQ_SEC_SPEC (15): a plain list of W secids, no counter or terminator (RE-1
 /// FUN_1803bac90; S: the r12 batch probe payload 5067017b001a is the DLL's reverse order of the

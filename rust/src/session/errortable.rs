@@ -29,6 +29,7 @@ pub(crate) fn login_error_text(code: i32) -> Option<&'static str> {
 /// docs/protocol/errors.md, D). EN resources are not present in the DLL (I), so the Russian
 /// text is the default; the language selector is not supported yet (I) and RU is used for any
 /// locale.
+#[cfg(test)]
 pub(crate) fn internal_error_text(code: i32) -> Option<&'static str> {
     Some(match code {
         0 => "Ошибка форматирования сообщения.",
@@ -104,6 +105,7 @@ pub(crate) fn internal_error_text(code: i32) -> Option<&'static str> {
 
 /// Renders the DLL `"{%d} %s"` form used for library errors (docs/protocol/errors.md, D);
 /// unknown codes are not formatted.
+#[cfg(test)]
 pub(crate) fn format_internal_error(code: i32) -> Option<String> {
     internal_error_text(code).map(|text| format!("{{{code}}} {text}"))
 }

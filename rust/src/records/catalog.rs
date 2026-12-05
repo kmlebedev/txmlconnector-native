@@ -104,11 +104,6 @@ impl Catalog {
         self.secs.len()
     }
 
-    /// The R_DATE value: Unix seconds at 00:00 of the trading day.
-    pub(crate) fn trade_date(&self) -> i64 {
-        self.trade_date
-    }
-
     /// Returns a security by its session-local id.
     pub(crate) fn security(&self, secid: u16) -> Option<&SecNew> {
         self.secs.get(&secid)
@@ -120,6 +115,7 @@ impl Catalog {
     }
 
     /// Returns a board dictionary record by its code.
+    #[cfg(test)]
     pub(crate) fn board_by_code(&self, code: &str) -> Option<&Board> {
         self.codes.get(code)
     }
