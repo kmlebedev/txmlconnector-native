@@ -1,0 +1,374 @@
+OK id=1 name="N" n=0
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=2 name="" n=0
+ERR XML syntax error on line 1: invalid sequence "--" not allowed in comments
+ERR XML syntax error on line 1: unexpected EOF
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid <![ sequence
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR xml: encoding "windows-1251" declared but Decoder.CharsetReader is nil
+ERR xml: encoding "windows-1251" declared but Decoder.CharsetReader is nil
+ERR xml: unsupported version "1.1"; only version 1.0 is supported
+OK id=1 name="" n=0
+ERR xml: encoding "latin1" declared but Decoder.CharsetReader is nil
+OK id=1 name="" n=0
+ERR xml: encoding "latin1" declared but Decoder.CharsetReader is nil
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected element name after <
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: unquoted or missing attribute value in element
+ERR XML syntax error on line 1: attribute name without = in element
+OK id=1 name="" n=0
+OK id=1 name="x" n=0
+ERR XML syntax error on line 1: invalid character entity &# (no semicolon)
+OK id=1 name="�" n=0
+ERR XML syntax error on line 1: illegal character code U+0000
+ERR XML syntax error on line 1: invalid character entity &amp (no semicolon)
+OK id=1 name="&<>\"'" n=0
+ERR XML syntax error on line 1: invalid character entity &b (no semicolon)
+OK id=1 name="a]]>b" n=0
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: invalid character entity &#;
+ERR XML syntax error on line 1: invalid character entity &#x;
+ERR XML syntax error on line 1: invalid character entity &#12 (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &;
+ERR XML syntax error on line 1: invalid character entity &a (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &#99999999999999999999;
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: expected element name after </
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+OK id=1 name="" n=0
+OK id=1 name="" n=1
+OK id=1 name="" n=1
+ERR XML syntax error on line 1: element <t> in space a closed by </t> in space b
+ERR XML syntax error on line 1: element <t> in space a closed by </t> in space ""
+ERR XML syntax error on line 1: element <t> in space  closed by </t> in space a
+ERR XML syntax error on line 1: unexpected end element </template>
+ERR EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: invalid XML name: 1template
+ERR XML syntax error on line 1: invalid XML name: 1name
+ERR XML syntax error on line 1: attribute name without = in element
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: expected attribute name in element
+OK id=1 name="a\tb" n=0
+OK id=1 name="a\tb" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected element name after <
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: invalid character entity &#x110000;
+ERR XML syntax error on line 1: illegal character code U+FFFE
+ERR XML syntax error on line 1: illegal character code U+FFFE
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: invalid character entity &# (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &# (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &#x (no semicolon)
+ERR XML syntax error on line 1: unexpected EOF
+OK id=2 name="" n=0
+ERR XML syntax error on line 1: invalid character entity &e;
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: invalid sequence "--" not allowed in comments
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR strconv.ParseInt: parsing "": invalid syntax
+OK id=7 name="" n=0
+OK id=5 name="" n=0
+ERR strconv.ParseInt: parsing "99999999999999999999": value out of range
+ERR strconv.ParseInt: parsing "-99999999999999999999": value out of range
+ERR strconv.ParseInt: parsing "1_0": invalid syntax
+ERR XML syntax error on line 1: unescaped < inside quoted string
+OK id=1 name="a]]>b" n=0
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: unexpected EOF in CDATA section
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+OK id=1 name="a\nb\rc" n=0
+ERR XML syntax error on line 3: invalid character entity & (no semicolon)
+ERR XML syntax error on line 3: unquoted or missing attribute value in element
+ERR XML syntax error on line 1: element <x> in space q closed by </x> in space ""
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: element <x> in space  closed by </x> in space q
+ERR XML syntax error on line 1: element <template> in space q closed by </template> in space p
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: element <x> closed by </y>
+ERR XML syntax error on line 1: element <y> closed by </template>
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+OK id=1 name="AB<" n=0
+ERR XML syntax error on line 1: invalid character entity &Amp;
+OK id=1 name="&amp;" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: element <template> closed by </b>
+ERR XML syntax error on line 1: element <template> closed by </market-defaults>
+ERR XML syntax error on line 1: element <template> closed by </b>
+ERR XML syntax error on line 1: element <b> closed by </template>
+ERR XML syntax error on line 1: element <template> closed by </instruments>
+ERR XML syntax error on line 1: element <b> closed by </template>
+ERR XML syntax error on line 1: element <market-defaults> closed by </template>
+ERR XML syntax error on line 1: element <template> closed by </b>
+ERR XML syntax error on line 1: element <template> closed by </b>
+ERR XML syntax error on line 1: element <market-defaults> closed by </instruments>
+ERR XML syntax error on line 1: element <b> closed by </template>
+ERR XML syntax error on line 1: element <template> closed by </b>
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after <
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+OK id=3 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=3 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=3 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=0 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=0 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+OK id=0 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 1: unexpected EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR EOF
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &- (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &- (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &- (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: invalid character entity &x;
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: expected attribute name in element
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unescaped ]]> not in CDATA section
+ERR XML syntax error on line 1: unexpected end element </instruments>
+ERR XML syntax error on line 1: unexpected end element </market-defaults>
+ERR XML syntax error on line 1: unexpected end element </instruments>
+ERR XML syntax error on line 1: unexpected end element </template>
+ERR XML syntax error on line 1: unexpected end element </market-defaults>
+ERR XML syntax error on line 1: unexpected end element </market-defaults>
+ERR XML syntax error on line 1: unexpected end element </template>
+ERR XML syntax error on line 1: unexpected end element </b>
+ERR XML syntax error on line 1: unexpected end element </instruments>
+ERR XML syntax error on line 1: unexpected end element </instruments>
+ERR XML syntax error on line 1: unexpected end element </market-defaults>
+ERR XML syntax error on line 1: unexpected end element </template>
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid sequence <!- not part of <!--
+ERR XML syntax error on line 1: invalid characters between </aid and >
+ERR XML syntax error on line 1: invalid characters between </:a and >
+ERR XML syntax error on line 1: invalid characters between </: and >
+ERR XML syntax error on line 1: invalid characters between </atext and >
+ERR XML syntax error on line 1: invalid characters between </idid and >
+ERR XML syntax error on line 1: invalid characters between </a and >
+ERR XML syntax error on line 1: invalid characters between </text and >
+ERR XML syntax error on line 1: invalid characters between </id and >
+ERR XML syntax error on line 1: invalid characters between </text and >
+ERR XML syntax error on line 1: invalid characters between </: and >
+ERR XML syntax error on line 1: invalid characters between </id and >
+ERR XML syntax error on line 1: invalid characters between </text and >
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: Г©
+ERR XML syntax error on line 1: invalid XML name: Г©
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: :Г©
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: Г©
+ERR XML syntax error on line 1: invalid XML name: Г©
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid XML name: -
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: invalid <![ sequence
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: expected /> in element
+ERR XML syntax error on line 1: invalid characters between </template and >
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: invalid XML name: Г©
+ERR XML syntax error on line 1: expected element name after <
+ERR XML syntax error on line 1: expected element name after </
+ERR XML syntax error on line 1: expected target name after <?
+ERR XML syntax error on line 1: invalid XML name: -
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: unexpected EOF
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR strconv.ParseInt: parsing "y": invalid syntax
+ERR strconv.ParseInt: parsing "q": invalid syntax
+ERR strconv.ParseInt: parsing "x": invalid syntax
+ERR XML syntax error on line 1: invalid character entity & (no semicolon)
+ERR margin template rate "q": decimal "q": strconv.ParseInt: parsing "q": invalid syntax
+OK id=1 name="" n=0
+OK id=1 name="" n=0
+ERR XML syntax error on line 1: unexpected EOF
+ERR XML syntax error on line 3: invalid character entity & (no semicolon)
+ERR strconv.ParseInt: parsing "1 2": invalid syntax

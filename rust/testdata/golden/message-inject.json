@@ -1,0 +1,36 @@
+{
+ "scenario": "message-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/message-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Messages": {
+     "Items": [
+      {
+       "Time": "2025-11-04T20:46:40Z",
+       "WallTime": "2025-11-04T23:46:40Z",
+       "Urgent": false,
+       "From": "TESTUSER",
+       "Text": "Test message text",
+       "Flags": 0
+      },
+      {
+       "Time": "2025-11-04T20:48:20Z",
+       "WallTime": "2025-11-04T23:48:20Z",
+       "Urgent": true,
+       "From": "TESTURGENT",
+       "Text": "Urgent message text",
+       "Flags": 1
+      }
+     ]
+    }
+   }
+  ]
+ ]
+}

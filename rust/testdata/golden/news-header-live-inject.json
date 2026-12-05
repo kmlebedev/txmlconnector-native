@@ -1,0 +1,23 @@
+{
+ "scenario": "news-header-live-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/news-header-live-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "NewsHeader": {
+     "ID": 15979127,
+     "Time": "2026-11-04T19:28:39Z",
+     "Source": "FINAM",
+     "Title": "Индекс МосБиржи не изменился по итогам торгов среды",
+     "Flag": 128
+    }
+   }
+  ]
+ ]
+}

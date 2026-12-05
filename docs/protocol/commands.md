@@ -69,6 +69,16 @@
   UTC+5, сервер МСК → −7200) — **S**.
 - В захвате при команде виден RQ_TIME (`C>S` type=50 и ответ) — **S**; это единственная из трёх
   команд, которая ходит в сеть.
+- Локальное время в нативных клиентах — **стенное время хоста** в его часовом поясе (Windows
+  `SYSTEMTIME` у DLL; Go `time.Now()` в `time.Local`) — **I**. Go определяет `Local` так: `$TZ`
+  (не задан → `/etc/localtime`; пусто или `UTC` → UTC; `:`-префикс, абсолютный путь или имя в
+  `/usr/share/zoneinfo`, `/usr/share/lib/zoneinfo`, `/usr/lib/locale/TZ`, `/etc/zoneinfo`), файл
+  TZif v1/v2/v3 и POSIX-строка из футера после последнего перехода; при любой ошибке — UTC. Rust-клиент
+  (`rust/src/client/localzone.rs`) повторяет это без зависимостей и сверен с Go на файлах Europe/Moscow,
+  Europe/Berlin, America/New_York, Australia/Sydney и на синтетических футерах (оракул
+  `rust/testdata/zoneinfo/oracle/main.go`) — **I** (сверка с Go `time`, не с DLL; **O** здесь — только оракул DLL). На Windows и при нечитаемой зоне хост
+  считается UTC (реестр Windows не читается); `ClientConfig.local_utc_offset_secs` переопределяет
+  поиск.
 
 ### `get_markets` — кэш RQ_STARTUP через рабочий поток
 

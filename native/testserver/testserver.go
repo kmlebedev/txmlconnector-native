@@ -170,6 +170,14 @@ func (s *Server) QueueMain(payload []byte) {
 	s.mu.Unlock()
 }
 
+// PendingMain returns the number of queued RQ_MAIN payload bytes (QueueMain and
+// AfterSubscribe) that the server has not answered yet.
+func (s *Server) PendingMain() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.pending)
+}
+
 // Handle sets a custom reply for a request type; fn gets the request payload
 // and returns the reply flags and payload.
 func (s *Server) Handle(reqType byte, fn func(payload []byte) (flags byte, reply []byte)) {

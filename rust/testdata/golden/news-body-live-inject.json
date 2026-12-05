@@ -1,0 +1,140 @@
+{
+ "scenario": "news-body-live-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/news-body-live-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "SecRate": {
+     "SecID": 7450,
+     "Value": 8047550
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15949,
+     "Value": 46880
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 16008,
+     "Value": 77570
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15947,
+     "Value": 47710
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15937,
+     "Value": 83180
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15987,
+     "Value": 17350
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15950,
+     "Value": 37670
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15957,
+     "Value": 22660
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 14472,
+     "Value": 26085
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 16000,
+     "Value": 10950
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 16011,
+     "Value": 58860
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 15954,
+     "Value": 26705
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 11885,
+     "Value": 666718
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 1020,
+     "Value": 20225000
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 13677,
+     "Value": 157963
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 2123,
+     "Value": 95470
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 1083,
+     "Value": 54410
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 3397,
+     "Value": 26695
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 3326,
+     "Value": 26695
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 561,
+     "Value": 4298
+    }
+   },
+   {
+    "SecRate": {
+     "SecID": 31582,
+     "Value": 7300
+    }
+   }
+  ]
+ ]
+}

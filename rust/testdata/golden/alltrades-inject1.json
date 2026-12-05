@@ -1,0 +1,234 @@
+{
+ "scenario": "alltrades-inject1",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/alltrades-inject1.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Trade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 9000000001,
+     "Time": "2026-11-03T20:53:20Z",
+     "WallTime": 1793750000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 30512,
+      "Scale": 2
+     },
+     "Quantity": 3,
+     "BuySell": 0,
+     "Period": 66,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 26,
+      "Board": 37,
+      "TradeNo": 9000000001,
+      "Time": 1793750000,
+      "Price": 30512,
+      "Quantity": 3,
+      "Flags": 1,
+      "Period": 66,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 9000000002,
+     "Time": "2026-11-03T20:53:21Z",
+     "WallTime": 1793750001,
+     "Millis": 1000,
+     "Price": {
+      "Units": 30513,
+      "Scale": 2
+     },
+     "Quantity": 10,
+     "BuySell": 78,
+     "Period": 83,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 26,
+      "Board": 37,
+      "TradeNo": 9000000002,
+      "Time": 1793750001,
+      "Price": 30513,
+      "Quantity": 10,
+      "Flags": 11,
+      "Period": 83,
+      "BuySell": 78,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 1234,
+      "Field2Long": 98765,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 379,
+     "Board": "TQBR",
+     "SecCode": "GAZP",
+     "TradeNo": 9000000003,
+     "Time": "2026-11-03T20:53:22.25Z",
+     "WallTime": 1793750002,
+     "Millis": 250,
+     "Price": {
+      "Units": 12345,
+      "Scale": 2
+     },
+     "Quantity": 7,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 777,
+     "HasOpenInterest": true,
+     "Raw": {
+      "SecID": 379,
+      "Board": 37,
+      "TradeNo": 9000000003,
+      "Time": 1793750002,
+      "Price": 12345,
+      "Quantity": 7,
+      "Flags": 468,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 777,
+      "Millis": 250,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 555555,
+      "Text": "REF12",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": "RUB"
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 4,
+     "Board": "TQBR",
+     "SecCode": "LKOH",
+     "TradeNo": 9000000004,
+     "Time": "2026-11-03T20:53:23Z",
+     "WallTime": 1793750003,
+     "Millis": 1000,
+     "Price": {
+      "Units": 654321,
+      "Scale": 1
+     },
+     "Quantity": 1,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 4,
+      "Board": 37,
+      "TradeNo": 9000000004,
+      "Time": 1793750003,
+      "Price": 654321,
+      "Quantity": 1,
+      "Flags": 32,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       11,
+       22,
+       33,
+       44
+      ],
+      "Currency": ""
+     }
+    }
+   },
+   {
+    "Trade": {
+     "SecID": 889,
+     "Board": "TQBR",
+     "SecCode": "",
+     "TradeNo": 9000000005,
+     "Time": "2026-11-02T21:00:00Z",
+     "WallTime": 1793664000,
+     "Millis": 1000,
+     "Price": {
+      "Units": 98,
+      "Scale": 0
+     },
+     "Quantity": 1000,
+     "BuySell": 0,
+     "Period": 0,
+     "OpenInterest": 0,
+     "HasOpenInterest": false,
+     "Raw": {
+      "SecID": 889,
+      "Board": 37,
+      "TradeNo": 9000000005,
+      "Time": 0,
+      "Price": 98,
+      "Quantity": 1000,
+      "Flags": 0,
+      "Period": 0,
+      "BuySell": 0,
+      "OpenInt": 0,
+      "Millis": 1000,
+      "Field2": 0,
+      "Field2Long": 0,
+      "Field4": 0,
+      "Text": "",
+      "Block20": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "Currency": ""
+     }
+    }
+   }
+  ]
+ ]
+}

@@ -1,0 +1,38 @@
+[package]
+name = "txmlconnector-native"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+repository = "https://github.com/kmlebedev/txmlconnector-native"
+description = "Pure Rust TRANSAQ (Finam) native client, wire-compatible with txmlconnector64.dll"
+keywords = ["transaq", "finam", "trading", "moex", "connector"]
+categories = ["api-bindings", "network-programming", "finance"]
+readme = "README.md"
+include = ["src/**", "README.md", "LICENSE", "Cargo.toml"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints.rust]
+# `txc_go_compare` enables the external-input comparison with Go (tools/, not packaged).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(txc_go_compare)"] }
+
+[features]
+serde = ["dep:serde"]
+# The test server uses `tokio::select!`.
+testserver = ["tokio/macros"]
+
+[dependencies]
+encoding_rs = "0.8.44"
+serde = { version = "1", features = ["derive"], optional = true }
+sha1 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["net", "time", "sync", "rt", "io-util"] }
+
+[dev-dependencies]
+txmlconnector-native = { path = ".", features = ["serde", "testserver"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+hex = "0.4"
+flate2 = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }

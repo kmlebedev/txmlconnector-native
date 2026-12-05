@@ -1,0 +1,42 @@
+{
+ "scenario": "position-sec-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/position-sec-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "ClientAccount": {
+     "ID": "TESTCLIEN",
+     "Type": "leverage",
+     "Currency": "RUB",
+     "Union": "",
+     "FortsAcc": "",
+     "Market": 1,
+     "Removed": false
+    }
+   },
+   {
+    "SecPosition": {
+     "Client": "TESTCLIEN",
+     "Union": "",
+     "SecID": 26,
+     "Market": 1,
+     "ShortName": "Сбербанк",
+     "SecCode": "SBER",
+     "SaldoIn": 30000000,
+     "SaldoMin": 0,
+     "Bought": 0,
+     "Sold": 0,
+     "Saldo": 30000000,
+     "OrdBuy": 0,
+     "OrdSell": 0
+    }
+   }
+  ]
+ ]
+}

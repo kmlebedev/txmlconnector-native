@@ -69,6 +69,13 @@ err = client.Run(ctx, native.RunOptions{RqDelay: 100 * time.Millisecond}, func(e
 XML-клиенты, написанные под DLL, используют `native.Connector` (тот же `connector.Connector`, что и
 Win32-адаптер `connector.New`), а XML-структуры команд и колбэков — пакет `commands`.
 
+## Rust-клиент
+
+Тот же нативный клиент на Rust — крейт [`rust/`](rust/README.md) (`txmlconnector-native`, без CGO и
+DLL): пример, отличия от Go и таблица соответствия тестов в [rust/README.md](rust/README.md).
+Эталон — Go-клиент; проверка — `make rust-verify` (golden-сверка с Go, fmt, clippy, тесты,
+`cargo publish --dry-run`). Релиз — тег `rust-v*` ([workflow](.github/workflows/rust-release.yml)).
+
 ## Состав
 
 | Путь | Что |
@@ -93,6 +100,8 @@ Win32-адаптер `connector.New`), а XML-структуры команд и
 
 ```bash
 make verify            # gofmt, vet, build, кросс-сборки CGO_ENABLED=0, go test -race ./...
+make rust-verify       # Rust-клиент (rust/): golden с Go, fmt, clippy, тесты, publish --dry-run
+make rust-golden       # перегенерировать golden-файлы Rust-клиента из Go
 make re-check          # готовность окружения RE (Ghidra/Wine/секреты), секреты не печатает
 make cabi cabi-test    # C ABI на текущей ОС (нужен C-компилятор)
 make cabi-conformance  # C5: сценарии против эталонной DLL

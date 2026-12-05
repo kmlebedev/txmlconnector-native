@@ -1,0 +1,30 @@
+name: rust-test
+
+on:
+  push:
+    paths: ['rust/**', 'native/**', 'Makefile', '.github/workflows/rust-test.yml']
+  pull_request:
+    paths: ['rust/**', 'native/**', 'Makefile', '.github/workflows/rust-test.yml']
+
+jobs:
+  rust:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make rust-verify
+      # Not yet published: there is no baseline release to compare with. Drop
+      # continue-on-error after the first release (0.1.0).
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
+        continue-on-error: true
+        with:
+          package: txmlconnector-native
+          manifest-path: rust/Cargo.toml

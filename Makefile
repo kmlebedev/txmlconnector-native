@@ -10,7 +10,7 @@ TXC_DLL     ?= txmlconnector64-$(TXC_VERSION).dll
 ## writable, so the targets fall back to a repository-local cache.
 VERIFY_GOCACHE = GOCACHE="$${GOCACHE:-$(CURDIR)/.cache/go-build}"
 
-.PHONY: help compile test vet fmt-check verify cross re-check re-check-full re-selftest \
+.PHONY: help rust-verify rust-golden compile test vet fmt-check verify cross re-check re-check-full re-selftest \
 	dll-sha dll-inventory dll-exports \
 	cabi cabi-so cabi-dylib cabi-zig cabi-test cabi-live-test cabi-conformance
 
@@ -114,3 +114,26 @@ cabi-test: cabi ## Portable dlopen/LoadLibrary ABI test (all 9 exports, error pa
 cabi-conformance: cabi ## C5: replay cabi_scenarios.json and compare with the reference DLL byte-for-byte.
 	$(CC) -I cmd/connector/include -o bin/abi_conformance cmd/connector/testdata/abi_conformance.c
 	$(CABI_TEST_ENV) ./bin/abi_conformance $(CABI_TEST_LIB) cmd/connector/testdata/cabi_scenarios.json
+
+# Pinned toolchain (rust/rust-toolchain.toml): put its bin dir first in PATH so a
+# non-rustup cargo/rustc earlier in PATH (e.g. Homebrew) cannot shadow it; fail
+# loudly if it is missing or the resolved rustc is not the pinned version.
+RUST_TOOLCHAIN ?= 1.100.1
+rust-golden: ## Regenerate the Go goldens of the Rust parity tests (rust/testdata/golden).
+	$(VERIFY_GOCACHE) RUSTGOLDEN=update go test -count=1 -run TestRustGolden ./native
+
+rust-verify: ## Rust crate: Go golden check, fmt, clippy, tests, docs (-D warnings), publish dry-run (pinned toolchain).
+	$(VERIFY_GOCACHE) RUSTGOLDEN=check go test -count=1 -run TestRustGolden ./native
+	@set -e; \
+	rustc_path=$$(rustup which --toolchain $(RUST_TOOLCHAIN) rustc 2>/dev/null) || { \
+		echo "rust-verify: toolchain $(RUST_TOOLCHAIN) not found (is rustup installed?). Run: rustup toolchain install $(RUST_TOOLCHAIN) -c rustfmt -c clippy" >&2; exit 1; }; \
+	export PATH="$$(dirname "$$rustc_path"):$$PATH"; \
+	case "$$(rustc --version)" in "rustc $(RUST_TOOLCHAIN) "*) ;; *) \
+		echo "rust-verify: expected rustc $(RUST_TOOLCHAIN), got $$(rustc --version)" >&2; exit 1;; esac; \
+	rustc --version; cargo --version; \
+	cd rust; \
+	cargo fmt --check; \
+	cargo clippy --all-targets --all-features -- -D warnings; \
+	cargo test --all-features; \
+	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features; \
+	cargo publish --dry-run --allow-dirty

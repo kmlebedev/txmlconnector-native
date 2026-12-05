@@ -23,6 +23,7 @@ gRPC-клиент, AI-терминал, Docker и деплой остались 
 | [README.md](README.md) | состав, пример, команды |
 | [docs/dll-update.md](docs/dll-update.md) | runbook обновления под новую DLL |
 | [tools/re/README.md](tools/re/README.md) | RE-1…RE-4: Ghidra, прокси, оракул DLL, живая проверка — читать перед любой RE-задачей |
+| [rust/README.md](rust/README.md) | Rust-клиент (`rust/`, крейт `txmlconnector-native`): пример, отличия от Go, соответствие тестов; golden-сверка с Go — `make rust-verify` |
 | [docs/protocol/](docs/protocol/) | восстановленный протокол со статусами S/O/D/I; [coverage.md](docs/protocol/coverage.md) — матрица покрытия |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | контракт DLL и C ABI, приёмка `cmd/connector` |
 | [docs/ROADMAP-GO.md](docs/ROADMAP-GO.md) | этапы M1–M7 и статус |
@@ -101,6 +102,7 @@ gRPC-клиент, AI-терминал, Docker и деплой остались 
 
 ```bash
 make verify        # gofmt -l (tracked), go vet, go build, кросс-сборки CGO_ENABLED=0, go test -race ./...
+make rust-verify   # если менялся native/ или rust/: golden с Go, fmt, clippy, тесты Rust-клиента
 make re-check      # окружение RE
 make re-selftest   # Python-модель протокола
 make cabi-test     # если менялся cmd/connector (нужен C-компилятор)

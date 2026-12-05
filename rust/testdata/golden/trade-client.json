@@ -1,0 +1,66 @@
+{
+ "scenario": "trade-client",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "../rust/testdata/golden/inputs/client-snapshot.hex",
+ "subscribe": [],
+ "mains": [
+  "../rust/testdata/golden/inputs/trade-client.hex"
+ ],
+ "load": [
+  {
+   "ClientAccount": {
+    "ID": "TESTCLIEN",
+    "Type": "leverage",
+    "Currency": "RUB",
+    "Union": "",
+    "FortsAcc": "",
+    "Market": 1,
+    "Removed": false
+   }
+  }
+ ],
+ "batches": [
+  [
+   {
+    "ClientTrade": {
+     "SecID": 26,
+     "Board": "TQBR",
+     "SecCode": "SBER",
+     "TradeNo": 2222,
+     "OrderNo": 3333,
+     "Client": "TESTCLIEN",
+     "Union": "",
+     "BrokerRef": "TESTCLIEN",
+     "SettleCode": "TESTCLIEN",
+     "TradeType": 66,
+     "BuySell": 1,
+     "Time": 10000,
+     "Price": {
+      "Units": 1,
+      "Scale": 2
+     },
+     "Value": {
+      "Units": 5555,
+      "Scale": 2
+     },
+     "Comission": {
+      "Units": 6666,
+      "Scale": 2
+     },
+     "Quantity": 4444,
+     "Items": 4444,
+     "CurrentPos": 0,
+     "Yield": {
+      "Units": 0,
+      "Scale": 0
+     },
+     "AccruedInt": {
+      "Units": 0,
+      "Scale": 2
+     },
+     "Bypass": 1
+    }
+   }
+  ]
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "scenario": "news-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/news-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "NewsHeader": {
+     "ID": 1001,
+     "Time": "2025-11-04T23:46:40Z",
+     "Source": "TESTNEWSSOURCE",
+     "Title": "Test news title",
+     "Flag": 0
+    }
+   },
+   {
+    "NewsHeader": {
+     "ID": 2002,
+     "Time": "2025-11-04T23:48:20Z",
+     "Source": "TESTNEWSSOURCE",
+     "Title": "Upload news title",
+     "Flag": 0
+    }
+   }
+  ]
+ ]
+}

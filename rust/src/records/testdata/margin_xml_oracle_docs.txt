@@ -1,0 +1,374 @@
+<template id="1" name="N" long="1.5"/>
+<!> <template id="1"/>
+<!>"<template id="1"/>
+<!"x>"<template id="1"/>
+<!DOCTYPE x "a>b"><template id="1"/>
+<!DOCTYPE x [<!ENTITY e "a>b"> <!-- c > d --> <!ELEMENT t ANY>]><template id="2"/>
+<template id="1"><!-- a ---></template>
+<template id="1"><!---></template>
+<template id="1"><!----></template>
+<template id="1"><!-x--></template>
+<template id="1"><![CDAT[x]]></template>
+<template id="1"><![CDATA[x]]></template>
+<?xml-stylesheet encoding="koi8-r"?><template id="1"/>
+<?xml version="1.0" xencoding=1 encoding="windows-1251"?><template id="1"/>
+<?xml version="1.0" encoding="windows-1251"?><template id="1"/>
+<?xml version="1.1"?><template id="1"/>
+<?xml?><template id="1"/>
+<?xml  encoding="latin1"?><template id="1"/>
+<?XML encoding="latin1"?><template id="1"/>
+<template id="1"><?xml encoding="latin1"?></template>
+<template id="1" a:long="2" long="3"/>
+<template id="1" long="3" a:long="2"/>
+<template id="1" xmlns:long="9"/>
+<template id="1" :long="9"/>
+<template id="1" long:="9"/>
+<template id="1" a:b:long="9"/>
+<a:b:template id="1"/>
+<template id="1" long='4'/>
+<template id="1" long=4/>
+<template id="1" long/>
+<template id="1"long="4"/>
+<template id="1" long="4"name="x"/>
+<template id="1" name="a&#x41;&#65;&#X41;"/>
+<template id="1" name="&#xD800;"/>
+<template id="1" name="&#0;"/>
+<template id="1" name="&amp"/>
+<template id="1" name="&amp;&lt;&gt;&quot;&apos;"/>
+<template id="1" name="a&b"/>
+<template id="1" name="a]]>b"/>
+<template id="1">a]]>b</template>
+<template id="1">a & b</template>
+<template id="1">a &#65; b</template>
+<template id="1">&#;</template>
+<template id="1">&#x;</template>
+<template id="1">&#12a;</template>
+<template id="1">&;</template>
+<template id="1">&a b;</template>
+<template id="1">&#99999999999999999999;</template>
+<template id="1"></template>trailing & junk
+<template id="1"/><<
+<template id="1"></template >
+<template id="1"></ template>
+<template id="1"><x></x ></template>
+<template id="1"><x/ ></template>
+<template id="1"><x / ></template>
+<template id="1"><x a="1" a="2"/></template>
+<template id="1"><instruments><instr seccode="A" mkt="1"/></instruments></template>
+<t:template id="1"><x:instruments><y:instr seccode="A" mkt="1"/></x:instruments></t:template>
+<a:t id="1"></b:t>
+<a:t id="1"></t>
+<t id="1"></a:t>
+</template>
+just text
+<template id="1">
+<template id="1" name="x
+<1template id="1"/>
+<template id="1" 1name="x"/>
+<template id="1" na%me="x"/>
+<template id="1" n.a-me="x"/>
+<tem<plate id="1"/>
+<template id="1" name="a	b"/>
+<template id="1" name="a&#9;b"/>
+<template	id="1"/>
+<template id="1"/ >
+< template id="1"/>
+<template id = "1" />
+<template id="1"><x y="&#x10FFFF;"/></template>
+<template id="1"><x y="&#x110000;"/></template>
+<template id="1"><x y="&#xFFFE;"/></template>
+<template id="1">&#xFFFE;</template>
+<template id="1">&#x0041;</template>
+<template id="1">&#x00000000041;</template>
+<template id="1">&#+65;</template>
+<template id="1">&#-65;</template>
+<template id="1">&#x+41;</template>
+<!DOCTYPE template [ <!ENTITY e "x> ]><template/>
+<!DOCTYPE><template id="2"/>
+<!DOCTYPE template [<!ENTITY e "v">]><template id="1" name="&e;"/>
+<template id="1"><!DOCTYPE x></template>
+<template id="1">text<!DOCTYPE x>more</template>
+<!-- c --><!-- d --><template id="1"/>
+<!--x--y--><template id="1"/>
+<template id="x"/>
+<template id=" "/>
+<template id=" 7 "/>
+<template id="+5"/>
+<template id="99999999999999999999"/>
+<template id="-99999999999999999999"/>
+<template id="1_0"/>
+<template id="1"><x y="a<b"/></template>
+<template id="1" name="a]]>b">a]]b</template>
+<template id="1">a]]>b</template>
+<template id="1">a]]]>b</template>
+<template id="1"><![CDATA[a]]></template>
+<template id="1"><![CDATA[a
+<template id="1"><?pi x
+<template id="1"><!-- x
+<template id="1" name="a\nb&#13;c"/>
+<template id="1">\n\n  a & b\n</template>
+<template id="1">\n<x a="1"\n b=/>\n</template>
+<template id="1" xmlns:q="u"><q:x></x></template>
+<template id="1" xmlns:q="u"><q:x></q:x></template>
+<template id="1" xmlns="u"><x></x></template>
+<template id="1" xmlns="u"><x></q:x></template>
+<q:template id="1" xmlns:q="u"></p:template>
+<?xml version='1.0' encoding='UTF-8'?>\n<template id="1"/>
+<?xml version="1.0" encoding=utf-8 ?><template id="1"/>
+<template id="1"><x></y></template>
+<template id="1"><x/><y></template>
+<template id="1">a<</template>
+<template id="1"><</template>
+<template id="1" name="&#x41;&#66;&lt;"/>
+<template id="1" name="&Amp;"/>
+<template id="1" name="&amp;amp;"/>
+<template id="1">&#x1F600;</template>
+<template id="1"><market-defaults></market-defaults>/>text<!DOCTYPE x [<!ENTITY e "v">]></b></template>
+<template id="1"></market-defaults>[</template>=]</]"&lt;<instruments></template>
+<template id="1"> </b></template>
+<template id="1">"	aé<b>=<b>'/>""/</template>
+<template id="1"><!-- - --></instruments></template>
+<template id="1"><template id="1"><b>//>]</template>
+<template id="1"><template id="1"><market-defaults>[</template>
+<template id="1"></b><a:instr seccode="B" mkt="2"/>"id<!<?</template></market-defaults><instr seccode="A" mkt="1"/></market-defaults></b> </template>
+<template id="1">?</b><!&x;<instr seccode="A" mkt="1"/><?</template>
+<template id="1">&lt;&amp;id<market-defaults>&lt;</instruments></template>
+<template id="1"><market id="3" long="1.5"/><b> </template>
+<template id="1"></b>	<a:instr seccode="B" mkt="2"/> -&lt;</template>
+<template id="1"><market id="3" long="1.5"/>?<]]></template>
+<template id="1"><<b></market-defaults>&<a:instr seccode="B" mkt="2"/><! &!]]>]<!DOCTYPE x [<!ENTITY e "v">]></template>
+/ <<market id="3" long="1.5"/>&#x41;
+<</<!&amp;</instruments>><template id="1">
+<template id="1">&amp;<</template>
+ &amp;=]<<instr seccode="A" mkt="1"/>
+<template id="1">><b>/<!DOCTYPE x [<!ENTITY e "v">]><<?é<![CDATA[z]]>><!-- - --></template>
+<<!-- - --><template id="1">]]><instr seccode="A" mkt="1"/> <b>
+<template id="1">-?:&#65;<<!--c-->"</template>
+<&lt;é&#x41;&amp;<market id="3" long="1.5"/>
+<template id="1">! &lt;<b><!--c--><>&x;?/</template>
+<template id="1">&lt;	<!DOCTYPE x [<!ENTITY e "v">]><?pi d?>é<<template id="1"/>text<!DOCTYPE x>:a</template>
+<template id="1"><instr seccode="A" mkt="1"/></template>
+<template id="1"><market id="3" long="1.5"/></template>
+<template id="1"><?xml version="1.0"?></template>
+<template id="1">text</template>
+<template id="1"> :<!DOCTYPE x [<!ENTITY e "v">]>&#x41;<!<?pi d?></template>
+<template id="1"><instr seccode="A" mkt="1"/></template><?pi d?><?xml version="1.0"?><b>&lt;/>&amp;text" </template>
+<template id="1">&#x41;</template><?a!<![CDATA[z]]>text</template>
+<template id="1"/>a
+<template id="1"><a:instr seccode="B" mkt="2"/>&lt;&amp;></template>
+<template id="1">&lt;--é</template>
+<template id="1"><?xml version="1.0"?>!é<template id="1"/></template>
+<template id="1"> /</template>
+é<instr seccode="A" mkt="1"/>text<market-defaults>id</template>
+<template id="1">text?</template>[&lt;&#x41;<!DOCTYPE x> </template>
+&#65;'<market id="3" long="1.5"/></market-defaults>a
+<template id="1">"]</template><market id="3" long="1.5"/><!DOCTYPE x><a:instr seccode="B" mkt="2"/><b><?</instruments></template>
+<template id="1">"</template>
+?<market id="3" long="1.5"/>&<a:instr seccode="B" mkt="2"/>text &lt;é
+<template id="1">étext??]</template>
+<template id="1">/<!DOCTYPE x>'=</template>
+<template id="1"><!DOCTYPE x></template>
+<market id="3" long="1.5"/>&lt;</template>é&=&#x41;&#x41;</instruments>
+&#x41;<?xml version="1.0"?><template id="1"/><![CDATA[z]]><!
+<!--c--><instr seccode="A" mkt="1"/><?xml version="1.0"?>
+<!-- - --><instr seccode="A" mkt="1"/>]]><?pi d?>&#x41;&
+<a:instr seccode="B" mkt="2"/><template id="1"/>&#x41;a<!--c--><?&#65;<instruments>id
+<template id="1"><instr seccode="A" mkt="1"/></template>
+<?xml version="1.0"?>&lt;id<instr seccode="A" mkt="1"/>
+<template id="1"><!--c-->&#65;/><market id="3" long="1.5"/></template>
+é]<instr seccode="A" mkt="1"/><<market-defaults>&amp;
+<instruments></instruments>a<market id="3" long="1.5"/><b><'&#65; <!--c-->-
+/>text<!--c-->&#x41;<instr seccode="A" mkt="1"/><?<instr seccode="A" mkt="1"/><![CDATA[z]]>
+<template id="1"> </template>
+<template id="1">&#x41;</template>
+<template id="1"/> /></b>&x;]]><market id="3" long="1.5"/>:/>
+<template id="1">=/</template></b></market-defaults>:<market-defaults>/><!-- - --><!-- - -->: </template>
+-<!--c--><b></b>&#65;<!"?id<market-defaults><?xml version="1.0"?>
+<template id="1">><template id="1"/></template>
+<instr seccode="A" mkt="1"/>//</b>
+<template id="1"><!--c-->/>text></template>
+&lt;<market-defaults><b><b>	&#x41;&#x41;é<market-defaults>-
+<market-defaults><template id="1"/>id[&#65;<?xml version="1.0"?> [-<market id="3" long="1.5"/>[<!--c-->
+<
+ <market-defaults>!<!</template>"<![CDATA[z]]>"é!!<a:instr seccode="B" mkt="2"/>
+<template id="1"><market-defaults><!&#65;</template>"<template id="1"/></template>id<template id="1"><!-- - -->!</template>
+/<market-defaults><!DOCTYPE x [<!ENTITY e "v">]><a:instr seccode="B" mkt="2"/><b>/</b>
+<b><?pi d?>
+<template id="1"><!</<market id="3" long="1.5"/>]</instruments></ /<?xml version="1.0"?></template>
+id<!DOCTYPE x>[<?:	&x;</instruments><a:instr seccode="B" mkt="2"/>"
+<market-defaults>/<template id="1">é
+<!=&#65;<b>'
+<template id="1"><a:instr seccode="B" mkt="2"/>'texta!<!é<template id="1"/>]</template>
+a&#x41;text&#65;
+ &amp;[
+[
+<!DOCTYPE x><!--c-->/>	<!-- - -->
+/
+' -&#x41;<?pi d?>-<?pi d?>&lt;id
+&#x41;&#65;
+<?xml version="1.0"?>&#x41;
+>/?/
+&lt; = <!DOCTYPE x>/>
+>-&lt;
+<![CDATA[z]]>id
+&lt;/<?<market id="3" long="1.5"/>"</b>
+<template id="1">=]<?<template id="1"/></template>
+<template id="1"> <market id="3" long="1.5"/>id&amp;<a:instr seccode="B" mkt="2"/><?</template>
+<template id="1"><?	<instruments>&#x41;<?pi d?></template>
+<template id="1">?<![CDATA[z]]><?<<b>'	<!DOCTYPE x [<!ENTITY e "v">]><!--c--><b><instruments><!DOCTYPE x></template>
+<template id="1">&#x41;?]<?</b><[/></template>
+<template id="1"><instr seccode="A" mkt="1"/>&amp;<?<![CDATA[z]]><!--c--><market-defaults> </template>
+<template id="1"> <?xml version="1.0"?><?</template>
+?<?&lt;a&x;</b><!--c-->
+<template id="1"><instruments><?pi d?><?<market-defaults>-<!-- - --><!-- - --><template id="1"/><?</market-defaults>	</template>
+<template id="1">/><?</instruments><</</b></market-defaults>!é<market id="3" long="1.5"/></template>&lt;</template>
+<template id="1">]<?<template id="1"><!DOCTYPE x [<!ENTITY e "v">]>/>]]></template>
+</<instruments>]]><template id="1"></instruments><b><instruments>	<template id="1"><a:instr seccode="B" mkt="2"/><
+>- <?pi d?>'</?
+</</instruments>&x;<b>&#x41;<market id="3" long="1.5"/>
+<template id="1"></[<?pi d?>=é</template>
+<template id="1"><?pi d?>:</&a</template>
+<template id="1">&lt;<template id="1"/>aid</<instruments><?xml version="1.0"?><?<market-defaults><template id="1"/>&x;</template>
+<template id="1"></<b></instruments>&#65;"&lt;</template>
+<template id="1"></<![CDATA[z]]>?<a:instr seccode="B" mkt="2"/>	=</template>
+<template id="1"><!DOCTYPE x [<!ENTITY e "v">]><//>&x;!id	 !</b>:</template>
+</</template><template id="1"/>&#65;'<!DOCTYPE x [<!ENTITY e "v">]>
+</]]><?pi d?>]
+<template id="1"><template id="1"></>&amp;&#x41;&x;<b>&x;<!<?pi d?></template>
+&!text<?xml version="1.0"?>=!&#65;
+<template id="1"><template id="1"/>&</instruments></b></market-defaults>&lt;</template>
+=text&&x;/>-<instr seccode="A" mkt="1"/>&#x41;<!DOCTYPE x [<!ENTITY e "v">]>/><market id="3" long="1.5"/>id
+&-&amp;']]]>/>é
+<template id="1"><![CDATA[z]]>&-</template>
+<template id="1"><!--c-->&</template>
+<template id="1"><?xml version="1.0"?>id&-<&amp;/text</template>
+<template id="1">a<instruments>&<template id="1">[>text<instr seccode="A" mkt="1"/>&]<!DOCTYPE x></</template>
+<template id="1"><template id="1">&"</template>
+&</b><?pi d?><?xml version="1.0"?>&#65;<template id="1"/>	]]>&lt;
+&<?<!DOCTYPE x [<!ENTITY e "v">]>"&amp;</market-defaults></market-defaults> </
+&<instr seccode="A" mkt="1"/>//<?xml version="1.0"?><market id="3" long="1.5"/>
+<?xml version="1.0"?>"&x;!?
+[-text<market-defaults>?!&x;'/>]<template id="1"/><
+&#65;[&x;textid<?/<
+&x;]/><!DOCTYPE x>
+&x;"<!--c--><?pi d?><market-defaults>]]><instruments><b> /]
+<template id="1">"<!--c--><market-defaults><b><market-defaults>&amp;&x;?[</b>"<market id="3" long="1.5"/></template>
+<!DOCTYPE x [<!ENTITY e "v">]><![CDATA[z]]><!--c-->&x;<!DOCTYPE x>=-?<market-defaults><b> </
+<template id="1"><!--c-->é<a:instr seccode="B" mkt="2"/><a:instr seccode="B" mkt="2"/><market-defaults><instr seccode="A" mkt="1"/>&x;<?pi d?></template>
+<template id="1">=&x;//>id</market-defaults></b>
+&x;<market-defaults>&#65;<![CDATA[z]]>a</<!DOCTYPE x>/?<?pi d?>
+<template id="1">]:<template id="1">&x;text&lt;</instruments></template>
+ &x;[</template>&"['
+	<!DOCTYPE x [<!ENTITY e "v">]><!--c-->a! <a&amp;
+<template id="1"><text<instr seccode="A" mkt="1"/>'/<?xml version="1.0"?></template>
+<template id="1"><id</b></b><b>a<!</template>
+<template id="1"><!DOCTYPE x [<!ENTITY e "v">]>="<a</template></b><market-defaults><&#65;</template>
+<template id="1">"<a&#65;?-</</template>
+<template id="1"><template id="1">&amp;<:</template>
+-<a<![CDATA[z]]>&
+<template id="1"><market id="3" long="1.5"/>&lt;[<b><id</market-defaults><?<</template>
+<template id="1">'<?xml version="1.0"?><:&&x; 	a</instruments>"</template>
+<template id="1"><!-- - --><!DOCTYPE x><?pi d?><text</template>
+<template id="1"> <text<!DOCTYPE x [<!ENTITY e "v">]>&lt;<!DOCTYPE x [<!ENTITY e "v">]></template>
+<template id="1"><text<market-defaults><!DOCTYPE x [<!ENTITY e "v">]></template>>[<![CDATA[z]]></template>
+<template id="1"><template id="1"/>]]><!--c--><![CDATA[z]]><![CDATA[z]]><market id="3" long="1.5"/>é</template>
+<template id="1">]]><market-defaults><!--c--><!-- - --><b><?xml version="1.0"?><b><?xml version="1.0"?><?&</template>
+:<!DOCTYPE x [<!ENTITY e "v">]><market-defaults><![CDATA[z]]>]]>:
+<template id="1">]]> </template>
+<template id="1">]]><market-defaults><![CDATA[z]]></template>
+<!-- - -->]]>
+<template id="1"><instr seccode="A" mkt="1"/>/>&#x41;!]]>"</template>
+<template id="1"> <a:instr seccode="B" mkt="2"/>text>text]]><!DOCTYPE x [<!ENTITY e "v">]>=id<?pi d?><market-defaults><template id="1"/></template>
+a<![CDATA[z]]>]]><instruments><market-defaults>:]</instruments>"</instruments>
+<template id="1">>text<market-defaults>[]]><![CDATA[z]]><!DOCTYPE x><?xml version="1.0"?>:</template></template>
+<template id="1">]]><!-- - --></template>
+]]> /<!DOCTYPE x [<!ENTITY e "v">]>"<?xml version="1.0"?>":'&#x41;<!DOCTYPE x>/
+:[<?pi d?></instruments>é</b></template><template id="1"><instr seccode="A" mkt="1"/><?pi d?><market id="3" long="1.5"/>
+</market-defaults>//&lt;<!DOCTYPE x> <instruments>"é<?xml version="1.0"?>id]]>
+&#x41;	</instruments><!--c-->
+a</template>
+</market-defaults><b><]]>["idé<b><market id="3" long="1.5"/>
+</market-defaults><![CDATA[z]]><!<&#65;<instr seccode="A" mkt="1"/><template id="1"/>
+[[</template><template id="1"/>]]>-é
+<!--c--></b></instruments><instr seccode="A" mkt="1"/>"&lt;
+//]</instruments>
+/<!--c-->><!DOCTYPE x>:/>&#65;</instruments><instr seccode="A" mkt="1"/>]
+</market-defaults>
+<!DOCTYPE x [<!ENTITY e "v">]></template><market id="3" long="1.5"/><!-- - -->&&#65;
+<template id="1">	a<!-<template id="1"><b>&#65;</template>
+[<!-<![CDATA[z]]>&<template id="1"><?pi d?>
+<template id="1"><!-<template id="1"><b>[</template>&#x41;<instruments><![CDATA[z]]></template>
+atext<!-é<a:instr seccode="B" mkt="2"/>"!</market-defaults>
+/'<!DOCTYPE x><?pi d?>/>text>/><!-<!--c-->
+"<!- </market-defaults><![CDATA[z]]>
+<!- <?
+<template id="1"><!-/>a<market id="3" long="1.5"/> &<!DOCTYPE x></template>
+<template id="1"><!-<instruments>>	</market-defaults>/>/>&amp;&amp;</template>
+'&amp;<instruments>:	a"<!-	&lt;]]>
+<template id="1"><!DOCTYPE x><!-<!&<<!--c-->"é</template>
+<?pi d?>é>?<!-<market-defaults><!DOCTYPE x> <template id="1"/>&lt;
+<template id="1"><!-- - --> ></aid"</template>
+<?xml version="1.0"?></:a<instr seccode="A" mkt="1"/>]]><![CDATA[z]]>
+<?pi d?></:<template id="1"/>
+<template id="1">?a<market-defaults>&#x41;	</atext<market id="3" long="1.5"/></market-defaults></template>
+</idid&#65;&#65;</instruments><template id="1"/><?xml version="1.0"?>&amp;<!DOCTYPE x>
+<template id="1">&amp;<instr seccode="A" mkt="1"/><?pi d?></a	?]<<template id="1"/></template>
+<template id="1"><a:instr seccode="B" mkt="2"/>?</text<!DOCTYPE x [<!ENTITY e "v">]><a:instr seccode="B" mkt="2"/>aé</template>
+&#x41;</id[!]><market id="3" long="1.5"/><?pi d?><template id="1"/>/>
+<?pi d?><!DOCTYPE x></text&amp;<b>text<market id="3" long="1.5"/><template id="1"/>é<!
+</:<template id="1"/>/>&x;/>
+&lt;</id<!--c--></<!DOCTYPE x [<!ENTITY e "v">]>&lt;!</</b>&x;<template id="1"/>
+<template id="1"></text<market-defaults>"<!--c--><?</template>
+<template id="1"><market-defaults></-</template>
+</é<instruments></market-defaults><!-- - -->
+<?é<b>&lt;</<instr seccode="A" mkt="1"/>&	id<market id="3" long="1.5"/>/
+<-<?xml version="1.0"?>&x;[<!-- - --></</<!-- - -->?
+<template id="1"><?:é<![CDATA[z]]>&lt;<a:instr seccode="B" mkt="2"/><!DOCTYPE x>/><?xml version="1.0"?><![CDATA[z]]></template>
+<template id="1"><market id="3" long="1.5"/><?xml version="1.0"?><-</template></template>
+>!'</-"
+<-'/
+&lt;</é<!<instruments><a:instr seccode="B" mkt="2"/>
+/<?pi d?>:<?é <&lt;<!-- - --><!--c--><?pi d?>>
+<template id="1"><b><- <</&<!DOCTYPE x>&amp;</template>
+<-&amp;&&amp;
+<template id="1">	:<?pi d?>/>><a:instr seccode="B" mkt="2"/>:<![<b></template>
+<template id="1">&amp;<!-- - -->/<instr seccode="A" mkt="1"/><![CDATA[z]]><![<!-- - -->=&x;</b></template>
+?<![<![CDATA[z]]><b></template>!<market id="3" long="1.5"/>"
+<![<!-- - --></b>
+<template id="1"><!-- - --><![<!-- - --><instr seccode="A" mkt="1"/><!DOCTYPE x [<!ENTITY e "v">]><market-defaults>]=</template>
+<!DOCTYPE x [<!ENTITY e "v">]>&amp;><![]&amp;'<!-- - -->
+<![</b>&x;</market-defaults>&
+<template id="1"><template id="1"/><?xml version="1.0"?><?pi d?> <![</template>
+<template id="1">[<!DOCTYPE x>id<![:<!--c--><b></template>
+<template id="1">/"&#65;<![</template><!</instruments>  <b></template>
+<template id="1"> &lt;&#65;<![</template>
+<![&x;<instr seccode="A" mkt="1"/>></market-defaults>'<?xml version="1.0"?>é&x;&amp;<
+<template id="1"><:/-&#x41;&x;']<?xml version="1.0"?>/</template>
+<template id="1"><a/<?xml version="1.0"?></template>
+<a/&#65;<instruments>
+<id/<!DOCTYPE x [<!ENTITY e "v">]>&#65;<?xml version="1.0"?>!<!é]</template><!-- - -->
+a<!<template id="1"/>&lt;<:/<!DOCTYPE x [<!ENTITY e "v">]><b></market-defaults>
+<template id="1"><a/</template>
+<template id="1"></template x>
+<??><template id="1"/>
+<?é x?><template id="1"/>
+< ?x?><template id="1"/>
+<template id="1"></&
+<?[
+<-'
+<template id="1"/><text<?"
+<template id="1">&
+<template id="x"><a></b></template>
+<template id="x" id="1"/>
+<template id="1" id="x"/>
+<template id="1"><market-defaults><market id="x"/></market-defaults><instruments><instr mkt="y"/></instruments></template>
+<template id="1"><instruments><instr mkt="y"/></instruments><market-defaults><market id="x"/></market-defaults></template>
+<template id="1"><instrclass-defaults><class mkt="q" letter="Y"/></instrclass-defaults><a></b></template>
+<template id="1" long="zz"><market-defaults><market id="x"/></market-defaults></template>
+<template id="1" long="zz"><x>&</x>
+<template id="1"><market-defaults><market long="q"/></market-defaults><instruments><instr long="w"/></instruments></template>
+<template id="1"><x id="zz"/><market-defaults><sub><market id="zz"/></sub></market-defaults></template>
+<template id="1"><!DOCTYPE x <!-- c -- d -->></template>
+<template id="1"><!DOCTYPE x <!-- c -- d --></template>
+<template id="1">\n<instruments>\n<instr mkt="q&"/></instruments></template>
+<template id=" 1 "><instruments><instr mkt="1 2"/></instruments></template>

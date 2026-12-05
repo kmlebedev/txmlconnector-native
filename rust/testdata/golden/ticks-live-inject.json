@@ -1,0 +1,38 @@
+{
+ "scenario": "ticks-live-inject",
+ "startup": "records/testdata/startup-demo.hex",
+ "snapshot": "records/testdata/main1-demo.hex.gz",
+ "subscribe": [],
+ "mains": [
+  "records/testdata/ticks-live-inject.hex"
+ ],
+ "load": [],
+ "batches": [
+  [
+   {
+    "Ticks": {
+     "Items": [
+      {
+       "Symbol": {
+        "Board": "",
+        "SecCode": ""
+       },
+       "Board": "",
+       "SecID": 2412,
+       "TradeNo": 18027673956,
+       "Time": "2026-11-05T07:56:35Z",
+       "Price": {
+        "Units": 0,
+        "Scale": 0
+       },
+       "Quantity": 45,
+       "Period": 78,
+       "BuySell": 66,
+       "OpenInterest": null
+      }
+     ]
+    }
+   }
+  ]
+ ]
+}
