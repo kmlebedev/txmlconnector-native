@@ -122,7 +122,7 @@ RUST_TOOLCHAIN ?= 1.100.1
 rust-golden: ## Regenerate the Go goldens of the Rust parity tests (rust/testdata/golden).
 	$(VERIFY_GOCACHE) RUSTGOLDEN=update go test -count=1 -run TestRustGolden ./native
 
-rust-verify: ## Rust crate: Go golden check, fmt, clippy, tests, publish dry-run (pinned toolchain).
+rust-verify: ## Rust crate: Go golden check, fmt, clippy, tests, docs (-D warnings), publish dry-run (pinned toolchain).
 	$(VERIFY_GOCACHE) RUSTGOLDEN=check go test -count=1 -run TestRustGolden ./native
 	@set -e; \
 	rustc_path=$$(rustup which --toolchain $(RUST_TOOLCHAIN) rustc 2>/dev/null) || { \
@@ -135,4 +135,5 @@ rust-verify: ## Rust crate: Go golden check, fmt, clippy, tests, publish dry-run
 	cargo fmt --check; \
 	cargo clippy --all-targets --all-features -- -D warnings; \
 	cargo test --all-features; \
+	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features; \
 	cargo publish --dry-run --allow-dirty

@@ -38,6 +38,7 @@
 //! # Ok(())
 //! # }
 //! ```
+#![forbid(unsafe_code)]
 #![warn(missing_docs)]
 // Every type in a public signature must be nameable from the crate root.
 #![warn(unnameable_types)]
