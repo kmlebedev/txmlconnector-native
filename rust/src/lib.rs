@@ -1,8 +1,12 @@
 //! Pure Rust TRANSAQ (Finam) native client, wire-compatible with `txmlconnector64.dll`.
 //!
 //! The crate dials a TRANSAQ server, logs in, loads the dictionaries and streams the market and
-//! account events; every public method of the Go `native.Client` has an async counterpart.
-//! It needs a tokio runtime.
+//! account events. The network methods of the Go `native.Client` have async counterparts in
+//! `snake_case`; the state getters (`info`, `stats`, `securities`, ...) are synchronous. It needs
+//! a tokio runtime.
+//!
+//! Errors: [`Error::is_connection_lost`] tells a lost link from a protocol or request error in a
+//! custom [`Client::poll`] loop; [`Error::root`] looks through the Go-style `op: ` prefixes.
 //!
 //! ```no_run
 //! use std::time::Duration;
@@ -11,10 +15,11 @@
 //! use txmlconnector_native::{Client, ClientConfig, RunOptions, Subscription};
 //!
 //! # async fn demo() -> Result<(), Box<dyn std::error::Error>> {
-//! let mut cfg = ClientConfig::default();
-//! cfg.address = "tr1-demo5.finam.ru:3939".into();
-//! cfg.login = std::env::var("TC_LOGIN")?;
-//! cfg.password = std::env::var("TC_PASSWORD")?;
+//! let cfg = ClientConfig::new(
+//!     "tr1-demo5.finam.ru:3939",
+//!     std::env::var("TC_LOGIN")?,
+//!     std::env::var("TC_PASSWORD")?,
+//! );
 //! let client = Client::dial(cfg).await?;
 //!
 //! let sber = Symbol::new("TQBR", "SBER");
@@ -54,6 +59,11 @@ pub(crate) mod wire;
 pub(crate) mod zlib;
 
 mod transport;
+
+/// Compiles the code blocks of `README.md` as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
 
 pub use client::{
     Client, ClientConfig, HistoryRequest, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities,

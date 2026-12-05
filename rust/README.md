@@ -6,50 +6,90 @@ DLL, без Wine. Нужен рантайм tokio. MSRV и тулчейн — `1
 
 ## Пример
 
-```rust
+```rust,no_run
 use std::time::Duration;
 
 use txmlconnector_native::model::{Event, Symbol};
 use txmlconnector_native::{Client, ClientConfig, RunOptions, Subscription};
 
 async fn demo() -> Result<(), Box<dyn std::error::Error>> {
-let mut cfg = ClientConfig::default();
-cfg.address = "tr1-demo5.finam.ru:3939".into();
-cfg.login = std::env::var("TC_LOGIN")?;
-cfg.password = std::env::var("TC_PASSWORD")?;
-let client = Client::dial(cfg).await?;
+    let cfg = ClientConfig::new(
+        "tr1-demo5.finam.ru:3939",
+        std::env::var("TC_LOGIN")?,
+        std::env::var("TC_PASSWORD")?,
+    );
+    let client = Client::dial(cfg).await?;
 
-let sber = Symbol::new("TQBR", "SBER");
-let mut sub = Subscription::new();
-sub.all_trades = vec![sber.clone()];
-sub.quotations = vec![sber];
-client.subscribe(&sub).await?;
+    let sber = Symbol::new("TQBR", "SBER");
+    let mut sub = Subscription::new();
+    sub.all_trades = vec![sber.clone()];
+    sub.quotations = vec![sber];
+    client.subscribe(&sub).await?;
 
-client
-    .run(RunOptions::with_rq_delay(Duration::from_millis(100)), |events| {
-        for ev in events {
-            match ev {
-                Event::Trade(t) => println!("trade {}:{} {} x {}", t.board, t.sec_code, t.price, t.quantity),
-                Event::ServerStatus(s) => println!("server status: {s:?}"),
-                _ => {}
+    client
+        .run(RunOptions::with_rq_delay(Duration::from_millis(100)), |events| {
+            for ev in events {
+                match ev {
+                    Event::Trade(t) => {
+                        println!("trade {}:{} {} x {}", t.board, t.sec_code, t.price, t.quantity)
+                    }
+                    Event::ServerStatus(s) => println!("server status: {s:?}"),
+                    _ => {}
+                }
             }
-        }
-        Ok(())
-    })
-    .await?;
-Ok(())
+            Ok(())
+        })
+        .await?;
+    Ok(())
 }
 ```
 
-Тот же пример собирается как doctest (`no_run`) в `src/lib.rs`. Живой прогон —
-`tests/live.rs` (см. ниже).
+Этот пример компилируется как doctest (`no_run`): `src/lib.rs` подключает README через
+`#[cfg(doctest)]`. Живой прогон — `tests/live.rs` (см. ниже).
+
+### Как заполнять структуры
+
+Публичные структуры конфигурации и команд помечены `#[non_exhaustive]`: вне крейта их нельзя
+собрать литералом `Struct { .. }`, чтобы новые поля не ломали semver. Берите конструктор
+(`ClientConfig::new`, `Subscription::new`, `HistoryRequest::new`, `TickRequest::new`,
+`RunOptions::with_rq_delay`) или `Default::default()` и присваивайте поля:
+
+```rust
+use std::time::Duration;
+use txmlconnector_native::ClientConfig;
+use txmlconnector_native::model::{Decimal, NewOrder, Symbol};
+
+let mut cfg = ClientConfig::new("host:3939", "login", "password");
+cfg.request_timeout = Duration::from_secs(10);
+
+let mut order = NewOrder::default();
+order.client = "CLIENT".into();
+order.symbol = Symbol::new("TQBR", "SBER");
+order.buy_sell = b'B';
+order.price = Decimal::new(25_000, 2);
+order.quantity = 1;
+```
+
+### Классификация ошибок в своём цикле `poll`
+
+`run` сам решает, восстанавливать ли связь. Если вы опрашиваете `poll` сами:
+`err.is_connection_lost()` — связь потеряна, нужен `reconnect`; `Error::NotConnected` — неудачный
+`reconnect` отсоединил сессию, нужен новый `reconnect`; `Error::ClientClosed` — клиент закрыт;
+`Error::Recovering` — идёт `reconnect`, повторите после него; остальное (`err.root()` снимает
+Go-префиксы `op: `) — ошибка протокола или запроса, переподключение не поможет.
 
 ## Что есть
 
 - `Client`: `dial`, `subscribe`/`unsubscribe`, `poll`/`poll_partial`/`run`, история и тики
   (`history`, `start_history`), заявки, стоп- и условные заявки, РПС/РЕПО, смена пароля, позиции,
-  лимиты, портфели, маржа, новости, опционы, `logout`/`close`/`reconnect`. Каждому публичному
-  методу Go-клиента соответствует async-аналог в `snake_case`.
+  лимиты, портфели, маржа, новости, опционы, `logout`/`close`/`reconnect`. Методы Go-клиента,
+  работающие с сетью, — async в `snake_case`; геттеры состояния (`info`, `stats`, `securities`,
+  `accounts` и т. п.) синхронные. Не портированы методы, раскрывающие внутренности Go
+  (`Conn()`, `Catalog()` как сырой каталог).
+- Всегда возвращают `Error::Unsupported` и ничего не отправляют (раскладка запроса не
+  восстановлена, I): `portfolio_tplus`, `portfolio_mct`, `mc_portfolio`, `united_portfolio`,
+  `united_equity`, `united_go`, `new_mrepo_order`, `new_report`; у `new_order`, `new_stop_order` и
+  `new_cond_order` — флаги без восстановленной раскладки (см. документацию методов).
 - `model::Event` — закрытый `#[non_exhaustive]` enum, его варианты повторяют реализации Go-интерфейса
   `model.Event`.
 - Деньги и объёмы — `model::Decimal`; время — UTC.
@@ -83,9 +123,34 @@ Ok(())
   является номером транзакции сервера, поэтому его нельзя передать в `cancel_*`. Номера сервера
   везде имеют тип `TransactionId` (`Order`, `StopOrder`, `RpsTradeForExecution`,
   `ExecutionReport`, `make_ord_own`).
-  После неудачного `reconnect` клиент отсоединён (`Error::NotConnected`), пока `reconnect` не
-  завершится успехом.
+- **Неудачный `reconnect`.** Если не удались соединение или вход (`dial: …`, `login: …`), старое
+  соединение остаётся на месте. Если не удались загрузка или переподписка (`load: …`,
+  `resubscribe: …`), новое соединение отсоединяется: запросы и `run` дают `Error::NotConnected`,
+  пока следующий `reconnect` не завершится успехом.
 - **Цены заявок.** Цена с избыточной точностью усекается к нулю, как в Go.
+- **Отличия от Go в поведении (по итогам финального ревью):**
+  - `close`/`logout` во время `run`: `run` сразу возвращает `Error::ClientClosed` — без
+    восстановления, без событий `ServerStatus` и без новых соединений (Go принимал закрытый сокет
+    за потерю связи). После `close`/`logout` `reconnect` отклоняется с `Error::ClientClosed`, не
+    открывая соединение (актор сессии остановлен навсегда).
+  - Короткое восстановление останавливается сразу (как при фатальном отказе), если клиент закрыт
+    или неудачный `reconnect` отсоединил соединение (`Error::NotConnected` в `last` у
+    `RecoveryTimeout`), а не повторяет попытки до конца окна.
+  - `reconnect` выполняется в отдельной задаче: брошенный (dropped) вызов не прерывает его,
+    клиент не остаётся в состоянии «идёт восстановление».
+  - `subscribe`/`history` во время `reconnect` возвращают `Error::Recovering` (текст Go:
+    `transaq: connection is being recovered`).
+  - Заявки (`new_order`, `new_stop_order`, `new_cond_order`, `new_rps_order`,
+    `new_repo_order`): цена в единицах шага и количество, не помещающиеся в 32-битное поле, и
+    количество ≤ 0 отклоняются `Error::InvalidArgument` до отправки (Go молча усекал `int32()`, а
+    умножение при пересчёте переполнялось). Если число знаков цены для инструмента неизвестно,
+    допускается только цена с `scale == 0`. Для корректных входов полезная нагрузка байт в байт
+    как у Go.
+  - RQ_INQUIRE_UT: объявленные размеры шаблона больше 64 МиБ или отрицательные отклоняются, а
+    распаковка останавливается на байт позже объявленного размера; в ошибке несовпадения размера
+    тогда стоит усечённая длина (`inflated N+1 bytes, header says N`), а не полная.
+  - `Info` (ответ RQ_PWD): неопознанные поля скрыты, у опознанных — методы-аксессоры.
+  - `ClientConfig` в `Debug` не показывает ни пароль, ни логин.
 - **XML-коннектор не портирован.** `native.Connector`, `xmlcompat`, C ABI (`cmd/connector`),
   `natsout` и `replay` остаются только в Go.
 - **Golden-сверка с Go.** Эталон — Go-клиент: `make rust-golden` перезаписывает
@@ -158,4 +223,5 @@ Rust-тесты офлайн: модульные (`#[cfg(test)]` в `src/`), к�
 | `native/records/{alltrade,candles,catalog,client,clienttrade,limits,margin,margintemplate,message,misc,news,options,order,portfolio,quotation,quote,records,rps,secinfo,secparam,security,startup,stoporder,ticks}_test.go` | одноимённые модули `src/records/*.rs` (`#[cfg(test)]`); `records_test.go` — `src/records/mod.rs`; события — golden-сценарии `rust/testdata/golden/*.json` |
 | `native/records/oracle_test.go` | не переносится (оракул DLL, нужен Wine); результаты оракула уже в фикстурах `native/records/testdata`, которые читают Rust-тесты |
 | `native/session/login_test.go`, `abandoned_test.go` | `src/session/login/tests.rs` |
-| `native/session/{changepwd,errortable,history,inquireut,options,portfolio,recover,recover_race,requests,secspec,ticks,transact}_test.go` | одноимённые модули `src/session/*.rs` |
+| `native/session/{changepwd,errortable,history,inquireut,options,portfolio,recover,requests,secspec,ticks,transact}_test.go` | одноимённые модули `src/session/*.rs` |
+| `native/session/recover_race_test.go` | `src/session/recover.rs::restore_close_race` (гонку `Close`/`Restore` в Rust исключает актор; проверяется последовательное свойство) |

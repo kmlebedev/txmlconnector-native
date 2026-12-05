@@ -99,8 +99,9 @@ pub struct ClientConfig {
     /// The default RQ_MAIN poll period of `run` when its options do not set one; 100 ms when
     /// zero.
     pub rq_delay: Duration,
-    /// Overrides the recovery window (the RQ_PWD value when zero); values below 20 s are
-    /// raised to 20 s, as the DLL does.
+    /// Overrides the recovery window (the RQ_PWD value when zero) with the DLL normalization of
+    /// the `<connect>` value: below 20 s it is raised to 20 s, 20..300 s are seconds, and from
+    /// 300 s on the number is read as milliseconds (300 s means 300 ms, 120 000 s means 120 s).
     pub session_timeout: Duration,
     /// The client refresh period of the limits request; stored only.
     pub push_u_limits: Duration,

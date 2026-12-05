@@ -87,11 +87,14 @@ rust/
 
 ### 5.2 Зависимости
 
-- runtime: `tokio` (`net`, `time`, `sync`, `rt`, `macros`), `sha1` (ключ в cryptoprofile),
-  `thiserror`, `encoding_rs` (cp1251 вместо `golang.org/x/text`),
-  `flate2` (zlib для тел новостей и RQ_INQUIRE_UT, как `compress/*` в Go) и `quick-xml` (шаблоны маржи,
-  как `encoding/xml` в Go) — оба добавлены по решению пользователя 2026-12-04.
-- dev: `tokio` (`rt-multi-thread`, `test-util`), `flate2` (фикстуры `*.gz`), `hex`, `serde_json`.
+- runtime: `tokio` (`net`, `time`, `sync`, `rt`, `io-util`; `macros` — только с feature
+  `testserver`), `sha1` (ключ в cryptoprofile), `thiserror`, `encoding_rs` (cp1251 вместо
+  `golang.org/x/text`); опционально `serde` (feature `serde`).
+- `flate2` и `quick-xml` из первой редакции спецификации в runtime **не входят**: по решениям
+  ревью zlib (тела новостей, RQ_INQUIRE_UT) и разбор шаблонов маржи портированы как свои модули с
+  семантикой Go `compress/zlib` и `encoding/xml` (`src/zlib.rs`, `src/records/margintemplate.rs`).
+- dev: `tokio` (`macros`, `rt-multi-thread`, `test-util`), `flate2` (фикстуры `*.gz` и сжатие в
+  тестах), `hex`, `serde_json`.
 - Прочие зависимости — только с отдельного согласия, как для Go `native/`.
 
 ### 5.3 API (форма, не окончательная сигнатура)
