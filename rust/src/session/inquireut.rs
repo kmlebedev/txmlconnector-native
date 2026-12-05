@@ -13,6 +13,10 @@ use crate::{Error, Result};
 /// RQ_INQUIRE_UT.
 pub(crate) const RQ_INQUIRE_UT: u8 = 152;
 
+/// The largest inflated or compressed margin template accepted (64 MiB; S: 991306 bytes on
+/// production). Go has no bound; this one keeps a hostile reply from allocating without limit.
+pub(crate) const MAX_DOCUMENT: i32 = 64 << 20;
+
 /// The compressed margin template and the inflated size the server announced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct InquireUtDocument {
@@ -41,7 +45,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// category 18, chunks of 65496 and 40186 bytes, 991306 bytes of CP1251 XML.
     pub(crate) async fn inquire_ut(&mut self, category: u8) -> Result<Vec<u8>> {
         let doc = self.inquire_ut_compressed(category).await?;
-        let inflated = crate::zlib::inflate(&doc.compressed, None)
+        // Stop one byte past the announced size: a longer document fails the size check below
+        // without inflating the rest.
+        let limit = doc.inflated_size as usize + 1;
+        let inflated = crate::zlib::inflate(&doc.compressed, Some(limit))
             .map_err(|f| Error::Protocol(f.error.to_string()).context("RQ_INQUIRE_UT inflate"))?;
         // Go compares int32(len(doc)) with the announced size.
         if inflated.data.len() as i32 != doc.inflated_size {
@@ -74,6 +81,18 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
             let full = r.int32().map_err(header)?;
             let total = r.int32().map_err(header)?;
             let n = r.int32().map_err(header)?;
+            if !(0..=MAX_DOCUMENT).contains(&full) {
+                return Err(
+                    Error::Protocol(format!("inflated size {full} is out of range"))
+                        .context("RQ_INQUIRE_UT"),
+                );
+            }
+            if total > MAX_DOCUMENT {
+                return Err(
+                    Error::Protocol(format!("compressed size {total} is out of range"))
+                        .context("RQ_INQUIRE_UT"),
+                );
+            }
             if n <= 0 || total <= 0 {
                 return Err(Error::Protocol(format!("empty chunk (total {total})"))
                     .context("RQ_INQUIRE_UT"));
@@ -186,9 +205,10 @@ mod tests {
             ),
             (bad_sum, 18, "RQ_INQUIRE_UT inflate: zlib: invalid checksum"),
             (
+                // The inflate stops one byte past the announced size (final review M2).
                 good.clone(),
                 7,
-                "RQ_INQUIRE_UT: inflated 18 bytes, header says 7",
+                "RQ_INQUIRE_UT: inflated 8 bytes, header says 7",
             ),
             (
                 vec![0x78, 0x9c, 0x07, 0, 0, 0, 0, 0],
@@ -267,5 +287,60 @@ mod tests {
         c.close().await.unwrap();
         let requests = srv.await.unwrap();
         assert!(requests.len() >= 2 && requests[0] == "1200", "{requests:?}");
+    }
+
+    /// Final review M2: the announced sizes are bounded (64 MiB) and the inflate stops one byte
+    /// past the announced size, so a small zlib bomb cannot allocate more than that.
+    #[tokio::test]
+    async fn inquire_ut_bounds_the_document() {
+        use std::io::Write;
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+        z.write_all(&vec![0u8; 8 << 20]).unwrap();
+        let bomb = z.finish().unwrap();
+        let (client, server) = duplex(1 << 16);
+        let mut c = Conn::for_test(client, Duration::from_secs(5));
+        let n = bomb.len();
+        let _srv = serve_chunks(server, 10, bomb, n);
+        let err = c.inquire_ut(0x12).await.unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "RQ_INQUIRE_UT: inflated 11 bytes, header says 10"
+        );
+
+        let header = |full: i32, total: i32| {
+            let mut w = Writer::new();
+            w.byte(0x0f);
+            w.int32(full);
+            w.int32(total);
+            w.int32(1);
+            w.raw(&[0]);
+            w.into_bytes()
+        };
+        let cases = [
+            (
+                header(-1, 10),
+                "RQ_INQUIRE_UT: inflated size -1 is out of range",
+            ),
+            (
+                header(MAX_DOCUMENT + 1, 10),
+                "RQ_INQUIRE_UT: inflated size 67108865 is out of range",
+            ),
+            (
+                header(10, MAX_DOCUMENT + 1),
+                "RQ_INQUIRE_UT: compressed size 67108865 is out of range",
+            ),
+        ];
+        for (reply, want) in cases {
+            let (client, mut server) = duplex(1 << 16);
+            let mut c = Conn::for_test(client, Duration::from_secs(5));
+            tokio::spawn(async move {
+                let keys = Keys::default_keys();
+                let f = read_client_frame(&keys, &mut server).await;
+                write_server_frame(&keys, &mut server, KIND_REPLY, f.typ, &reply).await;
+                server
+            });
+            let err = c.inquire_ut_compressed(0x12).await.unwrap_err();
+            assert_eq!(err.to_string(), want);
+        }
     }
 }

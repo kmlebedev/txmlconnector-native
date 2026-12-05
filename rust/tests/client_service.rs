@@ -308,12 +308,11 @@ async fn logout_sends_rq_logout_and_closes() {
 }
 
 #[test]
-fn client_config_debug_redacts_password() {
-    let mut cfg = ClientConfig::default();
-    cfg.login = TEST_LOGIN.into();
-    cfg.password = TEST_PASSWORD.into();
+fn client_config_debug_redacts_credentials() {
+    let cfg = ClientConfig::new("testserver:0", TEST_LOGIN, TEST_PASSWORD);
     let text = format!("{cfg:?}");
     assert!(!text.contains(TEST_PASSWORD), "{text}");
+    assert!(!text.contains(TEST_LOGIN), "{text}");
+    assert!(text.contains("login: \"***\""), "{text}");
     assert!(text.contains("password: \"***\""), "{text}");
-    assert!(text.contains(TEST_LOGIN), "{text}");
 }

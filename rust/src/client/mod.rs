@@ -74,7 +74,7 @@ pub type OnLoadEvent = Arc<dyn Fn(&[Event]) + Send + Sync>;
 pub struct ClientConfig {
     /// `host:port` of the server.
     pub address: String,
-    /// The login.
+    /// The login. It is never printed by `Debug`.
     pub login: String,
     /// The password. It is never printed by `Debug`.
     pub password: String,
@@ -121,11 +121,37 @@ pub struct ClientConfig {
     pub on_load_event: Option<OnLoadEvent>,
 }
 
+impl ClientConfig {
+    /// A configuration with the server address and the credentials; every other field has its
+    /// default (see the field docs). The struct is `#[non_exhaustive]`, so set further options
+    /// on the returned value:
+    ///
+    /// ```
+    /// use std::time::Duration;
+    /// use txmlconnector_native::ClientConfig;
+    ///
+    /// let mut cfg = ClientConfig::new("tr1-demo5.finam.ru:3939", "login", "password");
+    /// cfg.request_timeout = Duration::from_secs(10);
+    /// ```
+    pub fn new(
+        address: impl Into<String>,
+        login: impl Into<String>,
+        password: impl Into<String>,
+    ) -> Self {
+        Self {
+            address: address.into(),
+            login: login.into(),
+            password: password.into(),
+            ..Default::default()
+        }
+    }
+}
+
 impl fmt::Debug for ClientConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ClientConfig")
             .field("address", &self.address)
-            .field("login", &self.login)
+            .field("login", &"***")
             .field("password", &"***")
             .field("client", &self.client)
             .field("request_timeout", &self.request_timeout)
@@ -977,6 +1003,16 @@ mod tests {
                 "{request:?} {ttl:?}"
             );
         }
+    }
+
+    /// Final review M1: `Debug` of the configuration prints neither the login nor the password.
+    #[test]
+    fn config_debug_masks_credentials() {
+        let cfg = ClientConfig::new("host:1", "SECRETLOGIN", "SECRETPASS");
+        let text = format!("{cfg:?}");
+        assert!(!text.contains("SECRETLOGIN"), "{text}");
+        assert!(!text.contains("SECRETPASS"), "{text}");
+        assert!(text.contains("host:1"), "{text}");
     }
 
     #[test]

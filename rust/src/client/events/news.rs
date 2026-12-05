@@ -53,10 +53,8 @@ impl State {
         };
         let id = parsed.header.as_ref().map_or(parsed.news_id, |h| h.id);
         let text = cp1251(&text);
-        // The body is stored only when its header is known (P3: silent store).
-        if self.events.news.contains_key(&id) {
-            self.events.news_bodies.insert(id, text.clone());
-        }
+        // Go stores the body of a known header silently (P3); nothing reads that store, so the
+        // text is not kept here.
         // P2: emit only for the S channel flags=2 AND when a get_news_body request is pending
         // and its header is known; flags=3/unknown header are silently stored (news.md).
         let requested = self.events.news_body_request;

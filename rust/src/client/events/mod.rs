@@ -45,10 +45,6 @@ pub(crate) struct EventState {
     /// it yet.
     #[allow(dead_code)]
     news_order: Vec<i64>,
-    /// The unpacked text of the bodies whose header is known. Like Go's `newsBodies` it is only
-    /// written: the body is delivered as an event, nothing reads the store yet.
-    #[allow(dead_code)]
-    news_bodies: HashMap<i64, String>,
     /// R_FAMILY records by underlying and family id.
     option_families: HashMap<u16, HashMap<i32, OptionFamily>>,
     /// R_STRIKES lists collected until their final byte.
