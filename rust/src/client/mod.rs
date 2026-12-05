@@ -6,6 +6,8 @@
 
 mod accounts;
 mod events;
+#[cfg(test)]
+mod fuzz_tests;
 mod history;
 mod localzone;
 mod margin;
