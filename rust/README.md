@@ -109,6 +109,28 @@ cd rust && cargo test --all-features --test live -- --ignored
 
 Значения переменных окружения не печатаются.
 
+### Сверка разбора маржинального шаблона с Go
+
+`tools/margintemplate_go_compare.rs` — две ручные сверки `parse_margin_template` с Go
+`records.ParseMarginTemplate` на внешнем корпусе документов. Файл не входит в опубликованный
+пакет и компилируется только с `--cfg txc_go_compare`; входные файлы готовятся вне репозитория
+(корпус и вывод небольшой Go-программы по тем же документам), поэтому в обычный прогон и CI эти
+тесты не входят:
+
+```bash
+cd rust
+# XO_DOCS: документ на строку (\n — перевод строки); XO_GO: на строку `ERR <err>` или
+# `OK id=%d name=%q n=<instruments>` из Go.
+RUSTFLAGS='--cfg txc_go_compare' XO_DOCS=docs.txt XO_GO=go.txt \
+    cargo test --all-features --lib go_compare::margin_fuzz_compare -- --ignored --nocapture
+# R3_IN: hex-документ на строку; R3_OUT: полный дамп разбора для сравнения с Go.
+RUSTFLAGS='--cfg txc_go_compare' R3_IN=in.hex R3_OUT=out.txt \
+    cargo test --all-features --lib go_compare::margin_fuzz_dump -- --ignored
+```
+
+Детерминированный мутационный фаззинг без внешних входов (`decode_reply`, zlib, разбор
+маржинального шаблона) входит в обычный прогон: `src/client/fuzz_tests.rs`.
+
 ## Соответствие Go-тестов Rust-тестам
 
 Rust-тесты офлайн: модульные (`#[cfg(test)]` в `src/`), клиентские через `testserver`

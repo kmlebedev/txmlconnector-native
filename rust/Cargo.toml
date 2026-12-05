@@ -11,6 +11,10 @@ categories = ["api-bindings", "network-programming", "finance"]
 readme = "README.md"
 include = ["src/**", "README.md", "LICENSE", "Cargo.toml"]
 
+[lints.rust]
+# `txc_go_compare` enables the external-input comparison with Go (tools/, not packaged).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(txc_go_compare)"] }
+
 [features]
 serde = ["dep:serde"]
 testserver = []
