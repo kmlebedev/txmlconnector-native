@@ -9,6 +9,7 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
+use std::future::IntoFuture;
 use txmlconnector_native::model::{
     Decimal, Event, MoveOrder, NewCondOrder, NewOrder, NewRepoOrder, NewRpsOrder, NewStopOrder,
     StopLoss, Symbol, TakeProfit, Timestamp, TransactionId,
@@ -22,6 +23,7 @@ use common::{
 };
 
 const RQ_CHANGE_PWD: u8 = 3;
+const RQ_TIME: u8 = 50;
 const RQ_TRANSACT: u8 = 14;
 const RQ_RELOGIN: u8 = 63;
 const RQ_RECOVER: u8 = 64;
@@ -115,8 +117,11 @@ fn expect_unsupported(err: Error, contains: &[&str]) {
 async fn new_order_payload_matches_dll() {
     let srv = transact_server(&TRANSACT_OK);
     let c = dial(&srv).await;
-    let id = c.new_order(buy_order()).await.expect("new_order");
+    let pending = c.new_order(buy_order());
+    let local_id = pending.local_id();
+    let id = pending.await.expect("new_order");
     assert_eq!(id, TransactionId(1));
+    assert!(c.take_transaction_outcome(local_id).is_none());
     let got = one_transact(&srv);
 
     let mut want = vec![1, 0, 0, 26, 0, 37];
@@ -224,6 +229,90 @@ async fn transaction_error_messages() {
         "{err}"
     );
     assert_eq!(transacts(&srv).len(), 1);
+}
+
+#[tokio::test]
+async fn dropped_order_before_write_stores_nothing() {
+    let srv = transact_server(&TRANSACT_OK);
+    srv.set_reply_delay(RQ_TIME, Duration::from_millis(100));
+    let c = dial(&srv).await;
+    let c1 = c.clone();
+    let blocker = tokio::spawn(async move { c1.server_time_difference().await });
+    while count_requests(&srv, RQ_TIME) == 0 {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    let pending = c.new_order(buy_order());
+    let local_id = pending.local_id();
+    let task = tokio::spawn(pending.into_future());
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    task.abort();
+    let _ = task.await;
+    blocker.await.unwrap().expect("time reply");
+    tokio::time::sleep(Duration::from_millis(20)).await;
+
+    assert_eq!(count_requests(&srv, RQ_TRANSACT), 0);
+    assert!(c.take_transaction_outcome(local_id).is_none());
+}
+
+#[tokio::test]
+async fn dropped_order_keeps_success_outcome() {
+    let srv = transact_server(&TRANSACT_OK);
+    srv.set_reply_delay(RQ_TRANSACT, Duration::from_millis(100));
+    let c = dial(&srv).await;
+    let pending = c.new_order(buy_order());
+    let local_id = pending.local_id();
+    let task = tokio::spawn(pending.into_future());
+    while count_requests(&srv, RQ_TRANSACT) == 0 {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    task.abort();
+    let _ = task.await;
+
+    let outcome = tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            if let Some(outcome) = c.take_transaction_outcome(local_id) {
+                break outcome;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("saved outcome");
+    assert!(matches!(outcome, Ok(TransactionId(1))), "{outcome:?}");
+    assert!(c.take_transaction_outcome(local_id).is_none());
+    assert_eq!(count_requests(&srv, RQ_TRANSACT), 1);
+}
+
+#[tokio::test]
+async fn dropped_order_keeps_unknown_outcome() {
+    let srv = transact_server(&TRANSACT_OK);
+    srv.set_reply_delay(RQ_TRANSACT, Duration::from_secs(5));
+    let c = dial(&srv).await;
+    let pending = c.new_order(buy_order());
+    let local_id = pending.local_id();
+    let task = tokio::spawn(pending.into_future());
+    while count_requests(&srv, RQ_TRANSACT) == 0 {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    task.abort();
+    let _ = task.await;
+    srv.drop_connections();
+
+    let outcome = tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            if let Some(outcome) = c.take_transaction_outcome(local_id) {
+                break outcome;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("saved outcome");
+    let Err(Error::OutcomeUnknown { local_id: got, .. }) = outcome else {
+        panic!("unexpected outcome: {outcome:?}");
+    };
+    assert_eq!(got, local_id);
+    assert_eq!(count_requests(&srv, RQ_TRANSACT), 1);
 }
 
 /// Flags without an oracle payload mapping are rejected explicitly instead of silently

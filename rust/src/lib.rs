@@ -67,7 +67,7 @@ pub struct ReadmeDoctests;
 
 pub use client::{
     Client, ClientConfig, HistoryRequest, OnDictionaries, OnLoadEvent, OnLogin, OnSecurities,
-    Polled, RunOptions, Stats, Subscription, TickRequest, TimeDiff,
+    PendingTransaction, Polled, RunOptions, Stats, Subscription, TickRequest, TimeDiff,
 };
 pub use error::{Error, Result};
 pub use session::{ClientInfo, Info, VersionInfo};

@@ -1,8 +1,10 @@
 //! Port of `native/client_orders.go`: neworder, cancelorder, moveorder, makeordown and the order
 //! store reads. The R_ORD_* decoding lives in `events/order.rs`.
 
-use super::Client;
-use crate::model::{Decimal, MoveOrder, NewOrder, Order, Symbol, TransactionId, go_quote};
+use super::{Client, PendingTransaction};
+use crate::model::{
+    Decimal, LocalTransactionId, MoveOrder, NewOrder, Order, Symbol, TransactionId, go_quote,
+};
 use crate::session::TxKind;
 use crate::wire::Writer;
 use crate::{Error, Result};
@@ -117,12 +119,21 @@ impl Client {
     /// buysell, B00, L price, L quantity, 9 zero flag bytes. The price is rescaled to the pit
     /// decimals (a `Decimal` of another scale is never passed as-is). The returned transaction
     /// id comes from the RQ_TRANSACT reply; on an unknown outcome [`Error::OutcomeUnknown`]
-    /// carries the local number and the request is never retried.
+    /// carries the local number and the request is never retried. The returned
+    /// [`PendingTransaction`] preserves an unread outcome if its future is dropped.
     ///
     /// Flags without a recovered payload mapping (`unfilled` other than `PutInQueue`,
     /// `by_market`, `use_credit`, `no_split`, `exp_date`, `broker_ref`, `hidden`) are rejected
     /// with [`Error::Unsupported`] instead of being silently dropped.
-    pub async fn new_order(&self, req: NewOrder) -> Result<TransactionId> {
+    pub fn new_order(&self, req: NewOrder) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move { c.send_new_order(req, local_id).await })
+    }
+
+    async fn send_new_order(
+        &self,
+        req: NewOrder,
+        local_id: LocalTransactionId,
+    ) -> Result<TransactionId> {
         if !is_side(req.buy_sell) {
             return Err(invalid("transaq: neworder buysell must be B or S"));
         }
@@ -172,27 +183,55 @@ impl Client {
         w.raw(&[0; 9]);
         self.inner
             .conn
-            .transact(TxKind::NEW_ORDER, w.into_bytes())
+            .transact_observed(
+                local_id,
+                TxKind::NEW_ORDER,
+                w.into_bytes(),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
     }
 
-    /// Sends cancelorder (O payload: B01, L transactionid, B00 after the kind byte).
-    pub async fn cancel_order(&self, transaction_id: TransactionId) -> Result<()> {
+    /// Sends cancelorder (O payload: B01, L transactionid, B00 after the kind byte). The
+    /// returned [`PendingTransaction`] preserves an unread outcome if its future is dropped.
+    pub fn cancel_order(&self, transaction_id: TransactionId) -> PendingTransaction<()> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_cancel_order(transaction_id, local_id).await
+        })
+    }
+
+    async fn send_cancel_order(
+        &self,
+        transaction_id: TransactionId,
+        local_id: LocalTransactionId,
+    ) -> Result<()> {
         let mut w = Writer::new();
         w.byte(1);
         w.int32(transaction_id.0 as i32);
         w.byte(0);
         self.inner
             .conn
-            .transact(TxKind::CANCEL_ORDER, w.into_bytes())
+            .transact_observed(
+                local_id,
+                TxKind::CANCEL_ORDER,
+                w.into_bytes(),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
             .map(drop)
     }
 
     /// Sends moveorder: the S payload is B 01, packed L transactionid, B 00 (fixture
     /// `transact-moveorder-live.hex`: `02 01 41 01 00` for id 20). The price and quantity are
-    /// only validated; the valid active-order scenario is I.
-    pub async fn move_order(&self, req: MoveOrder) -> Result<()> {
+    /// only validated; the valid active-order scenario is I. The returned [`PendingTransaction`]
+    /// preserves an unread outcome if its future is dropped.
+    pub fn move_order(&self, req: MoveOrder) -> PendingTransaction<()> {
+        self.pending_transaction(
+            |c, local_id| async move { c.send_move_order(req, local_id).await },
+        )
+    }
+
+    async fn send_move_order(&self, req: MoveOrder, local_id: LocalTransactionId) -> Result<()> {
         if req.transaction_id.0 == 0 {
             return Err(invalid("Wrong transactionid value."));
         }
@@ -208,7 +247,12 @@ impl Client {
         w.byte(0);
         self.inner
             .conn
-            .transact(TxKind::MOVE_ORDER, w.into_bytes())
+            .transact_observed(
+                local_id,
+                TxKind::MOVE_ORDER,
+                w.into_bytes(),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
             .map(drop)
     }

@@ -4,9 +4,9 @@
 //! fields are the oracle constants: their exact offsets and meaning are I, so no invented fields
 //! are encoded.
 
-use super::Client;
 use super::orders::{invalid, is_side, pit_decimals, price_field, quantity_field, wire_i32};
-use crate::model::{Decimal, NewRepoOrder, NewRpsOrder, Symbol, TransactionId};
+use super::{Client, PendingTransaction};
+use crate::model::{Decimal, LocalTransactionId, NewRepoOrder, NewRpsOrder, Symbol, TransactionId};
 use crate::session::TxKind;
 use crate::wire::Writer;
 use crate::{Error, Result};
@@ -91,8 +91,19 @@ impl Client {
         Ok((r.sec_id, r.board, client_id, decimals))
     }
 
-    /// Sends newrpsorder (TRN_NEWRPSREPO 0x04) with the O base payload.
-    pub async fn new_rps_order(&self, order: NewRpsOrder) -> Result<TransactionId> {
+    /// Sends newrpsorder (TRN_NEWRPSREPO 0x04) with the O base payload. The returned
+    /// [`PendingTransaction`] preserves an unread outcome if its future is dropped.
+    pub fn new_rps_order(&self, order: NewRpsOrder) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_new_rps_order(order, local_id).await
+        })
+    }
+
+    async fn send_new_rps_order(
+        &self,
+        order: NewRpsOrder,
+        local_id: LocalTransactionId,
+    ) -> Result<TransactionId> {
         if !is_side(order.buy_sell) {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
@@ -101,12 +112,31 @@ impl Client {
         let price = price_field(order.price, decimals, "newrpsorder price")?;
         let quantity = quantity_field(order.quantity, "newrpsorder quantity")?;
         let body = rps_order_payload(sec_id, board, client_id, order.buy_sell, price, quantity);
-        self.inner.conn.transact(TxKind::NEW_RPS_REPO, body).await
+        self.inner
+            .conn
+            .transact_observed(
+                local_id,
+                TxKind::NEW_RPS_REPO,
+                body,
+                self.transaction_outcome_sink(local_id),
+            )
+            .await
     }
 
     /// Sends newrepoorder (TRN_NEWREPOORDER 0x0e) with the O payload. A zero start/lower/upper
-    /// discount defaults to 1.00 and a zero block flag to `N` (the O-sample constants).
-    pub async fn new_repo_order(&self, order: NewRepoOrder) -> Result<TransactionId> {
+    /// discount defaults to 1.00 and a zero block flag to `N` (the O-sample constants). The
+    /// returned [`PendingTransaction`] preserves an unread outcome if its future is dropped.
+    pub fn new_repo_order(&self, order: NewRepoOrder) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_new_repo_order(order, local_id).await
+        })
+    }
+
+    async fn send_new_repo_order(
+        &self,
+        order: NewRepoOrder,
+        local_id: LocalTransactionId,
+    ) -> Result<TransactionId> {
         if !is_side(order.buy_sell) {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
@@ -130,27 +160,46 @@ impl Client {
         };
         self.inner
             .conn
-            .transact(TxKind::NEW_REPO_ORDER, repo_order_payload(&fields))
+            .transact_observed(
+                local_id,
+                TxKind::NEW_REPO_ORDER,
+                repo_order_payload(&fields),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
     }
 
     /// Sends cancelnegdeal: TRN code 0x08 plus the packed L transaction id (the O payload is
-    /// `08 10` for id 1).
-    pub async fn cancel_neg_deal(&self, transaction_id: TransactionId) -> Result<TransactionId> {
+    /// `08 10` for id 1). The returned [`PendingTransaction`] preserves an unread outcome if its
+    /// future is dropped.
+    pub fn cancel_neg_deal(
+        &self,
+        transaction_id: TransactionId,
+    ) -> PendingTransaction<TransactionId> {
         self.cancel_rps(TxKind::CANCEL_NEG_DEAL, transaction_id.0 as i64)
-            .await
     }
 
     /// Sends cancelreport4: the O payload is identical to cancelnegdeal (rps.md; the exact TRN
-    /// code difference is I).
-    pub async fn cancel_report(&self, report_id: i64) -> Result<TransactionId> {
-        self.cancel_rps(TxKind::CANCEL_REPORT4, report_id).await
+    /// code difference is I). The returned [`PendingTransaction`] preserves an unread outcome if
+    /// its future is dropped.
+    pub fn cancel_report(&self, report_id: i64) -> PendingTransaction<TransactionId> {
+        self.cancel_rps(TxKind::CANCEL_REPORT4, report_id)
     }
 
-    async fn cancel_rps(&self, kind: TxKind, id: i64) -> Result<TransactionId> {
-        let mut w = Writer::new();
-        w.int32(id as i32);
-        self.inner.conn.transact(kind, w.into_bytes()).await
+    fn cancel_rps(&self, kind: TxKind, id: i64) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move {
+            let mut w = Writer::new();
+            w.int32(id as i32);
+            c.inner
+                .conn
+                .transact_observed(
+                    local_id,
+                    kind,
+                    w.into_bytes(),
+                    c.transaction_outcome_sink(local_id),
+                )
+                .await
+        })
     }
 
     /// newmrepoorder: the payload layout is not recovered (I, rps.md), so this always fails

@@ -227,13 +227,14 @@ fn bye_text(reason: &str) -> String {
 }
 
 impl Error {
-    /// The error under any [`Error::Context`] and [`Error::Detail`] wrappers, the Go
-    /// `errors.Is`/`errors.As` unwrap chain. Match on it to classify an error whose text
+    /// The error under any [`Error::Context`], [`Error::Detail`] and [`Error::OutcomeUnknown`]
+    /// wrappers, the Go `errors.Is`/`errors.As` unwrap chain. Match on it to classify an error whose text
     /// carries a Go-style `op: ` prefix, for example `RQ_MAIN: EOF`.
     pub fn root(&self) -> &Error {
         match self {
             Error::Context { source, .. } => source.root(),
             Error::Detail { base, .. } => base.root(),
+            Error::OutcomeUnknown { cause, .. } => cause.root(),
             e => e,
         }
     }
@@ -389,5 +390,53 @@ mod tests {
             e.to_string(),
             "transaq: connection lost and not recovered within 2m0s: RQ_RELOGIN: EOF"
         );
+    }
+
+    #[test]
+    fn outcome_unknown_preserves_cause_classification() {
+        let transport_causes = [
+            Error::Eof,
+            Error::UnexpectedEof,
+            Error::Closed,
+            Error::Bye {
+                reason: String::new(),
+            },
+            Error::Timeout,
+            Error::Io(std::io::Error::new(
+                std::io::ErrorKind::ConnectionReset,
+                "reset",
+            )),
+        ];
+        for cause in transport_causes {
+            let error = Error::OutcomeUnknown {
+                local_id: LocalTransactionId(7),
+                cause: Box::new(cause),
+            };
+            assert!(error.is_connection_lost(), "{error}");
+            assert!(matches!(
+                error.root(),
+                Error::Eof
+                    | Error::UnexpectedEof
+                    | Error::Closed
+                    | Error::Bye { .. }
+                    | Error::Timeout
+                    | Error::Io(_)
+            ));
+        }
+
+        for cause in [Error::Protocol("bad reply".into()), Error::ShortBuffer] {
+            let error = Error::OutcomeUnknown {
+                local_id: LocalTransactionId(7),
+                cause: Box::new(cause),
+            };
+            assert!(!error.is_connection_lost(), "{error}");
+        }
+
+        let error = Error::OutcomeUnknown {
+            local_id: LocalTransactionId(7),
+            cause: Box::new(Error::Eof.context("RQ_TRANSACT")),
+        };
+        assert!(error.is_connection_lost());
+        assert!(matches!(error.root(), Error::Eof));
     }
 }

@@ -70,6 +70,44 @@ order.price = Decimal::new(25_000, 2);
 order.quantity = 1;
 ```
 
+### Отмена торгового future
+
+Методы `RQ_TRANSACT` возвращают `PendingTransaction`, поэтому обычный `client.new_order(req).await`
+работает как прежде. Если future может быть отменён, сохраните локальный ID до `.await`. После
+`drop` актор не повторяет команду, а непрочитанный исход сохраняет в клиенте:
+
+```rust,no_run
+use std::time::Duration;
+use txmlconnector_native::Client;
+use txmlconnector_native::model::NewOrder;
+
+async fn place(client: &Client, order: NewOrder) {
+    let pending = client.new_order(order);
+    let local_id = pending.local_id();
+
+    if tokio::time::timeout(Duration::from_secs(5), pending)
+        .await
+        .is_err()
+    {
+        // None означает, что обмен ещё идёт, команда не была записана или исход уже забран.
+        // После завершения обмена результат можно забрать ровно один раз.
+        let outcome = client.take_transaction_outcome(local_id);
+        if let Some(result) = outcome {
+            // Не повторять RQ_TRANSACT автоматически ни при Ok, ни при Err.
+            let _ = result;
+        }
+    }
+}
+```
+
+До записи брошенная команда отбрасывается без сохранённого исхода. После записи сохраняется
+любой завершённый исход: успех, известный отказ сервера или `Error::OutcomeUnknown`. Опрос
+`take_transaction_outcome` следует выполнять только после отмены future, позже по событию или
+таймеру приложения, а не в тесном цикле; `None` сам по себе не означает неудачу. Не забирайте
+исход у живого `PendingTransaction`: этим вы передадите результат watcher'у вместо ожидающего
+вызова. Каждый исход отменённой операции нужно в конечном счёте забрать: непрочитанные записи
+хранятся до удаления `Client`. При обычном `.await` результат извлекается автоматически.
+
 ### Классификация ошибок в своём цикле `poll`
 
 `run` сам решает, восстанавливать ли связь. Если вы опрашиваете `poll` сами:
@@ -82,9 +120,10 @@ Go-префиксы `op: `) — ошибка протокола или запр�
 
 - `Client`: `dial`, `subscribe`/`unsubscribe`, `poll`/`poll_partial`/`run`, история и тики
   (`history`, `start_history`), заявки, стоп- и условные заявки, РПС/РЕПО, смена пароля, позиции,
-  лимиты, портфели, маржа, новости, опционы, `logout`/`close`/`reconnect`. Методы Go-клиента,
-  работающие с сетью, — async в `snake_case`; геттеры состояния (`info`, `stats`, `securities`,
-  `accounts` и т. п.) синхронные. Не портированы методы, раскрывающие внутренности Go
+  лимиты, портфели, маржа, новости, опционы, `logout`/`close`/`reconnect`. Сетевые операции
+  асинхронны: большинство методов — `async fn` в `snake_case`, торговые методы синхронно
+  возвращают реализующий `Future` `PendingTransaction`. Геттеры состояния (`info`, `stats`,
+  `securities`, `accounts` и т. п.) синхронные. Не портированы методы, раскрывающие внутренности Go
   (`Conn()`, `Catalog()` как сырой каталог).
 - Всегда возвращают `Error::Unsupported` и ничего не отправляют (раскладка запроса не
   восстановлена, I): `portfolio_tplus`, `portfolio_mct`, `mc_portfolio`, `united_portfolio`,
@@ -119,10 +158,11 @@ Go-префиксы `op: `) — ошибка протокола или запр�
   `poll_partial` возвращает события, декодированные до ошибки (`Polled.events` + `Polled.error`).
 - **Транзакции.** `RQ_TRANSACT` никогда не повторяется автоматически; неизвестный исход —
   `Error::OutcomeUnknown { local_id }`, итог заявки смотрите по событиям `Order`/`StopOrder`.
-  `local_id` (`LocalTransactionId`) — локальный номер процесса: он не уходит на сервер и не
-  является номером транзакции сервера, поэтому его нельзя передать в `cancel_*`. Номера сервера
-  везде имеют тип `TransactionId` (`Order`, `StopOrder`, `RpsTradeForExecution`,
-  `ExecutionReport`, `make_ord_own`).
+  Сохранение исхода после отмены future описано выше в «Отмена торгового future». `local_id`
+  (`LocalTransactionId`) — локальный номер процесса: он не уходит на сервер и не является номером
+  транзакции сервера, поэтому его нельзя передать в `cancel_*`. Номера сервера везде имеют тип
+  `TransactionId` (`Order`, `StopOrder`, `RpsTradeForExecution`, `ExecutionReport`,
+  `make_ord_own`).
 - **Неудачный `reconnect`.** Если не удались соединение или вход (`dial: …`, `login: …`), старое
   соединение остаётся на месте. Если не удались загрузка или переподписка (`load: …`,
   `resubscribe: …`), новое соединение отсоединяется: запросы и `run` дают `Error::NotConnected`,
@@ -153,6 +193,12 @@ Go-префиксы `op: `) — ошибка протокола или запр�
   - `ClientConfig` в `Debug` не показывает ни пароль, ни логин.
 - **XML-коннектор не портирован.** `native.Connector`, `xmlcompat`, C ABI (`cmd/connector`),
   `natsout` и `replay` остаются только в Go.
+- **Строки CP1251.** Rust декодирует текстовые поля протокола из CP1251 в UTF-8 на границе
+  `records`, поэтому публичная модель содержит обычные `String`. Часть строковых полей Go хранит
+  исходные CP1251-байты в `string` и декодирует их позже в `xmlcompat`; это намеренное отличие
+  моделей, а не потеря данных. Golden-сверка нормализует такие Go-строки в UTF-8 перед сравнением.
+  Разбор русского текста проверяют тесты `parse_client_new_cp1251` и
+  `order_new_cp1251_broker_ref`.
 - **Golden-сверка с Go.** Эталон — Go-клиент: `make rust-golden` перезаписывает
   `rust/testdata/golden` Go-тестом `TestRustGolden`, `make rust-verify` сначала сверяет их
   (`RUSTGOLDEN=check`), затем fmt, clippy, тесты и `cargo publish --dry-run`.

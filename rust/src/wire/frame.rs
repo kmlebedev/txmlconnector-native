@@ -1,5 +1,7 @@
 //! TRANSAQ packet framing (port of `native/wire/frame.go`).
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 use crate::crypto::{self, Cipher, DEFAULT_KEY, DEFAULT_SYNC, SYNC_SIZE};
@@ -76,13 +78,19 @@ async fn read_full<R: AsyncRead + Unpin>(
     r: &mut R,
     buf: &mut [u8],
     eof_on_empty: bool,
+    progress: Option<&AtomicUsize>,
 ) -> Result<(), Error> {
     let mut n = 0;
     while n < buf.len() {
         match r.read(&mut buf[n..]).await {
             Ok(0) if n == 0 && eof_on_empty => return Err(Error::Eof),
             Ok(0) => return Err(Error::Truncated),
-            Ok(k) => n += k,
+            Ok(k) => {
+                n += k;
+                if let Some(progress) = progress {
+                    progress.fetch_add(k, Ordering::Relaxed);
+                }
+            }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
             Err(e) => return Err(map_io(e)),
         }
@@ -228,11 +236,31 @@ impl Keys {
         dir: Direction,
         r: &mut R,
     ) -> Result<Frame, Error> {
+        self.decode_inner(dir, r, None).await
+    }
+
+    /// Decodes one frame while reporting every consumed byte, including a partial frame left
+    /// by a cancelled read.
+    pub(crate) async fn decode_tracked<R: AsyncRead + Unpin>(
+        &self,
+        dir: Direction,
+        r: &mut R,
+        progress: &AtomicUsize,
+    ) -> Result<Frame, Error> {
+        self.decode_inner(dir, r, Some(progress)).await
+    }
+
+    async fn decode_inner<R: AsyncRead + Unpin>(
+        &self,
+        dir: Direction,
+        r: &mut R,
+        progress: Option<&AtomicUsize>,
+    ) -> Result<Frame, Error> {
         let mut hdr = [0u8; HEADER_SIZE];
-        read_full(r, &mut hdr, true).await?;
+        read_full(r, &mut hdr, true, progress).await?;
         let h = self.decode_header(dir, hdr)?;
         let mut payload = vec![0u8; h.2];
-        read_full(r, &mut payload, false).await?;
+        read_full(r, &mut payload, false, progress).await?;
         self.finish(dir, h, payload)
     }
 

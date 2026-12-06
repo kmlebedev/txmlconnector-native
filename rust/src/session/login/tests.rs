@@ -291,6 +291,77 @@ async fn abandoned_reply_is_skipped() {
     assert_eq!(got, [0x42]);
 }
 
+#[tokio::test]
+async fn abandoned_reply_then_empty_timeout_keeps_connection_usable() {
+    let (client, mut server) = duplex(1 << 16);
+    let mut c = Conn::for_test(client, Duration::from_millis(50));
+    let (release_first, released_first) = oneshot::channel::<()>();
+    let (release_second, released_second) = oneshot::channel::<()>();
+    let srv = tokio::spawn(async move {
+        let keys = Keys::default_keys();
+        let first = read_client_frame(&keys, &mut server).await;
+        released_first.await.unwrap();
+        server
+            .write_all(&server_frame(&keys, KIND_REPLY, first.typ, &[]))
+            .await
+            .unwrap();
+        let second = read_client_frame(&keys, &mut server).await;
+        released_second.await.unwrap();
+        server
+            .write_all(&server_frame(&keys, KIND_REPLY, second.typ, &[]))
+            .await
+            .unwrap();
+        let third = tokio::time::timeout(
+            Duration::from_secs(1),
+            read_client_frame(&keys, &mut server),
+        )
+        .await
+        .expect("a synchronized client must send the third request");
+        server
+            .write_all(&server_frame(&keys, KIND_REPLY, third.typ, &[0x42]))
+            .await
+            .unwrap();
+    });
+
+    assert!(matches!(c.request(148, &[]).await, Err(Error::Timeout)));
+    release_first.send(()).unwrap();
+    assert!(matches!(c.request(149, &[]).await, Err(Error::Timeout)));
+    release_second.send(()).unwrap();
+    let got = c.request(RQ_MAIN, &[]).await.unwrap();
+    assert_eq!(got, [0x42]);
+    srv.await.unwrap();
+}
+
+#[tokio::test]
+async fn partial_reply_timeout_marks_connection_broken() {
+    let (client, mut server) = duplex(1 << 16);
+    let mut c = Conn::for_test(client, Duration::from_millis(50));
+    let srv = tokio::spawn(async move {
+        let keys = Keys::default_keys();
+        let first = read_client_frame(&keys, &mut server).await;
+        let out = server_frame(&keys, KIND_REPLY, first.typ, &[1, 2, 3, 4]);
+        server.write_all(&out[..10]).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        server.write_all(&out[10..]).await.unwrap();
+        let second = tokio::time::timeout(
+            Duration::from_millis(100),
+            read_client_frame(&keys, &mut server),
+        )
+        .await;
+        assert!(second.is_err(), "a broken client must not write a request");
+    });
+
+    let err = c.request(148, &[]).await.unwrap_err();
+    assert!(matches!(err, Error::Timeout), "{err:?}");
+    c.set_request_timeout(Duration::from_secs(1));
+    let err = c.request(RQ_MAIN, &[]).await.unwrap_err();
+    assert!(
+        matches!(err, Error::Closed) && err.is_transport(),
+        "partial reply must not become a CRC error: {err:?}"
+    );
+    srv.await.unwrap();
+}
+
 /// Replies of several abandoned requests are skipped in order.
 #[tokio::test]
 async fn abandoned_replies_are_skipped_in_order() {

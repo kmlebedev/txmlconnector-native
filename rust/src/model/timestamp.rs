@@ -147,17 +147,28 @@ fn parse(s: &str) -> Option<Timestamp> {
     };
     let (date, time) = main.split_once('T')?;
     let mut dp = date.splitn(3, '-');
-    let (y, mo, d) = (
+    let (y, mo, d): (i32, u32, u32) = (
         dp.next()?.parse().ok()?,
         dp.next()?.parse().ok()?,
         dp.next()?.parse().ok()?,
     );
     let mut tp = time.splitn(3, ':');
-    let (h, mi, sec) = (
+    let (h, mi, sec): (u32, u32, u32) = (
         tp.next()?.parse().ok()?,
         tp.next()?.parse().ok()?,
         tp.next()?.parse().ok()?,
     );
+    let leap_year = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    let days_in_month = match mo {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap_year => 29,
+        2 => 28,
+        _ => return None,
+    };
+    if d == 0 || d > days_in_month || h >= 24 || mi >= 60 || sec >= 60 {
+        return None;
+    }
     if frac.len() > 9 || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
@@ -238,5 +249,37 @@ mod tests {
             assert_eq!(parse(&t.to_string()), Some(t));
         }
         assert_eq!(parse("garbage"), None);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn timestamp_deserialize_validates_calendar_fields() {
+        for invalid in [
+            "\"2026-02-30T00:00:00Z\"",
+            "\"2025-02-29T00:00:00Z\"",
+            "\"1900-02-29T00:00:00Z\"",
+            "\"2026-00-01T00:00:00Z\"",
+            "\"2026-13-01T00:00:00Z\"",
+            "\"2026-04-31T00:00:00Z\"",
+            "\"2026-01-00T00:00:00Z\"",
+            "\"2026-01-01T24:00:00Z\"",
+            "\"2026-01-01T25:00:00Z\"",
+            "\"2026-01-01T00:60:00Z\"",
+            "\"2026-01-01T00:00:60Z\"",
+        ] {
+            assert!(
+                serde_json::from_str::<Timestamp>(invalid).is_err(),
+                "accepted {invalid}"
+            );
+        }
+
+        for valid in [
+            "\"2024-02-29T00:00:00Z\"",
+            "\"2000-02-29T00:00:00Z\"",
+            "\"2024-02-29T23:59:59.123456789Z\"",
+        ] {
+            let timestamp = serde_json::from_str::<Timestamp>(valid).unwrap();
+            assert_eq!(serde_json::to_string(&timestamp).unwrap(), valid);
+        }
     }
 }
