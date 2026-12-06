@@ -1,8 +1,10 @@
 //! Port of `native/client_stoporders.go`: newstoporder, newcondorder and cancelstoporder.
 
-use super::Client;
 use super::orders::{invalid, is_side, price_field, quantity_field};
-use crate::model::{NewCondOrder, NewStopOrder, Symbol, TransactionId, go_quote};
+use super::{Client, PendingTransaction};
+use crate::model::{
+    LocalTransactionId, NewCondOrder, NewStopOrder, Symbol, TransactionId, go_quote,
+};
 use crate::session::TxKind;
 use crate::wire::Writer;
 use crate::{Error, Result};
@@ -83,13 +85,29 @@ fn cond_type_byte(cond_type: &str) -> Result<u8> {
 
 impl Client {
     /// Sends cancelstoporder: the O payload is `17` followed by the packed L transactionid
-    /// (`17 10` for id 1).
-    pub async fn cancel_stop_order(&self, transaction_id: TransactionId) -> Result<()> {
+    /// (`17 10` for id 1). The returned [`PendingTransaction`] preserves an unread outcome if
+    /// its future is dropped.
+    pub fn cancel_stop_order(&self, transaction_id: TransactionId) -> PendingTransaction<()> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_cancel_stop_order(transaction_id, local_id).await
+        })
+    }
+
+    async fn send_cancel_stop_order(
+        &self,
+        transaction_id: TransactionId,
+        local_id: LocalTransactionId,
+    ) -> Result<()> {
         let mut w = Writer::new();
         w.int32(transaction_id.0 as i32);
         self.inner
             .conn
-            .transact(TxKind::CANCEL_STOP_ORDER, w.into_bytes())
+            .transact_observed(
+                local_id,
+                TxKind::CANCEL_STOP_ORDER,
+                w.into_bytes(),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
             .map(drop)
     }
@@ -119,8 +137,19 @@ impl Client {
 
     /// Sends newstoporder (O payload offsets, RE-3). Prices are rescaled to the pit decimals
     /// like the DLL; either leg may be absent but not both. `linked_order_no` and `broker_ref`
-    /// are not encoded and fail with [`Error::Unsupported`].
-    pub async fn new_stop_order(&self, order: NewStopOrder) -> Result<TransactionId> {
+    /// are not encoded and fail with [`Error::Unsupported`]. The returned [`PendingTransaction`]
+    /// preserves an unread outcome if its future is dropped.
+    pub fn new_stop_order(&self, order: NewStopOrder) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_new_stop_order(order, local_id).await
+        })
+    }
+
+    async fn send_new_stop_order(
+        &self,
+        order: NewStopOrder,
+        local_id: LocalTransactionId,
+    ) -> Result<TransactionId> {
         if !is_side(order.buy_sell) {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
@@ -155,13 +184,32 @@ impl Client {
             legs.tp_quantity = quantity_field(tp.quantity, "take-profit quantity")?;
         }
         let body = stop_order_payload(sec_id, board, client_id, order.buy_sell, &legs);
-        self.inner.conn.transact(TxKind::NEW_STOP_ORDER, body).await
+        self.inner
+            .conn
+            .transact_observed(
+                local_id,
+                TxKind::NEW_STOP_ORDER,
+                body,
+                self.transaction_outcome_sink(local_id),
+            )
+            .await
     }
 
     /// Sends newcondorder: the base TRN_NEWORDER type 0x01 with the cond fields appended. The
     /// condition type is payload byte 16 (O, RE-3); `cond_value` is a price-like value (the
-    /// `Time` condition needs a time value and fails with [`Error::Unsupported`], I).
-    pub async fn new_cond_order(&self, order: NewCondOrder) -> Result<TransactionId> {
+    /// `Time` condition needs a time value and fails with [`Error::Unsupported`], I). The
+    /// returned [`PendingTransaction`] preserves an unread outcome if its future is dropped.
+    pub fn new_cond_order(&self, order: NewCondOrder) -> PendingTransaction<TransactionId> {
+        self.pending_transaction(|c, local_id| async move {
+            c.send_new_cond_order(order, local_id).await
+        })
+    }
+
+    async fn send_new_cond_order(
+        &self,
+        order: NewCondOrder,
+        local_id: LocalTransactionId,
+    ) -> Result<TransactionId> {
         if !is_side(order.buy_sell) {
             return Err(invalid("Buisell can be only 'B' or 'S'."));
         }
@@ -204,7 +252,12 @@ impl Client {
         w.raw(&[0; 9]);
         self.inner
             .conn
-            .transact(TxKind::NEW_COND_ORDER, w.into_bytes())
+            .transact_observed(
+                local_id,
+                TxKind::NEW_COND_ORDER,
+                w.into_bytes(),
+                self.transaction_outcome_sink(local_id),
+            )
             .await
     }
 }

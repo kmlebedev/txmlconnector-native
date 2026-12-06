@@ -123,7 +123,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     /// |---|---|---|
     /// | encode the frame | any | plain error (nothing was written) |
     /// | write | any (I/O, timeout) | `OutcomeUnknown` |
-    /// | read | EOF, I/O, CRC, timeout | `OutcomeUnknown`; a timeout also queues the late reply for skipping |
+    /// | read | EOF, I/O, CRC, timeout | `OutcomeUnknown`; a timeout before any reply byte queues the late reply for skipping, while a partial frame breaks the connection |
     /// | BYE frame | - | `OutcomeUnknown` (cause: BYE) |
     /// | reply of another kind or type | - | `OutcomeUnknown` (cause: incorrect response) |
     async fn transact_exchange(&mut self, local: u64, payload: &[u8]) -> Result<Vec<u8>> {

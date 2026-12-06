@@ -6,8 +6,9 @@
 //!    caller is already gone is discarded and nothing is written.
 //! 2. A started exchange is always completed. The actor never wraps a `Conn` call in
 //!    `select!` or `tokio::time::timeout`, so a dropped caller drops only its `oneshot`
-//!    receiver and the reply (or the error) is discarded. This keeps the byte stream in sync:
-//!    `Conn` queues a late reply in `abandoned` only when its own timeout fires.
+//!    receiver. Ordinary replies are discarded; an unobserved transaction outcome is passed to
+//!    its retention callback. This keeps the byte stream in sync: `Conn` queues a late reply in
+//!    `abandoned` only when its own timeout fires without consuming part of a frame.
 //! 3. The reply timeout is `Conn`'s own request timeout; for `transact` it surfaces as
 //!    `OutcomeUnknown` and the request is never retried.
 //! 4. No lock is held across an `.await`, so the actor needs no mutex.
@@ -18,9 +19,9 @@ use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 
-use super::{
-    ChangePasswordReply, Conn, MainReply, ServerTime, SubscribeItem, TxKind, next_local_id,
-};
+#[cfg(test)]
+use super::next_local_id;
+use super::{ChangePasswordReply, Conn, MainReply, ServerTime, SubscribeItem, TxKind};
 use crate::model::{LocalTransactionId, TransactionId};
 use crate::transport::AsyncStream;
 use crate::{Error, Result};
@@ -53,6 +54,42 @@ where
             let r = f(conn).await;
             // The caller may have left meanwhile: the result is dropped.
             let _ = tx.send(r);
+        })
+    })
+}
+
+pub(crate) struct TransactionOutcomeCallbacks {
+    save: Box<dyn FnOnce(Result<TransactionId>) + Send>,
+    take: Box<dyn FnOnce() -> Option<Result<TransactionId>> + Send>,
+}
+
+impl TransactionOutcomeCallbacks {
+    pub(crate) fn new(
+        save: impl FnOnce(Result<TransactionId>) + Send + 'static,
+        take: impl FnOnce() -> Option<Result<TransactionId>> + Send + 'static,
+    ) -> Self {
+        Self {
+            save: Box::new(save),
+            take: Box::new(take),
+        }
+    }
+}
+
+fn transaction_job(
+    tx: oneshot::Sender<()>,
+    local: LocalTransactionId,
+    kind: TxKind,
+    body: Vec<u8>,
+    on_complete: impl FnOnce(Result<TransactionId>) + Send + 'static,
+) -> Job {
+    Box::new(move |conn| {
+        Box::pin(async move {
+            if tx.is_closed() {
+                return;
+            }
+            let r = conn.transact_local(local.0, kind, &body).await;
+            on_complete(r);
+            let _ = tx.send(());
         })
     })
 }
@@ -123,18 +160,54 @@ impl ConnHandle {
     /// actor task disappears before it reports (a panic), the outcome is unknown, not a
     /// definite failure: the caller must not resend the order. Only a failed enqueue (nothing
     /// was queued, nothing was sent) is a plain [`Error::Closed`].
+    #[cfg(test)]
     pub(crate) async fn transact(&self, kind: TxKind, body: Vec<u8>) -> Result<TransactionId> {
-        let local = next_local_id();
-        let rx = self
-            .enqueue(move |c| Box::pin(async move { c.transact_local(local, kind, &body).await }))
-            .await?;
+        let saved = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let sink = std::sync::Arc::clone(&saved);
+        self.transact_observed(
+            LocalTransactionId(next_local_id()),
+            kind,
+            body,
+            TransactionOutcomeCallbacks::new(
+                move |outcome| *sink.lock().unwrap() = Some(outcome),
+                move || saved.lock().unwrap().take(),
+            ),
+        )
+        .await
+    }
+
+    /// Sends a transaction whose local number was allocated when its public handle was built.
+    /// The completed outcome is retained before the awaiting caller is notified, so dropping the
+    /// receiver cannot lose it, including after the notification has been sent.
+    pub(crate) async fn transact_observed(
+        &self,
+        local: LocalTransactionId,
+        kind: TxKind,
+        body: Vec<u8>,
+        callbacks: TransactionOutcomeCallbacks,
+    ) -> Result<TransactionId> {
+        let TransactionOutcomeCallbacks { save, take } = callbacks;
+        let (tx, rx) = oneshot::channel();
+        self.tx
+            .send(Command::Run(transaction_job(tx, local, kind, body, save)))
+            .await
+            .map_err(|_| Error::Closed)?;
         match rx.await {
-            Ok(r) => r,
-            Err(_) => Err(Error::OutcomeUnknown {
-                local_id: LocalTransactionId(local),
-                cause: Box::new(Error::Protocol(
-                    "connection actor stopped before it reported the result".into(),
-                )),
+            Ok(()) => take().unwrap_or_else(|| {
+                Err(Error::OutcomeUnknown {
+                    local_id: local,
+                    cause: Box::new(Error::Protocol(
+                        "connection actor completed without retaining the result".into(),
+                    )),
+                })
+            }),
+            Err(_) => take().unwrap_or_else(|| {
+                Err(Error::OutcomeUnknown {
+                    local_id: local,
+                    cause: Box::new(Error::Protocol(
+                        "connection actor stopped before it reported the result".into(),
+                    )),
+                })
             }),
         }
     }
@@ -394,6 +467,43 @@ mod tests {
             .filter(|r| r.typ == RQ_TRANSACT)
             .count();
         assert_eq!(n, 1, "no retry");
+    }
+
+    #[tokio::test]
+    async fn transaction_outcome_survives_receiver_drop_after_send() {
+        let srv = Server::new();
+        srv.handle(RQ_TRANSACT, |_| {
+            (crate::wire::KIND_REPLY, vec![0x00, 0x10, 0x00, 0x10])
+        });
+        let srv = Arc::new(srv);
+        let stream = srv.dialer()("x".into()).await.unwrap();
+        let cfg = Config {
+            login: LOGIN.into(),
+            password: PASSWORD.into(),
+            request_timeout: Duration::from_secs(5),
+            ..Default::default()
+        };
+        let (mut conn, _) = Conn::login(stream, &cfg).await.unwrap();
+        let (tx, rx) = oneshot::channel();
+        let saved = Arc::new(std::sync::Mutex::new(None));
+        let sink = Arc::clone(&saved);
+        let job = transaction_job(
+            tx,
+            LocalTransactionId(7),
+            TxKind::NEW_ORDER,
+            b"body".to_vec(),
+            move |outcome| *sink.lock().unwrap() = Some(outcome),
+        );
+
+        job(&mut conn).await;
+        drop(rx);
+
+        let saved = saved.lock().unwrap().take();
+        assert!(
+            matches!(saved, Some(Ok(TransactionId(1)))),
+            "the completed result must not be lost with an unread oneshot value: {saved:?}"
+        );
+        assert!(srv.errors().is_empty(), "{:?}", srv.errors());
     }
 
     #[tokio::test]

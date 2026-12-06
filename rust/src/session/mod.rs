@@ -24,7 +24,7 @@ mod testsupport;
 mod ticks;
 mod transact;
 
-pub(crate) use actor::{ConnHandle, spawn};
+pub(crate) use actor::{ConnHandle, TransactionOutcomeCallbacks, spawn};
 pub(crate) use changepwd::ChangePasswordReply;
 pub(crate) use history::history_ext_payload;
 pub use login::{ClientInfo, Info, VersionInfo};

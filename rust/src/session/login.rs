@@ -3,7 +3,7 @@
 //! See docs/protocol/connect.md.
 
 use std::fmt;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
@@ -361,8 +361,9 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
     }
 
     /// Sends one request and waits for its reply. A reply must carry kind 2 and the request
-    /// type (FUN_180355d50); kind 3 is BYE. On timeout the request type is remembered so the
-    /// late reply is skipped by the next exchange.
+    /// type (FUN_180355d50); kind 3 is BYE. On timeout before any reply byte arrives, the
+    /// request type is remembered so the late reply is skipped by the next exchange. A timeout
+    /// after a partial frame marks the connection broken instead.
     pub(crate) async fn request(&mut self, typ: u8, payload: &[u8]) -> Result<Vec<u8>> {
         let f = self.exchange(typ, payload).await?;
         Ok(check_reply(f, typ)?.payload)
@@ -417,8 +418,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         self.exchange_tracked(typ, payload).await.map_err(|f| f.err)
     }
 
-    /// [`Conn::exchange`] that also reports whether the write was attempted, so RQ_TRANSACT can
-    /// tell an unknown outcome from a plain failure.
+    /// [`Conn::exchange`] that reports whether the write was attempted for RQ_TRANSACT and
+    /// marks the connection broken if its timeout interrupts a partially read frame.
     pub(super) async fn exchange_tracked(
         &mut self,
         typ: u8,
@@ -429,6 +430,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
             err,
         })?;
         let written = AtomicBool::new(false);
+        let read_bytes = AtomicUsize::new(0);
         let Conn {
             stream,
             keys,
@@ -439,7 +441,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
         let run = async {
             write_all(stream, &out).await?;
             written.store(true, Ordering::Relaxed);
-            read_reply(stream, keys, abandoned).await
+            read_reply(stream, keys, abandoned, &read_bytes).await
         };
         let err = match tokio::time::timeout(*timeout, run).await {
             Ok(Ok(f)) => return Ok(f),
@@ -451,13 +453,18 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Conn<S> {
                 e
             }
             Err(_) => {
-                if written.load(Ordering::Relaxed) {
-                    // Written but not answered yet: the reply will still come.
-                    self.abandoned.push(typ);
-                } else {
+                if !written.load(Ordering::Relaxed) {
                     // The timeout fired inside the write: the server may hold a partial
                     // frame, so the stream is out of frame sync.
                     self.broken = true;
+                } else if read_bytes.load(Ordering::Relaxed) != 0 {
+                    // A cancelled read cannot put a partially consumed frame back into the
+                    // stream. The next exchange must recover on a fresh connection instead.
+                    self.broken = true;
+                    self.abandoned.clear();
+                } else {
+                    // No reply byte arrived: the complete late reply can still be skipped.
+                    self.abandoned.push(typ);
                 }
                 Error::Timeout
             }
@@ -519,9 +526,13 @@ async fn read_reply<S: AsyncRead + Unpin>(
     stream: &mut S,
     keys: &Keys,
     abandoned: &mut Vec<u8>,
+    read_bytes: &AtomicUsize,
 ) -> Result<Frame> {
     loop {
-        let f = keys.decode(Direction::ServerToClient, stream).await?;
+        read_bytes.store(0, Ordering::Relaxed);
+        let f = keys
+            .decode_tracked(Direction::ServerToClient, stream, read_bytes)
+            .await?;
         if abandoned.is_empty() || f.kind() != wire::KIND_REPLY {
             return Ok(f);
         }

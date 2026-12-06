@@ -25,6 +25,7 @@ mod service;
 mod stoporders;
 mod subscribe;
 mod ticks;
+mod transaction;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -32,8 +33,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use crate::model::{
-    ClientAccount, Event, MarginTemplate, MoneyPosition, Overnight, SecPosition, SecuritiesAdded,
-    Security, ServerStatus, Startup, Symbol, Timestamp, Trade, Union, UnknownRecord,
+    ClientAccount, Event, LocalTransactionId, MarginTemplate, MoneyPosition, Overnight,
+    SecPosition, SecuritiesAdded, Security, ServerStatus, Startup, Symbol, Timestamp, Trade,
+    TransactionId, Union, UnknownRecord,
 };
 use crate::records::{
     self, Catalog, RecordsError, SecSpec, SharedStartup, parse_margin_template, parse_startup,
@@ -49,6 +51,7 @@ pub use history::HistoryRequest;
 pub use service::TimeDiff;
 pub use subscribe::Subscription;
 pub use ticks::TickRequest;
+pub use transaction::PendingTransaction;
 
 pub(crate) use security::security_of;
 
@@ -271,6 +274,7 @@ struct Inner {
     cfg: ClientConfig,
     conn: ConnHandle,
     state: Mutex<State>,
+    transaction_outcomes: Mutex<HashMap<LocalTransactionId, Result<TransactionId>>>,
 }
 
 /// A native TRANSAQ session with typed market data. Cloning shares the session.
@@ -477,6 +481,7 @@ impl Client {
                     closed: false,
                     detached: false,
                 }),
+                transaction_outcomes: Mutex::new(HashMap::new()),
             }),
         };
         if let Err(e) = client.load().await {
