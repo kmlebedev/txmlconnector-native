@@ -29,6 +29,12 @@ const defaultSnapshotTimeout = 5 * time.Minute
 // returns and Run continues with the stream (criterion I, live prod tail is 4).
 const snapshotTailMaxPolls = 32
 
+// defaultHistoryConcurrency bounds the History requests in flight when
+// ClientConfig.HistoryConcurrency is zero: Run's RQ_MAIN poll then waits behind
+// at most this many RQ_HISTORY_EXT exchanges (I; the DLL queueing of mass
+// gethistorydata is not recovered).
+const defaultHistoryConcurrency = 4
+
 // ClientConfig configures a typed session.
 type ClientConfig struct {
 	Address  string // host:port
@@ -59,6 +65,12 @@ type ClientConfig struct {
 	// Zero uses defaultSnapshotTimeout (5 minutes); the context deadline also
 	// applies.
 	SnapshotTimeout time.Duration
+	// HistoryConcurrency bounds the History requests in flight (RQ_HISTORY_EXT
+	// sent, candles not yet collected). Calls over the limit wait for a slot
+	// before they touch the connection, so a mass candle load cannot queue its
+	// exchanges ahead of the RQ_MAIN polls of Run. Zero uses
+	// defaultHistoryConcurrency (4); a negative value disables the limit.
+	HistoryConcurrency int
 	// PushULimits and PushPosEquity are the client refresh periods of the
 	// limits and positions requests; they are stored only, the periodic timers
 	// themselves come with tasks 20/21.
@@ -104,6 +116,10 @@ type Client struct {
 	zone        [16]byte
 	serverTZ    string
 	bias        time.Duration // UTC = wall + bias
+
+	// historySlots holds one token per History request in flight; nil means
+	// no limit (ClientConfig.HistoryConcurrency < 0).
+	historySlots chan struct{}
 
 	mu               sync.Mutex
 	subs             map[model.Symbol]byte // stable board+seccode -> subscription mask
@@ -193,7 +209,7 @@ func Dial(ctx context.Context, cfg ClientConfig) (*Client, error) {
 	if cfg.OnLogin != nil {
 		cfg.OnLogin(info, cfg.RequestTimeout, sessionTTL)
 	}
-	c := &Client{cfg: cfg, conn: conn, info: info, subs: map[model.Symbol]byte{}, secSpecs: map[uint16]records.SecSpec{}, history: map[historyKey]*historyCollector{}, orders: map[uint64]*model.Order{}, secPositions: map[positionKey]model.SecPosition{}}
+	c := &Client{cfg: cfg, conn: conn, info: info, subs: map[model.Symbol]byte{}, secSpecs: map[uint16]records.SecSpec{}, history: map[historyKey]*historyCollector{}, historySlots: newHistorySlots(cfg.HistoryConcurrency), orders: map[uint64]*model.Order{}, secPositions: map[positionKey]model.SecPosition{}}
 	c.resetAccountsLocked()
 	if err := c.load(ctx, conn); err != nil {
 		conn.Close()

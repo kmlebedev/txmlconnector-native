@@ -44,8 +44,19 @@ type historyCollector struct {
 // (TestHistoryPayloadMatchesDLL pins both count payloads). Parts with status 2 are collected and the
 // clock/parts are merged into one chronological Candles; Run does not emit the
 // individual parts as events.
+//
+// At most ClientConfig.HistoryConcurrency calls are in flight; the others wait
+// for a slot (or for ctx) before they send anything. A call keeps its slot
+// until its candles arrive, ctx ends, a recovery or Close: give mass loads a
+// ctx deadline so a series the server never answers cannot hold a slot.
 func (c *Client) History(ctx context.Context, req HistoryRequest) (model.Candles, error) {
 	var empty model.Candles
+	// Take the slot first: the catalog lookup below must see the session the
+	// request is sent on, and the wait may span a recovery.
+	if err := c.acquireHistorySlot(ctx); err != nil {
+		return empty, err
+	}
+	defer c.releaseHistorySlot()
 	c.mu.Lock()
 	catalog := c.catalog
 	if catalog == nil {
@@ -89,6 +100,37 @@ func (c *Client) History(ctx context.Context, req HistoryRequest) (model.Candles
 	case <-ctx.Done():
 		c.dropHistory(key, coll)
 		return empty, ctx.Err()
+	}
+}
+
+// newHistorySlots builds the History limiter for ClientConfig.HistoryConcurrency.
+func newHistorySlots(n int) chan struct{} {
+	switch {
+	case n < 0:
+		return nil
+	case n == 0:
+		n = defaultHistoryConcurrency
+	}
+	return make(chan struct{}, n)
+}
+
+// acquireHistorySlot waits until fewer than HistoryConcurrency requests are in
+// flight or ctx ends.
+func (c *Client) acquireHistorySlot(ctx context.Context) error {
+	if c.historySlots == nil {
+		return nil
+	}
+	select {
+	case c.historySlots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (c *Client) releaseHistorySlot() {
+	if c.historySlots != nil {
+		<-c.historySlots
 	}
 }
 
