@@ -210,6 +210,51 @@ func TestConnectorQuotes(t *testing.T) {
 	}
 }
 
+// TestConnectorAmBookSource checks the AmBOOK (0x5c) path end to end: the
+// source-tagged <quotes> form reaches the Connector with <source> before
+// <price>, and a line update emits the old deletion plus the new level (O).
+func TestConnectorAmBookSource(t *testing.T) {
+	srv := newRunServer(t)
+	am := func(price, qty, yld int32, src string) []byte {
+		var w wire.Writer
+		w.Byte(records.TagAmBook)
+		w.Uint16(26) // SBER
+		w.Byte(0x3C) // bid line + price + qty + source + yield
+		w.Byte(0)
+		w.Int32(price)
+		w.Int32(qty)
+		w.String(src, 4)
+		w.Int32(yld)
+		w.Byte(0xff)
+		return w.Bytes()
+	}
+	srv.AfterSubscribe = append(am(11203, 300, 1240, "MMBR"), am(11210, 50, 1250, "NEWM")...)
+	c := New(Config{Dial: srv.Dial})
+	rec := newRecorder()
+	if err := c.Start(rec.handle); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	send(t, c, connectCommand())
+	rec.next(t, "<server_status")
+	sub := "<command id=" + quote + "subscribe" + quote + "><alltrades>"
+	sub += "<security><board>TQBR</board><seccode>SBER</seccode></security></alltrades></command>"
+	if got := send(t, c, sub); got != "<result success="+quote+"true"+quote+"/>" {
+		t.Fatalf("subscribe = %s", got)
+	}
+	prefix := "<quotes><quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>"
+	want1 := prefix + "<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>300</buy></quote></quotes>"
+	if got := rec.next(t, "<quotes"); got != want1 {
+		t.Fatalf("source quotes = %s, want %s", got, want1)
+	}
+	want2 := prefix + "<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>-1</buy></quote>" +
+		"<quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>" +
+		"<source>NEWM</source><price>112.1</price><yield>1250</yield><buy>50</buy></quote></quotes>"
+	if got := rec.next(t, "<quotes"); got != want2 {
+		t.Fatalf("source update = %s, want %s", got, want2)
+	}
+}
+
 // TestConnectorQuotationsCommand checks the XML <quotations> subscription
 // matrix: mask 0x01, unsubscribe 0x00, combined alltrades+quotations mask 0x05,
 // and the S r8 rule that only the first <quotations> block is accepted.

@@ -30,7 +30,7 @@
 | `0x43` | R_SEC_DEFSETTLECODE `FUN_1803c1360` | нет | `W secid` + код расчётов (общий обработчик атрибутов) | D/I |
 | `0x4f` | R_DELAY | нет | `L` (задержка, мс; пишется в +0x29c) | D |
 | `0x5f` | R_WRAPPER | `*` BE16 | обёртка: задаёт границу, внутри — обычные записи RQ_MAIN (напр. nested 0x74) | D/S |
-| `0x5c` | AmBOOK `FUN_1803bea70` | нет | `W secid`, `B`, `B`, `L`, `L`, `Z4`, `L` (книга маркет-мейкера/анонимный стакан; лог `AmBOOK: incorrect buffer N`) | D/I |
+| `0x5c` | AmBOOK `FUN_1803bea70` | нет | `W secid`; loop `B flags` (0xff — конец; `flags&3==2` — очистка без payload; иначе `B line`, далее по битам `0x04` L price, `0x08` L qty, `0x10` Z4 source, `0x20` L yield), `flags&1` — sell/ask | D/O (`quote-bond.md`) |
 | `0x5d` | R_VENUE `FUN_1803962b0` | нет | `B`, `Z12`, `Z30` (лог `Got VENUE`) | D |
 | `0x5b` | R_SYSPARAMS `FUN_18035bbb0` | нет | `L size`; далее `size` байт сериализованного словаря параметров (в blob — `SP_PRICE_DEVIATION_MAX/HARD`, `SP_PERCENT_MARKET_MAX/HARD`; точный формат blob — I). Достаточный пропуск: `L size` + пропуск `size` байт | D/S/O |
 | `0x66` | R_DOUBLELEG `FUN_1803dab80` | `*` BE16 | `B,W,W,W` (двойной листинг: тип/два secid/режим) — семантика I | D/I |

@@ -300,7 +300,9 @@ func QuotationXML(q model.Quotation) string {
 
 // QuotesXML renders one <quotes> order book callback (FUN_1800f7b40): all levels
 // of the snapshot in wire order (buy levels, then sell levels), each as
-// <quote secid><board><seccode><price><yield><buy|sell>.
+// <quote secid><board><seccode>[<source>]<price><yield><buy|sell>. A non-empty
+// Source selects the AmBOOK form (asm 0x1800fb198/0x1800fb459: the source is
+// appended raw before <price>).
 func QuotesXML(book model.Quotes) string {
 	var b strings.Builder
 	b.WriteString("<quotes>")
@@ -308,6 +310,9 @@ func QuotesXML(book model.Quotes) string {
 		b.WriteString("<quote secid=" + quoteAttr(strconv.Itoa(int(level.SecID))) + ">")
 		b.WriteString("<board>" + escape(book.Board) + "</board>")
 		b.WriteString("<seccode>" + escape(book.Symbol.SecCode) + "</seccode>")
+		if level.Source != "" {
+			b.WriteString("<source>" + level.Source + "</source>")
+		}
 		// The DLL builds <price> before the deletion branch, so even a deletion
 		// level keeps its price (asm 0x1800faa27/0x1800faad6).
 		b.WriteString("<price>" + level.Price.String() + "</price>")

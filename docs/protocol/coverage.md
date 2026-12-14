@@ -27,7 +27,7 @@
 | 7 | Конец загрузки: client/positions/overnight/union | 1 | done | `native/client_accounts.go`, `snapshot-tail-live*`, `TestSnapshotTailMatchesDLL` |
 | 8 | sec_info_upd из R_SEC_PARAM | 2 | done | `native/records/secparam.go`, `native/client_secinfo.go`, `secparam-live*` |
 | 9 | quotations (маска 0x01, 0x06) | 2 | done | `records/quotation.go`, `quotation-live*`, `quotations-dll.xml` |
-| 10 | quotes/стакан (0x02, 0x07) | 2 | done | `records/quote.go`, `quote-live*`, `quotes-dll.xml` |
+| 10 | quotes/стакан (0x02, 0x07) | 2 | done | `records/quote.go`, `quote-live*`, `quotes-dll.xml`; облигации yield/deletion/source — `quote-bond-*` |
 | 11 | get_securities_info → sec_info | 2 | done | `native/client_secinfo.go`, `native/testdata/secinfo-*`, RQ_SEC_SPEC 15 |
 | 12 | Остальные записи снапшота | 2 | done | `records/records.go` splitter (AmBOOK, SYSPARAMS, wrapper, 0x05), `TestE07TailHasNoUnknownRecords` |
 | 13 | gethistorydata → candles | 3 | done | `client_history.go`, `records/candles.go`, `candles-*`; фиксы 8277d6f |
@@ -121,7 +121,7 @@ makeordown, moveorder (2 имени; T19 — ждут живую S-серию).
 | 0x04 | R_TRD (sized) | sizedTags | decodeClientTrade → ClientTrade | `<trades>` | O | `trade-*`, `TestConnectorTradesCallback` |
 | 0x05 | state | special | state-only (пусто) | — | D | `TestStateOnlyRecords` |
 | 0x06 | R_QUOTATION | splitter по маске | decodeQuotation → Quotation | `<quotations>` | O | `quotation-live*`, `quotations-dll.xml` |
-| 0x07 | R_QUOTES | splitter | decodeQuotes → Quotes | `<quotes>` | O | `quote-live*`, `quotes-dll.xml` |
+| 0x07 | R_QUOTES | splitter + yield по каталогу | decodeQuotes → Quotes | `<quotes>` | O | `quote-live*`, `quotes-dll.xml`, `quote-bond-*` |
 | 0x08 | R_ALLTRADE (sized) | sizedTags | decodeAllTrade → Trade | `<alltrades>` | O | `alltrades-*` |
 | 0x09 | R_HISTORY | special (unsized) | decodeCandles → Candles | `<candles>` | O | `candles-*` |
 | 0x0a | R_SEC_RATE | special (W+L) | decodeSecRate → Client.marginRates (V, копейки) + event SecRate | — (event без XML) | D/O/S | `TestParseSecRate`, `TestMarginSnapshotIncludesRate`, `TestMarginMatchDLL` |
@@ -139,7 +139,7 @@ makeordown, moveorder (2 имени; T19 — ждут живую S-серию).
 | 0x54 | R_STOP (sized) | sizedTags | decodeStopOrder → StopOrder (фильтры client/secid) | `<stoporders>` (mask-aware) | O | `stoporder-*`, `TestStopOrdersMatchDLL` |
 | 0x5b | R_SYSPARAMS | L size + blob | state-only (blob I) | — | D/I | `sysparams-inject.hex`, `TestSizedMiscRecords` |
 | 0x5a | R_TICK | unsized walker до 0xffff | decodeTick → Ticks batch, накопление tradeno/time | `<ticks>` | S | `ticks-live-inject.hex`, `TestTickMatchDLL/TestTickAccumulationBatch` |
-| 0x5c | AmBOOK | splitter по flags | state-only (нет события) | — | D | `misc-live*`, `TestMiscLiveRecords` |
+| 0x5c | AmBOOK | splitter по flags (D/O) | decodeAmBook → Quotes (source book state) | `<quotes>` с `<source>` | O | `misc-live*`, `quote-bond-*`, `TestBondQuotesMatchDLL` |
 | 0x5e | R_SEC_PARAM (sized) | sizedTags | decodeSecParam → SecInfoUpdate | `<sec_info_upd>` | O | `secparam-live*`, `TestSecInfoUpdMatchesDLL` |
 | 0x5f | R_WRAPPER (sized) | sizedTags → nested | вложенные записи (0x6e skip) | — | O/D | `TestE07TailHasNoUnknownRecords` |
 | 0x62,0x67 | MarCat/Unicat | 2 Б | state-only | — | D | `TestRecordsStopsAtUnknownLayout` (контекст) |
@@ -198,7 +198,7 @@ makeordown, moveorder (2 имени; T19 — ждут живую S-серию).
 | `<clientlimits>`/`<united_limits>` | ClientLimits/UnitedLimits | `ClientLimitsXML`/`UnitedLimitsXML` | нет O-фикстуры | D (+oracle pending) |
 | `<candles>` | Candles | `CandlesXML` | `candles-*` | O |
 | `<quotations>` | Quotation | `QuotationsXML` | `quotation-live*` | O |
-| `<quotes>` | Quotes | `QuotesXML` | `quote-live*` | O |
+| `<quotes>` | Quotes | `QuotesXML` | `quote-live*`, `quote-bond-*` | O |
 | `<sec_info_upd>` | SecInfoUpdate | `SecInfoUpdateXML` | `secparam-live*` | O |
 | `<sec_info>` | SecInfo | `SecInfoXML` | `native/testdata/secinfo-*` | O |
 | `<startup>`/`<markets>`/`<securities>` | Catalog | `StartupXML`/`MarketsXML`/`SecuritiesDumpXML` | demo XML | O |

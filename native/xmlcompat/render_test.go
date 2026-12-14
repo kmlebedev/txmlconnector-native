@@ -145,6 +145,26 @@ func TestQuotesDeletionRendersPrice(t *testing.T) {
 	}
 }
 
+// TestQuotesSourceRendersBeforePrice pins the AmBOOK source form: <source>
+// comes before <price> (asm 0x1800fb198/0x1800fb459, O) and the deletion price
+// is preserved.
+func TestQuotesSourceRendersBeforePrice(t *testing.T) {
+	y := 1240
+	q := model.Quotes{SecID: 26, Symbol: model.Symbol{Board: "TQOB", SecCode: "TESTBOND1"}, Board: "TQOB", Levels: []model.Quote{
+		{SecID: 26, Price: model.Decimal{Units: 995123, Scale: 4}, Source: "MMBR", Yield: &y, Buy: 150},
+		{SecID: 26, Price: model.Decimal{Units: 995123, Scale: 4}, Source: "MMBR", Yield: &y, Sell: -1},
+	}}
+	got := xmlcompat.QuotesXML(q)
+	for _, want := range []string{
+		"<source>MMBR</source><price>99.5123</price><yield>1240</yield><buy>150</buy>",
+		"<source>MMBR</source><price>99.5123</price><yield>1240</yield><sell>-1</sell>",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("QuotesXML = %s, want substring %s", got, want)
+		}
+	}
+}
+
 // TestSecInfoXMLSkipsEmptyFields: the DLL drops empty/zero fields (market 0,
 // zero decimals), so a SecInfo with only identity must render those fields as
 // absent instead of zero values.

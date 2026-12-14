@@ -62,12 +62,19 @@ func (e *UnknownRecordError) Is(target error) bool { return target == ErrUnknown
 // skipped: their nested records (0x6e R_EDP_RATE) belong to task 12 and are not
 // yielded yet. On a record whose layout is not implemented it returns the
 // records before it and an error wrapping ErrUnknownRecord.
-func Records(p []byte) ([]Record, error) { return records(p, false) }
+func Records(p []byte) ([]Record, error) { return records(p, false, nil) }
+
+// RecordsWithCatalog splits like Records, using cat to choose the R_QUOTES
+// yield layout (the DLL decides it per security from the secType dictionary).
+func RecordsWithCatalog(cat *Catalog, p []byte) ([]Record, error) {
+	return records(p, false, cat)
+}
 
 // records splits p; bounded is set for an R_WRAPPER body, whose known end lets
 // records read their optional trailing fields like the DLL (FUN_1801be120).
-func records(p []byte, bounded bool) ([]Record, error) {
+func records(p []byte, bounded bool, cat *Catalog) ([]Record, error) {
 	var out []Record
+	newKinds := map[uint16]byte{}
 	r := wire.NewReader(p)
 	for r.Len() > 0 {
 		tag, _ := r.Byte()
@@ -81,13 +88,16 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			if err != nil {
 				return out, fmt.Errorf("%s body: %w", sizedTags[tag], err)
 			}
+			if tag == TagSecNew && len(body) >= 4 {
+				newKinds[uint16(body[0])<<8|uint16(body[1])] = body[3]
+			}
 			if tag == TagWrapper {
 				// The wrapper body carries nested records the DLL reads in
 				// place (for example R_EDP_RATE 0x6e). The body length is known,
 				// so a nested record without a recovered layout is skipped up to
 				// the wrapper end and surfaced as its own Record instead of
 				// being swallowed silently; the outer stream stays aligned.
-				nested, err := records(body, true)
+				nested, err := records(body, true, cat)
 				if err == nil {
 					out = append(out, nested...)
 					continue
@@ -98,7 +108,7 @@ func records(p []byte, bounded bool) ([]Record, error) {
 				}
 				parsed := body[:unknown.Offset]
 				if len(parsed) > 0 {
-					if inner, innerErr := Records(parsed); innerErr == nil {
+					if inner, innerErr := records(parsed, false, cat); innerErr == nil {
 						out = append(out, inner...)
 					}
 				}
@@ -285,26 +295,17 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagQuotes:
 			start := len(p) - r.Len()
-			if _, err := r.Uint16(); err != nil {
-				return out, fmt.Errorf("R_QUOTES secid: %w", err)
+			var yield func(uint16) bool
+			if cat != nil {
+				yield = func(secid uint16) bool {
+					if kind, ok := newKinds[secid]; ok {
+						return cat.quoteYieldKind(kind)
+					}
+					return cat.quoteYield(secid)
+				}
 			}
-			if _, err := r.Uint16(); err != nil {
-				return out, fmt.Errorf("R_QUOTES board: %w", err)
-			}
-			for {
-				side, err := r.Byte()
-				if err != nil {
-					return out, fmt.Errorf("R_QUOTES side: %w", err)
-				}
-				if side == 0xff {
-					break
-				}
-				if _, err := r.Int32(); err != nil {
-					return out, fmt.Errorf("R_QUOTES price delta: %w", err)
-				}
-				if _, err := r.Int32(); err != nil {
-					return out, fmt.Errorf("R_QUOTES quantity: %w", err)
-				}
+			if _, err := parseQuotesFrom(r, yield); err != nil {
+				return out, err
 			}
 			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagFortsSession:
@@ -334,49 +335,13 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			}
 			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagAmBook:
-			// W secid then a {B flags, 0xff end, conditional B/L/L/Z4/L}
-			// loop (RE-1 FUN_1803bea70; the live r10 body is 20 86 ff = an
-			// empty book). Flags bits: 1=<B>, 2=<L>, 4=<L>, 8=<Z4>, 16=<L> (I).
+			// W secid, then {B flags: 0xff end; (flags&3)==2 clear with no
+			// payload; else B line index and optional L price (0x04), L qty
+			// (0x08), Z4 source (0x10), L yield (0x20)} until 0xff (RE-1
+			// FUN_1803bea70; O). The live r10 body 20 86 ff is an empty book.
 			start := len(p) - r.Len()
-			if _, err := r.Uint16(); err != nil {
-				return out, fmt.Errorf("AmBOOK secid: %w", err)
-			}
-			for {
-				flags, err := r.Byte()
-				if err != nil {
-					return out, fmt.Errorf("AmBOOK flags: %w", err)
-				}
-				if flags == 0xff {
-					break
-				}
-				if flags&^0x1f != 0 {
-					return out, fmt.Errorf("AmBOOK: unsupported flags %#02x", flags)
-				}
-				if flags&0x01 != 0 {
-					if _, err := r.Byte(); err != nil {
-						return out, fmt.Errorf("AmBOOK byte: %w", err)
-					}
-				}
-				if flags&0x02 != 0 {
-					if _, err := r.Int32(); err != nil {
-						return out, fmt.Errorf("AmBOOK int1: %w", err)
-					}
-				}
-				if flags&0x04 != 0 {
-					if _, err := r.Int32(); err != nil {
-						return out, fmt.Errorf("AmBOOK int2: %w", err)
-					}
-				}
-				if flags&0x08 != 0 {
-					if _, err := r.String(4); err != nil {
-						return out, fmt.Errorf("AmBOOK text: %w", err)
-					}
-				}
-				if flags&0x10 != 0 {
-					if _, err := r.Int32(); err != nil {
-						return out, fmt.Errorf("AmBOOK int3: %w", err)
-					}
-				}
+			if _, err := parseAmBook(r); err != nil {
+				return out, err
 			}
 			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagQuotation:
