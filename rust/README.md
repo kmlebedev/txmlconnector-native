@@ -252,6 +252,7 @@ Rust-тесты офлайн: модульные (`#[cfg(test)]` в `src/`), к�
 |---|---|
 | `native/client_test.go`, `client_trades_test.go`, `client_subscribe_test.go`, `client_securities_test.go` | `tests/client_run.rs` |
 | `native/recover_test.go` | `tests/recover.rs` |
+| `native/client_snapshot_test.go` | `tests/client_snapshot.rs` |
 | `native/client_history_test.go`, `client_ticks_*_test.go` (3 файла), `client_secinfo_test.go`, `client_limits_test.go`, `client_news_test.go`, `client_news_body_test.go`, `client_portfolio_test.go`, `client_margin_test.go` | `tests/client_data.rs` (+ `src/client/{ticks,margin}.rs`) |
 | `native/client_orders_test.go`, `client_moveorder_test.go`, `client_stoporders_test.go`, `client_rps_test.go`, `client_password_test.go` | `tests/client_orders.rs` (+ `src/session/changepwd.rs`) |
 | `native/client_service_test.go` | `tests/client_service.rs` (+ `src/client/{mod,service}.rs`) |

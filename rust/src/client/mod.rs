@@ -77,6 +77,11 @@ pub type OnLoadEvent = Arc<dyn Fn(&[Event]) + Send + Sync>;
 /// `defaultSnapshotTimeout`).
 const DEFAULT_SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
+/// Bounds the post-acceptance tail drain: once 0x05 is seen, at most this many non-empty
+/// RQ_MAIN replies are consumed before the load returns and `run` continues with the stream
+/// (Go `snapshotTailMaxPolls`; I, the live production tail is 4).
+const SNAPSHOT_TAIL_MAX_POLLS: usize = 32;
+
 /// Configures a typed session (Go `ClientConfig`).
 #[derive(Clone, Default)]
 #[non_exhaustive]
@@ -512,8 +517,8 @@ impl Client {
         self.inner.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Requests the margin template of every union category after the load, as the DLL does
-    /// once R_UNION arrives (S: one RQ_INQUIRE_UT for category 18 on production; none on the
+    /// Requests the margin template of every union category once the snapshot is accepted
+    /// (0x05), as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT for category 18 on production; none on the
     /// demo, which has no union). A failure leaves the permissions on the template-less path,
     /// like a missing template in the DLL.
     async fn load_margin_templates(&self) {
@@ -529,10 +534,12 @@ impl Client {
         }
     }
 
-    /// Consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot. Trades are not
-    /// expected before the subscription (the DLL delivers none either). The events of each poll
-    /// are handed to [`ClientConfig::on_load_event`] in wire order; unknown layouts are counted
-    /// in [`Stats`], not reported.
+    /// Consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot: polls until the
+    /// 0x05 R_STATE ("Snapshot accepted") record arrives, requests the margin templates, then
+    /// drains the tail replies until an empty RQ_MAIN reply (at most
+    /// `SNAPSHOT_TAIL_MAX_POLLS`), all within [`ClientConfig::snapshot_timeout`]. The events of
+    /// each poll are handed to [`ClientConfig::on_load_event`] in wire order; unknown layouts are
+    /// counted in [`Stats`], not reported.
     async fn load(&self) -> Result<()> {
         let conn = &self.inner.conn;
         let st = conn.time().await?;
@@ -562,6 +569,7 @@ impl Client {
         let wait = async {
             let delay = self.run_rq_delay(Duration::ZERO);
             let mut templates_sent = false;
+            let mut tail_polls = 0usize;
             loop {
                 let (events, more) = self.poll().await?;
                 if let Some(f) = &self.inner.cfg.on_securities {
@@ -586,6 +594,12 @@ impl Client {
                 }
                 if accepted && empty {
                     break;
+                }
+                if accepted {
+                    tail_polls += 1;
+                    if tail_polls >= SNAPSHOT_TAIL_MAX_POLLS {
+                        break;
+                    }
                 }
                 if !more {
                     tokio::time::sleep(delay).await;

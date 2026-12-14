@@ -100,3 +100,34 @@ func TestDialDrainsSnapshotTailAfterAccepted(t *testing.T) {
 		t.Fatalf("load events from tail chunks = %d, want at least 3", got)
 	}
 }
+
+// The tail drain is bounded: a server that keeps answering short non-empty
+// replies after 0x05 must not hold Dial until SnapshotTimeout; Dial returns
+// after snapshotTailMaxPolls tail replies and Run consumes the rest.
+func TestDialSnapshotTailIsBounded(t *testing.T) {
+	srv := newTestServer(t)
+	srv.NoSnapshotState = true
+	snapshot := clientSnapshot(t)
+	var calls atomic.Int32
+	srv.Handle(session.RqMain, func([]byte) (byte, []byte) {
+		if calls.Add(1) == 1 {
+			return wire.KindReply, append([]byte{records.TagState}, snapshot...)
+		}
+		// A short reply that is never empty: one more state record.
+		return wire.KindReply, []byte{records.TagState}
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := Dial(ctx, ClientConfig{
+		Address: "testserver:0", Login: testLogin, Password: testPassword,
+		Dial: srv.Dial, RqDelay: time.Millisecond,
+		SnapshotTimeout: 3 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("Dial: %v", err)
+	}
+	defer c.Close()
+	if got, want := calls.Load(), int32(1+snapshotTailMaxPolls); got != want {
+		t.Fatalf("RQ_MAIN polls during load = %d, want %d (marker reply + bounded tail)", got, want)
+	}
+}

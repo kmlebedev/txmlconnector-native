@@ -203,7 +203,7 @@ func Dial(ctx context.Context, cfg ClientConfig) (*Client, error) {
 }
 
 // loadMarginTemplates requests the margin template of every union category
-// after the load, as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT
+// once the snapshot is accepted (0x05), as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT
 // for category 18 on production; none on the demo, which has no union). A
 // failure leaves the permissions on the template-less path, like a missing
 // template in the DLL.
