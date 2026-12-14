@@ -46,8 +46,18 @@
   `<price>…</price><yield>…</yield><buy|sell>…</buy|sell></quote>`.
   Замена строки source-книги даёт сначала удаление старого уровня (`-1` с
   прежними ценой/доходностью/source), затем новый уровень; `qty=0` удаляет
-  строку (только удаление); clear-запись (`flags&3 == 2`) уровней в XML не печатает
-  (отдельный clear-кадр даёт пустой `<quotes></quotes>`).
+  строку из отсортированной книги (только удаление); clear-запись
+  (`flags&3 == 2`) уровней в XML не печатает (отдельный clear-кадр даёт пустой
+  `<quotes></quotes>`).
+- **Line-массив AmBOOK после `qty=0` — tombstone (O, RE-3).** Строка с `qty=0`
+  остаётся в line-массиве своей стороны, размер массива не уменьшается:
+  - следующий индекс (`line == size`) добавляет новую строку (в
+    `quote-bond-ambook-index.hex`: `ask line 1` сразу после удаления `ask line 0` принимается);
+  - повторное обращение к удалённому индексу заменяет tombstone: DLL выдаёт
+    только новый уровень без старого `-1` (`ASK2` на `ask line 0`);
+  - индекс `> size` игнорируется с логом `ERR PutBook: line X > ASK size Y`,
+    но остальные уровни той же записи обрабатываются (`BID2` после
+    отклонённого `ask line 3`); Go `AmBookBook.Apply` повторяет это поведение.
 - В одном ответе RQ_MAIN DLL сначала выводит обычные уровни R_QUOTES, затем
   source-уровни AmBOOK (в порядке событий).
 
@@ -68,4 +78,5 @@ DLL не масштабирует qty по `lotsize`: в `<buy>/<sell>` попа
 | `quote-bond-startup.hex` | RQ_STARTUP демо + синтетическая доска TQOY (61) |
 | `quote-bond-catalog.hex` | R_DATE + 3× R_SEC_NEW (TQOB/TQCB/TQOY) + 0x05 |
 | `quote-bond-tqob.hex`, `quote-bond-tqcb.hex`, `quote-bond-tqoy.hex` | RQ_MAIN payload: 4× R_QUOTES + 2× AmBOOK |
-| `quote-bond-*-dll.xml` | эталонные `<quotes>` callbacks DLL |
+| `quote-bond-ambook-index.hex` | TQOB AmBOOK: удаление ask line0 (qty=0) → ask line1 → обновление ask line0 → bid line1 → отклонённый ask line3 + валидный bid line2 |
+| `quote-bond-*-dll.xml`, `quote-bond-ambook-index-dll.xml` | эталонные `<quotes>` callbacks DLL |

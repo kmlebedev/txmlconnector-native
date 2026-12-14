@@ -135,32 +135,12 @@ type AmBookBook struct {
 // Apply updates the source book with one AmBOOK record and returns the
 // <quotes> events to emit, in DLL order: old deletion then new level per
 // changed source level. A clear level (flags & 3 == 2) empties the source book
-// and renders no quote (O). A malformed line index is an error so the caller
-// does not treat it as a valid delta.
+// and renders no quote (O). A qty=0 deletion keeps its line slot as a tombstone
+// (line arrays do not shrink): a later update at that index replaces the
+// tombstone, and the next free index appends. An index beyond the line array is
+// ignored like the DLL's "ERR PutBook: line X > ... size Y"; later levels of
+// the same record are still processed (O).
 func (b *AmBookBook) Apply(a AmBook, cat *Catalog) ([]model.Quotes, error) {
-	bidLen, askLen := len(b.bidLines), len(b.askLines)
-	for _, lv := range a.Levels {
-		if lv.Flags&3 == 2 {
-			bidLen, askLen = 0, 0
-			continue
-		}
-		idx := int(lv.Byte)
-		if lv.Flags&1 != 0 {
-			if idx > askLen {
-				return nil, fmt.Errorf("AmBOOK: line %d > size %d", idx, askLen)
-			}
-			if idx == askLen {
-				askLen++
-			}
-		} else {
-			if idx > bidLen {
-				return nil, fmt.Errorf("AmBOOK: line %d > size %d", idx, bidLen)
-			}
-			if idx == bidLen {
-				bidLen++
-			}
-		}
-	}
 	ev := model.Quotes{SecID: a.SecID}
 	var decimals uint8
 	if cat != nil {
@@ -187,6 +167,9 @@ func (b *AmBookBook) Apply(a AmBook, cat *Catalog) ([]model.Quotes, error) {
 			lines, sorted = &b.askLines, &b.askSorted
 		}
 		idx := int(lv.Byte)
+		if idx > len(*lines) {
+			continue // DLL: ERR PutBook: line X > ... size Y, skip the level
+		}
 		hasOld := idx < len(*lines)
 		var old, merged AmBookLevel
 		if hasOld {

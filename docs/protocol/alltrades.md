@@ -193,7 +193,15 @@ loop: B flags           ; 0xFF — конец
 обновление строки накладывает только присутствующие поля на старую строку, после чего DLL
 диффит отсортированную source-книгу по `(price, source)`: замена даёт два `<quote>` — сначала
 удаление старого уровня (`<buy|-1>`/`<sell|-1>` со старыми ценой/yield/source), затем новый
-уровень; `quantity = 0` удаляет строку (только удаление). XML-форма:
+уровень; `quantity = 0` удаляет строку из отсортированной книги (только удаление).
+
+**Индексы line-массива после `qty=0` — O (RE-3, `quote-bond-ambook-index.hex`):** строка с
+`qty = 0` остаётся **tombstone** в line-массиве стороны, его размер не уменьшается. Поэтому
+следующий индекс (`line == size`) добавляет новую строку; повторное обращение к удалённому
+индексу заменяет tombstone (DLL отдаёт только новый уровень, без старого `-1`); индекс
+`line > size` игнорируется с логом `ERR PutBook: line X > ASK size Y`, при этом валидные
+уровни той же записи после него обрабатываются. Go `AmBookBook.Apply` воспроизводит это
+поведение. XML-форма:
 `<quote secid="N"><board>…</board><seccode>…</seccode><source>MMBR</source>`
 `<price>…</price><yield>…</yield><buy|sell>…</buy|sell></quote>` — `<source>` идёт до
 `<price>` и вставляется DLL без XML-экранирования (`0x1800fb198`/`0x1800fb459`). В одном
@@ -224,9 +232,11 @@ bids по убыванию, asks по возрастанию. Подписка S
 + `quotes-dll.xml` (2 колбэка) + `quote-live.md` (прогон, разбор, использование).
 
 **Фикстуры облигаций (RE-3, O, 2026-12-15):** `native/records/testdata/quote-bond-{tqob,tqcb,tqoy}.hex`
-(4× R_QUOTES snapshot/delta/deletion/price<1 + 2× AmBOOK source/update/delete) и
+(4× R_QUOTES snapshot/delta/deletion/price<1 + 2× AmBOOK source/update/delete),
+`quote-bond-ambook-index.hex` (AmBOOK tombstone/индексы после `qty=0`) и
 `quote-bond-*-dll.xml`, синтетический каталог `quote-bond-startup.hex` (с добавленной TQOY 61) +
-`quote-bond-catalog.hex`; методика и ограничения — `quote-bond.md`, тест `TestBondQuotesMatchDLL`.
+`quote-bond-catalog.hex`; методика и ограничения — `quote-bond.md`, тесты
+`TestBondQuotesMatchDLL`, `TestAmBookIndexStateRegression`.
 Живой RE-4 на демо для TQCB/TQOB/TQOY не выполнен (вне окна/недоступен) — **S** отсутствует.
 
 ## Вывод в NATS Core

@@ -403,6 +403,72 @@ func TestAmBookClear(t *testing.T) {
 	}
 }
 
+// TestAmBookIndexStateRegression pins the AmBOOK line-array state machine
+// after a qty=0 deletion against the DLL oracle: the line slot stays as a
+// tombstone (ask line 1 appends after the deletion), updating ask line 0
+// replaces the tombstone with a new level only, bid line 1 appends, and an
+// out-of-range ask line 3 is skipped while bid line 2 of the same record is
+// still processed.
+func TestAmBookIndexStateRegression(t *testing.T) {
+	cat := bondCatalog(t)
+	payload := oracle.LoadFixture(t, "quote-bond-ambook-index.hex")
+	recs, err := records.RecordsWithCatalog(cat, payload)
+	if err != nil {
+		t.Fatalf("RecordsWithCatalog: %v", err)
+	}
+	if len(recs) != 6 {
+		t.Fatalf("records = %d, want 6 AmBOOK records", len(recs))
+	}
+	var (
+		book   records.AmBookBook
+		levels []model.Quote
+	)
+	for i, rec := range recs {
+		if rec.Tag != records.TagAmBook {
+			t.Fatalf("record %d tag = %#02x, want AmBOOK", i, rec.Tag)
+		}
+		a, err := records.ParseAmBook(rec.Body)
+		if err != nil {
+			t.Fatalf("record %d ParseAmBook: %v", i, err)
+		}
+		evs, err := book.Apply(a, cat)
+		if err != nil {
+			t.Fatalf("record %d Apply: %v", i, err)
+		}
+		for _, ev := range evs {
+			levels = append(levels, ev.Levels...)
+		}
+	}
+	wantSources := []string{"MMBR", "MMBR", "MMBR", "ASK1", "ASK2", "BID1", "BID2"}
+	if len(levels) != len(wantSources) {
+		t.Fatalf("levels = %d (%+v), want %d", len(levels), levels, len(wantSources))
+	}
+	for i, want := range wantSources {
+		if levels[i].Source != want {
+			t.Fatalf("level %d source = %q, want %q (%+v)", i, levels[i].Source, want, levels)
+		}
+	}
+	if levels[2].Sell != -1 || levels[2].Price.String() != "100.305" {
+		t.Fatalf("ask deletion = %+v, want sell=-1 price 100.305", levels[2])
+	}
+	for _, lv := range levels {
+		if lv.Source == "BAD3" {
+			t.Fatalf("out-of-range level leaked: %+v", lv)
+		}
+	}
+	top := model.Quotes{
+		SecID:  0x7101,
+		Symbol: model.Symbol{Board: "TQOB", SecCode: "TESTBOND1"},
+		Board:  "TQOB",
+		Levels: levels,
+	}
+	got := xmlcompat.QuotesXML(top)
+	want := strings.TrimSpace(oracle.LoadTextFixture(t, "quote-bond-ambook-index-dll.xml"))
+	if got != want {
+		t.Fatalf("XML mismatch\n got %s\nwant %s", got, want)
+	}
+}
+
 // TestAmBookSourceErrors: a truncated source string fails the parse and
 // RecordsWithCatalog returns no valid delta for the malformed record.
 func TestAmBookSourceErrors(t *testing.T) {
