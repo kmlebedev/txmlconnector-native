@@ -133,6 +133,10 @@ Win32-ресурса строк (RT_STRING, язык **1049/RU**): **ID = 615 + 
   (0 — данных больше нет, 1 — порция выдана, 2 — есть ещё, 3 — ?); колбэк `<candles status="N">`
   (S+O, см. `docs/protocol/history.md`). Отдельного кода ошибки/текста в ответе не найдено (D).
 - Для T29 `TestServerErrorTexts` RQ_HISTORY не даёт текст — можно проверять только статусы (I).
+- Локальная ошибка native-клиента при незавершённой загрузке: если запись `0x05` («Snapshot
+  accepted») и хвост снапшота не пришли за `ClientConfig.SnapshotTimeout` (по умолчанию 5 мин; **I** —
+  одно наблюдение прода ~85 с), `Dial` возвращает `ErrSnapshotTimeout`; RQ_HISTORY_EXT до `0x05`
+  сервер отвергает BYE/обрывом (S, см. history.md).
 
 ## RQ_PWD (46) и RQ_CHANGE_PWD (3) (D + O)
 

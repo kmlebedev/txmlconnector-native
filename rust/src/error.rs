@@ -78,6 +78,10 @@ pub enum Error {
         /// The last recovery attempt error.
         last: Box<Error>,
     },
+    /// The initial snapshot (state record 0x05 and tail) was not accepted within
+    /// `ClientConfig::snapshot_timeout` (Go `ErrSnapshotTimeout`).
+    #[error("transaq: snapshot load timeout")]
+    SnapshotTimeout,
     /// The DLL's fatal empty/incorrect RQ_CHANGE_PWD reply.
     #[error("RQ_CHANGE_PWD: empty/incorrect server reply (fatal, connection closed)")]
     ChangePasswordFatal,

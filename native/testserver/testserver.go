@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kmlebedev/txmlconnector-native/native/cryptoprofile"
+	"github.com/kmlebedev/txmlconnector-native/native/records"
 	"github.com/kmlebedev/txmlconnector-native/native/session"
 	"github.com/kmlebedev/txmlconnector-native/native/wire"
 )
@@ -55,7 +56,12 @@ type Server struct {
 	// one, so tests pass a dictionary fixture.
 	Startup []byte
 	// Snapshot is the first RQ_MAIN reply; nil means an empty snapshot.
+	// Unless NoSnapshotState is set, the server prepends the end-of-load state
+	// record (0x05) to this first reply, as the real server does.
 	Snapshot []byte
+	// NoSnapshotState keeps the state record 0x05 out of the first reply so a
+	// test can deliver it later.
+	NoSnapshotState bool
 	// AfterSubscribe is queued for the first RQ_MAIN reply after RQ_SUBSCRIBE.
 	AfterSubscribe []byte
 	// MainDelay delays every RQ_MAIN reply.
@@ -207,7 +213,8 @@ func (s *Server) Logouts() int {
 func (s *Server) serve(nc net.Conn) {
 	defer nc.Close()
 	s.mu.Lock()
-	snapshot, afterSubscribe, password := s.Snapshot, s.AfterSubscribe, s.Password
+	snapshot, afterSubscribe, password, noSnapshotState := s.Snapshot, s.AfterSubscribe, s.Password, s.NoSnapshotState
+	stateSent := false
 	sessionTimeout := s.SessionTimeout
 	reloginToken := append([]byte(nil), s.ReloginToken...)
 	reloginSID := s.ReloginSID
@@ -343,6 +350,12 @@ func (s *Server) serve(nc net.Conn) {
 			}
 			if payload == nil && len(s.historyQueue) > 0 {
 				payload, s.historyQueue = s.historyQueue[0], s.historyQueue[1:]
+			}
+			if !noSnapshotState && !stateSent {
+				withState := make([]byte, 0, len(payload)+1)
+				withState = append(withState, records.TagState)
+				payload = append(withState, payload...)
+				stateSent = true
 			}
 			delay := s.delay
 			s.mu.Unlock()
