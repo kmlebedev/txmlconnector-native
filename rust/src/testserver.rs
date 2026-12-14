@@ -90,8 +90,12 @@ pub struct Server {
     /// The RQ_STARTUP reply payload; the native client needs a valid one, so tests pass a
     /// dictionary fixture.
     pub startup: Vec<u8>,
-    /// The first RQ_MAIN reply of every connection; empty means an empty snapshot.
+    /// The first RQ_MAIN reply of every connection; empty means an empty snapshot. Unless
+    /// `no_snapshot_state` is set, the state record 0x05 is prepended to it as the real server
+    /// does.
     pub snapshot: Vec<u8>,
+    /// Keeps the load state record 0x05 out of the first RQ_MAIN reply.
+    pub no_snapshot_state: bool,
     /// Queued for the first RQ_MAIN reply after RQ_SUBSCRIBE.
     pub after_subscribe: Vec<u8>,
     /// Delays every RQ_MAIN reply.
@@ -141,6 +145,7 @@ impl Server {
         Server {
             startup: Vec::new(),
             snapshot: Vec::new(),
+            no_snapshot_state: false,
             after_subscribe: Vec::new(),
             main_delay: Duration::ZERO,
             protocol: 0,
@@ -244,6 +249,8 @@ impl Server {
     async fn serve(self: Arc<Self>, mut nc: DuplexStream, mut dropped: watch::Receiver<u64>) {
         // The snapshot and the after-subscribe payload are per connection, as in Go.
         let mut snapshot = Some(self.snapshot.clone()).filter(|s| !s.is_empty());
+        let no_snapshot_state = self.no_snapshot_state;
+        let mut state_sent = false;
         let mut after_subscribe = self.after_subscribe.clone();
         let session_timeout = if self.session_timeout <= 0 {
             120
@@ -353,6 +360,13 @@ impl Server {
                         }
                         if payload.is_empty() && !st.history_queue.is_empty() {
                             payload = st.history_queue.remove(0);
+                        }
+                        if !no_snapshot_state && !state_sent {
+                            let mut with_state = Vec::with_capacity(payload.len() + 1);
+                            with_state.push(crate::records::TAG_STATE);
+                            with_state.extend_from_slice(&payload);
+                            payload = with_state;
+                            state_sent = true;
                         }
                         (payload, st.delay)
                     };
@@ -487,7 +501,10 @@ mod tests {
         for _ in 0..2 {
             let stream = dial("x".into()).await.unwrap();
             let (mut c, _) = Conn::login(stream, &cfg()).await.unwrap();
-            assert_eq!(c.main().await.unwrap().payload, [1, 2, 3]);
+            assert_eq!(
+                c.main().await.unwrap().payload,
+                [crate::records::TAG_STATE, 1, 2, 3]
+            );
             assert!(c.main().await.unwrap().payload.is_empty());
         }
         assert!(srv.errors().is_empty());
@@ -531,7 +548,9 @@ mod tests {
         let (mut c, info) = Conn::login(stream, &cfg).await.unwrap();
         assert_eq!(info.sid, DEFAULT_SID);
         assert_eq!(c.startup().await.unwrap(), startup);
-        assert_eq!(c.main().await.unwrap().payload, snapshot);
+        let mut with_state = vec![crate::records::TAG_STATE];
+        with_state.extend_from_slice(&snapshot);
+        assert_eq!(c.main().await.unwrap().payload, with_state);
         assert!(c.main().await.unwrap().payload.is_empty());
 
         let types: Vec<u8> = srv.requests().iter().map(|r| r.typ).collect();

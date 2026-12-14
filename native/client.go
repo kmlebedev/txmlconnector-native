@@ -15,6 +15,20 @@ import (
 	"github.com/kmlebedev/txmlconnector-native/native/xmlcompat"
 )
 
+// ErrSnapshotTimeout reports that the initial snapshot (its end-of-load state
+// record 0x05 and tail) was not accepted within ClientConfig.SnapshotTimeout.
+var ErrSnapshotTimeout = errors.New("transaq: snapshot load timeout")
+
+// defaultSnapshotTimeout bounds the initial snapshot load when ClientConfig
+// does not set SnapshotTimeout. One observed production session sent the 0x05
+// marker ~85 s after login (I); this leaves headroom for slower sessions.
+const defaultSnapshotTimeout = 5 * time.Minute
+
+// snapshotTailMaxPolls bounds the post-acceptance tail drain: once 0x05 is
+// seen, at most this many non-empty RQ_MAIN replies are consumed before Dial
+// returns and Run continues with the stream (criterion I, live prod tail is 4).
+const snapshotTailMaxPolls = 32
+
 // ClientConfig configures a typed session.
 type ClientConfig struct {
 	Address  string // host:port
@@ -39,6 +53,12 @@ type ClientConfig struct {
 	// SessionTimeout overrides the recovery window (the RQ_PWD value when 0);
 	// values below 20 s are raised to 20 s, as the DLL does.
 	SessionTimeout time.Duration
+	// SnapshotTimeout bounds the initial snapshot load: waiting for the
+	// end-of-load state record (0x05 R_STATE, the DLL "Snapshot accepted"
+	// marker), RQ_INQUIRE_UT margin templates and draining the tail replies.
+	// Zero uses defaultSnapshotTimeout (5 minutes); the context deadline also
+	// applies.
+	SnapshotTimeout time.Duration
 	// PushULimits and PushPosEquity are the client refresh periods of the
 	// limits and positions requests; they are stored only, the periodic timers
 	// themselves come with tasks 20/21.
@@ -85,12 +105,14 @@ type Client struct {
 	serverTZ    string
 	bias        time.Duration // UTC = wall + bias
 
-	mu         sync.Mutex
-	subs       map[model.Symbol]byte // stable board+seccode -> subscription mask
-	dedup      records.TradeDedup
-	recovering bool  // true while recover replaces the session
-	fatal      error // terminal session failure (e.g. fatal change_pass): no recover
-	stats      Stats
+	mu               sync.Mutex
+	subs             map[model.Symbol]byte // stable board+seccode -> subscription mask
+	dedup            records.TradeDedup
+	recovering       bool  // true while recover replaces the session
+	fatal            error // terminal session failure (e.g. fatal change_pass): no recover
+	snapshotAccepted bool  // the load snapshot state record (0x05) was received
+	lastPollEmpty    bool  // the last RQ_MAIN reply carried no payload
+	stats            Stats
 
 	// End-of-load state (task 7): the R_CLN_NEW client store, money
 	// positions, unions and the R_OVERNIGHT flag.
@@ -177,16 +199,15 @@ func Dial(ctx context.Context, cfg ClientConfig) (*Client, error) {
 		conn.Close()
 		return nil, err
 	}
-	c.loadMarginTemplates(ctx)
 	return c, nil
 }
 
 // loadMarginTemplates requests the margin template of every union category
-// after the load, as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT
+// once the snapshot is accepted (0x05), as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT
 // for category 18 on production; none on the demo, which has no union). A
 // failure leaves the permissions on the template-less path, like a missing
 // template in the DLL.
-func (c *Client) loadMarginTemplates(ctx context.Context) {
+func (c *Client) loadMarginTemplates(ctx context.Context, conn *session.Conn) {
 	c.mu.Lock()
 	var cats []byte
 	seen := map[byte]bool{}
@@ -199,7 +220,7 @@ func (c *Client) loadMarginTemplates(ctx context.Context) {
 	c.mu.Unlock()
 	sort.Slice(cats, func(i, j int) bool { return cats[i] < cats[j] })
 	for _, cat := range cats {
-		doc, err := c.conn.InquireUT(ctx, cat)
+		doc, err := conn.InquireUT(ctx, cat)
 		if err != nil {
 			continue
 		}
@@ -216,12 +237,13 @@ func (c *Client) loadMarginTemplates(ctx context.Context) {
 	}
 }
 
-// load consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot.
-// Trades are not expected before the subscription (the DLL delivers none
-// either). The events of each poll are handed to ClientConfig.OnLoadEvent in
-// wire order (the DLL emits e.g. <sec_info_upd> during the load); other event
-// families keep their state and are rendered by the Connector after the load.
-// Unknown layouts are counted in Stats, not reported.
+// load consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot:
+// it polls until the 0x05 R_STATE ("Snapshot accepted") record and the tail
+// replies arrive. The events of each poll are handed to
+// ClientConfig.OnLoadEvent in wire order (the DLL emits e.g. <sec_info_upd>
+// during the load); other event families keep their state and are rendered by
+// the Connector after the load. Unknown layouts are counted in Stats, not
+// reported.
 func (c *Client) load(ctx context.Context, conn *session.Conn) error {
 	st, err := conn.Time(ctx)
 	if err != nil {
@@ -245,20 +267,37 @@ func (c *Client) load(ctx context.Context, conn *session.Conn) error {
 	catalog := records.NewCatalog(startup)
 	c.mu.Lock()
 	c.catalog = catalog
+	c.snapshotAccepted = false
 	c.mu.Unlock()
 	if c.cfg.OnDictionaries != nil {
 		c.cfg.OnDictionaries(startup)
 	}
-	for more := true; more; {
-		events, m, err := c.Poll(ctx)
-		if err != nil {
-			return err
+	// The server may deliver the snapshot in several bursts separated by long
+	// pauses: an initial reply shorter than the server buffer does not mean the
+	// snapshot is complete. The DLL keeps polling and treats the state record
+	// 0x05 ("Snapshot accepted") as the gate; RQ_HISTORY_EXT and subscriptions
+	// before it are rejected by the server. Wait for the marker, run the margin
+	// templates, then drain the remaining tail replies until an empty RQ_MAIN
+	// reply (S: prod capture).
+	timeout := c.cfg.SnapshotTimeout
+	if timeout <= 0 {
+		timeout = defaultSnapshotTimeout
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	waitErr := func(err error) error {
+		if waitCtx.Err() != nil && ctx.Err() == nil {
+			return fmt.Errorf("%w: %v", ErrSnapshotTimeout, err)
 		}
-		more = m
-		for _, ev := range events {
-			if _, ok := ev.(*model.Trade); ok {
-				return errors.New("trades before subscription")
-			}
+		return err
+	}
+	delay := c.runRqDelay(RunOptions{})
+	templatesSent := false
+	tailPolls := 0
+	for {
+		events, more, err := c.Poll(waitCtx)
+		if err != nil {
+			return waitErr(err)
 		}
 		if c.cfg.OnSecurities != nil {
 			if secs := c.catalog.DrainPending(); len(secs) > 0 {
@@ -267,6 +306,28 @@ func (c *Client) load(ctx context.Context, conn *session.Conn) error {
 		}
 		if c.cfg.OnLoadEvent != nil && len(events) > 0 {
 			c.cfg.OnLoadEvent(events)
+		}
+		c.mu.Lock()
+		accepted, empty := c.snapshotAccepted, c.lastPollEmpty
+		c.mu.Unlock()
+		if accepted && !templatesSent {
+			templatesSent = true
+			c.loadMarginTemplates(waitCtx, conn)
+			continue
+		}
+		if accepted && empty {
+			break
+		}
+		if accepted {
+			tailPolls++
+			if tailPolls >= snapshotTailMaxPolls {
+				break
+			}
+		}
+		if !more {
+			if err := sleepCtx(waitCtx, delay); err != nil {
+				return waitErr(err)
+			}
 		}
 	}
 	c.mu.Lock()
@@ -358,6 +419,7 @@ func (c *Client) Poll(ctx context.Context) (events []model.Event, more bool, err
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.stats.Polls++
+	c.lastPollEmpty = len(reply.Payload) == 0
 	var unknown *records.UnknownRecordError
 	if splitErr != nil {
 		if !errors.Is(splitErr, records.ErrUnknownRecord) {
@@ -370,6 +432,9 @@ func (c *Client) Poll(ctx context.Context) (events []model.Event, more bool, err
 		}
 	}
 	for _, r := range recs {
+		if r.Tag == records.TagState {
+			c.snapshotAccepted = true
+		}
 		if _, err := c.catalog.ApplyMutations(r); err != nil {
 			return events, reply.More, err
 		}

@@ -92,7 +92,8 @@ State <LOADING> changed to <READY> / Main thread OK. Data refresh period: <rqdel
 `UnInitialize`: `Finalizing...` → `Shutdown...` → `Waiting for callback thread...` → `Shutdown OK`.
 
 **Не воспроизводится** (I, внутреннее состояние DLL): `Snapshot loaded: Cl: N, As: M`, периодическое
-`Host RAM: …`, `Command queue is empty`.
+`Host RAM: …`, `Command queue is empty`. На проде «Snapshot accepted» в `_ts.log` соответствует
+приёму записи `0x05` R_STATE в начале хвоста снапшота (S, 2026-12-15).
 
 ## 5. `_ts.log`
 
@@ -105,8 +106,9 @@ failed'. ]S:a/b, R:c/d, E:0, Rl:0`.
 Счётчики `S`/`R`: у эталона — байты/запросы и байты/ответы; у нас — байты и число вызовов
 `Write`/`Read` (I). Флаги `=0` в строке `SYS#` и `E`/`Rl` — I.
 
-**Не воспроизводится** (I): `Server time: …`, `R_DATE:…`, `ERR Opt … not found.`, `Snapshot accepted`,
-`EVT: Reload CLN.`, `Snapshot done.`, дамп статистики очереди запросов (`RQ:`, `SG:`, `RD:`, `LFT:`),
+**Не воспроизводится** (I): `Server time: …`, `R_DATE:…`, `ERR Opt … not found.`, `EVT: Reload CLN.`,
+дамп статистики очереди запросов (`RQ:`, `SG:`, `RD:`, `LFT:`), `Snapshot done.` (`Snapshot accepted`
+поставлен в соответствие записи `0x05` выше),
 `RQ_PWD Connection closed by server - BYE`.
 
 ## 6. Без открытого журнала (O)

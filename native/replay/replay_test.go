@@ -15,6 +15,7 @@ import (
 
 	"github.com/kmlebedev/txmlconnector-native/native"
 	"github.com/kmlebedev/txmlconnector-native/native/model"
+	"github.com/kmlebedev/txmlconnector-native/native/records"
 	"github.com/kmlebedev/txmlconnector-native/native/session"
 	"github.com/kmlebedev/txmlconnector-native/native/wire"
 )
@@ -90,7 +91,7 @@ func TestReplayServesRecordedSession(t *testing.T) {
 	dumpLine(&dump, 2, session.RqPwd, wire.KindReply, pwd.Payload)
 	dumpLine(&dump, 3, session.RqTime, wire.KindReply, unhex(t, "74c0a4ae064cff0000c4ff00000000000000000000"))
 	dumpLine(&dump, 4, session.RqStartup, wire.KindReply, readFixture(t, "startup-demo.hex"))
-	dumpLine(&dump, 5, session.RqMain, wire.KindReply, readFixture(t, "main1-demo.hex.gz"))
+	dumpLine(&dump, 5, session.RqMain, wire.KindReply, append(readFixture(t, "main1-demo.hex.gz"), records.TagState))
 
 	sess, err := Load(&dump, testPassword)
 	if err != nil {
@@ -299,7 +300,7 @@ func TestReplayInjectsReplyFrame(t *testing.T) {
 	dumpLine(&dump, 2, session.RqPwd, wire.KindReply, pwd.Payload)
 	dumpLine(&dump, 3, session.RqTime, wire.KindReply, unhex(t, "74c0a4ae064cff0000c4ff00000000000000000000"))
 	dumpLine(&dump, 4, session.RqStartup, wire.KindReply, readFixture(t, "startup-demo.hex"))
-	dumpLine(&dump, 5, session.RqMain, wire.KindReply, readFixture(t, "main1-demo.hex.gz"))
+	dumpLine(&dump, 5, session.RqMain, wire.KindReply, append(readFixture(t, "main1-demo.hex.gz"), records.TagState))
 	sess, err := Load(&dump, testPassword)
 	if err != nil {
 		t.Fatalf("Load: %v", err)

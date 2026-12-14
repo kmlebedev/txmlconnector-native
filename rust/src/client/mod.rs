@@ -73,6 +73,15 @@ pub type OnSecurities = Arc<dyn Fn(&[Security]) + Send + Sync>;
 /// Called while the snapshot is loading with the events of one RQ_MAIN reply in wire order.
 pub type OnLoadEvent = Arc<dyn Fn(&[Event]) + Send + Sync>;
 
+/// Bound for the initial snapshot load when `ClientConfig::snapshot_timeout` is zero (Go
+/// `defaultSnapshotTimeout`).
+const DEFAULT_SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+
+/// Bounds the post-acceptance tail drain: once 0x05 is seen, at most this many non-empty
+/// RQ_MAIN replies are consumed before the load returns and `run` continues with the stream
+/// (Go `snapshotTailMaxPolls`; I, the live production tail is 4).
+const SNAPSHOT_TAIL_MAX_POLLS: usize = 32;
+
 /// Configures a typed session (Go `ClientConfig`).
 #[derive(Clone, Default)]
 #[non_exhaustive]
@@ -102,6 +111,10 @@ pub struct ClientConfig {
     /// The default RQ_MAIN poll period of `run` when its options do not set one; 100 ms when
     /// zero.
     pub rq_delay: Duration,
+    /// Bounds the initial snapshot load: waiting for the end-of-load state record 0x05 (the DLL
+    /// "Snapshot accepted" marker), RQ_INQUIRE_UT margin templates and draining the tail replies.
+    /// Zero uses 5 minutes; the operation's own timeout also applies.
+    pub snapshot_timeout: Duration,
     /// Overrides the recovery window (the RQ_PWD value when zero) with the DLL normalization of
     /// the `<connect>` value: below 20 s it is raised to 20 s, 20..300 s are seconds, and from
     /// 300 s on the number is read as milliseconds (300 s means 300 ms, 120 000 s means 120 s).
@@ -168,6 +181,7 @@ impl fmt::Debug for ClientConfig {
             .field("micex_registers", &self.micex_registers)
             .field("rq_delay", &self.rq_delay)
             .field("session_timeout", &self.session_timeout)
+            .field("snapshot_timeout", &self.snapshot_timeout)
             .field("push_u_limits", &self.push_u_limits)
             .field("push_pos_equity", &self.push_pos_equity)
             .field("local_utc_offset_secs", &self.local_utc_offset_secs)
@@ -267,6 +281,11 @@ struct State {
     /// Set when a failed `reconnect` detached the connection, cleared when a new session is
     /// installed: a short recovery in flight stops instead of redialing.
     detached: bool,
+    /// The load snapshot state record (0x05, "Snapshot accepted") was received (Go
+    /// `snapshotAccepted`).
+    snapshot_accepted: bool,
+    /// The last RQ_MAIN reply carried no payload (tail drain end).
+    last_poll_empty: bool,
 }
 
 struct Inner {
@@ -480,6 +499,8 @@ impl Client {
                     fatal: false,
                     closed: false,
                     detached: false,
+                    snapshot_accepted: false,
+                    last_poll_empty: false,
                 }),
                 transaction_outcomes: Mutex::new(HashMap::new()),
             }),
@@ -488,7 +509,6 @@ impl Client {
             client.inner.conn.close().await;
             return Err(e);
         }
-        client.load_margin_templates().await;
         Ok(client)
     }
 
@@ -497,8 +517,8 @@ impl Client {
         self.inner.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Requests the margin template of every union category after the load, as the DLL does
-    /// once R_UNION arrives (S: one RQ_INQUIRE_UT for category 18 on production; none on the
+    /// Requests the margin template of every union category once the snapshot is accepted
+    /// (0x05), as the DLL does once R_UNION arrives (S: one RQ_INQUIRE_UT for category 18 on production; none on the
     /// demo, which has no union). A failure leaves the permissions on the template-less path,
     /// like a missing template in the DLL.
     async fn load_margin_templates(&self) {
@@ -514,10 +534,12 @@ impl Client {
         }
     }
 
-    /// Consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot. Trades are not
-    /// expected before the subscription (the DLL delivers none either). The events of each poll
-    /// are handed to [`ClientConfig::on_load_event`] in wire order; unknown layouts are counted
-    /// in [`Stats`], not reported.
+    /// Consumes the RQ_STARTUP dictionaries and the initial RQ_MAIN snapshot: polls until the
+    /// 0x05 R_STATE ("Snapshot accepted") record arrives, requests the margin templates, then
+    /// drains the tail replies until an empty RQ_MAIN reply (at most
+    /// `SNAPSHOT_TAIL_MAX_POLLS`), all within [`ClientConfig::snapshot_timeout`]. The events of
+    /// each poll are handed to [`ClientConfig::on_load_event`] in wire order; unknown layouts are
+    /// counted in [`Stats`], not reported.
     async fn load(&self) -> Result<()> {
         let conn = &self.inner.conn;
         let st = conn.time().await?;
@@ -531,30 +553,63 @@ impl Client {
         }
         let payload = conn.startup().await?;
         let startup: SharedStartup = Arc::new(parse_startup(&payload).map_err(rec_err)?);
-        self.lock().catalog = Some(Catalog::new(Arc::clone(&startup)));
+        {
+            let mut s = self.lock();
+            s.catalog = Some(Catalog::new(Arc::clone(&startup)));
+            s.snapshot_accepted = false;
+        }
         if let Some(f) = &self.inner.cfg.on_dictionaries {
             f(&startup);
         }
-        loop {
-            let (events, more) = self.poll().await?;
-            if events.iter().any(|e| matches!(e, Event::Trade(_))) {
-                return Err(Error::Protocol("trades before subscription".into()));
-            }
-            if let Some(f) = &self.inner.cfg.on_securities {
-                let secs = self.drain_pending_securities();
-                if !secs.is_empty() {
-                    f(&secs);
+        let timeout = if self.inner.cfg.snapshot_timeout.is_zero() {
+            DEFAULT_SNAPSHOT_TIMEOUT
+        } else {
+            self.inner.cfg.snapshot_timeout
+        };
+        let wait = async {
+            let delay = self.run_rq_delay(Duration::ZERO);
+            let mut templates_sent = false;
+            let mut tail_polls = 0usize;
+            loop {
+                let (events, more) = self.poll().await?;
+                if let Some(f) = &self.inner.cfg.on_securities {
+                    let secs = self.drain_pending_securities();
+                    if !secs.is_empty() {
+                        f(&secs);
+                    }
+                }
+                if let Some(f) = &self.inner.cfg.on_load_event
+                    && !events.is_empty()
+                {
+                    f(&events);
+                }
+                let (accepted, empty) = {
+                    let s = self.lock();
+                    (s.snapshot_accepted, s.last_poll_empty)
+                };
+                if accepted && !templates_sent {
+                    templates_sent = true;
+                    self.load_margin_templates().await;
+                    continue;
+                }
+                if accepted && empty {
+                    break;
+                }
+                if accepted {
+                    tail_polls += 1;
+                    if tail_polls >= SNAPSHOT_TAIL_MAX_POLLS {
+                        break;
+                    }
+                }
+                if !more {
+                    tokio::time::sleep(delay).await;
                 }
             }
-            if let Some(f) = &self.inner.cfg.on_load_event
-                && !events.is_empty()
-            {
-                f(&events);
-            }
-            if !more {
-                break;
-            }
-        }
+            Ok::<(), Error>(())
+        };
+        tokio::time::timeout(timeout, wait)
+            .await
+            .map_err(|_| Error::SnapshotTimeout)??;
         let mut s = self.lock();
         s.sec_reported = s.catalog.as_ref().map_or(0, Catalog::len);
         Ok(())
@@ -909,6 +964,7 @@ impl State {
     fn decode_reply(&mut self, payload: &[u8]) -> (Vec<Event>, Option<Error>) {
         let (recs, split_err) = records::records(payload);
         self.stats.polls += 1;
+        self.last_poll_empty = payload.is_empty();
         let mut unknown = None;
         match split_err {
             None => {}
@@ -927,6 +983,9 @@ impl State {
         }
         let mut events = Vec::new();
         for rec in &recs {
+            if rec.tag == crate::records::TAG_STATE {
+                self.snapshot_accepted = true;
+            }
             if let Some(cat) = self.catalog.as_mut()
                 && let Err(e) = cat.apply_mutations(rec)
             {

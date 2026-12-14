@@ -241,3 +241,24 @@ connection» (повторный snapshot ломает состояние) — �
   оставлен только как legacy D/I API (не вызывается коннектором).
 
 - T14 review-fix: tradeno/time накапливаются per (secid,board) через RQ_MAIN-записи, zero-time -> начало текущего UTC дня; один 0x5a record даёт batch *model.Ticks и один `<ticks>` с несколькими `<tick>`; `subscribe_ticks` с `<secid>` -> `Wrong security format.`
+
+## S: прод-обрыв `gethistorydata` до «Snapshot accepted» (2026-12-15)
+
+Живой захват native против прода (`tcproxy` + `wire-decode`, 2026-12-15, read-only; сырьё вне git)
+и сравнение с тем же запросом через DLL под Wine:
+
+- Сервер отдаёт начальный снапшот за 65 быстрых чанков `RQ_MAIN` (~4.23 МБ, каталог 27039 бумаг),
+  затем держит паузу ~83 с и присылает хвост (~248 КБ, 4 чанка) с записью **`0x05` R_STATE**
+  (DLL: «Snapshot accepted») в начале первого хвостового чанка; далее идут `0x0a R_SEC_RATE`
+  (~30 тыс. записей), `0x5e R_SEC_PARAM`, `0x3b R_CLIENT_ASSET` и пр. — **S**.
+- Если native-клиент, остановив загрузку на первом коротком ответе `RQ_MAIN`, шлёт
+  `RQ_HISTORY_EXT` до приёма `0x05`, сервер игнорирует запрос: пустой reply `type=148` не
+  приходит, через ~8.2 с приходит `S>C flags=0x03 (BYE) type=148` либо соединение закрывается
+  на следующем `RQ_MAIN`; payload запроса побайтно совпадает с DLL (`01 24c2 0055 05 0001 18 00`
+  для TQOB:SU26247RMFS5 period=5 count=1) — **S**.
+- Тот же запрос через DLL под Wine получает reply `type=148` за ~25 мс, а свечи — в ближайшем
+  `RQ_MAIN` (4359 Б на запрос count=1) — **S**.
+- После исправления загрузки (`native.Client.load` ждёт `0x05`, шлёт `RQ_INQUIRE_UT` и
+  дожидается хвоста) `gethistorydata` сразу после `Dial` возвращает `items=1 status=1` без
+  BYE/таймаута; `HistoryExt` остаётся синхронным обменом, как DLL — **S на проде (read-only),
+  demo не перепроверялся в этом прогоне**.
