@@ -82,6 +82,11 @@ const DEFAULT_SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// (Go `snapshotTailMaxPolls`; I, the live production tail is 4).
 const SNAPSHOT_TAIL_MAX_POLLS: usize = 32;
 
+/// Bound for the history requests in flight when `ClientConfig::history_concurrency` is zero
+/// (Go `defaultHistoryConcurrency`; I, the DLL queueing of mass gethistorydata is not
+/// recovered).
+const DEFAULT_HISTORY_CONCURRENCY: usize = 4;
+
 /// Configures a typed session (Go `ClientConfig`).
 #[derive(Clone, Default)]
 #[non_exhaustive]
@@ -115,6 +120,11 @@ pub struct ClientConfig {
     /// "Snapshot accepted" marker), RQ_INQUIRE_UT margin templates and draining the tail replies.
     /// Zero uses 5 minutes; the operation's own timeout also applies.
     pub snapshot_timeout: Duration,
+    /// Bounds the [`Client::history`] requests in flight (RQ_HISTORY_EXT sent, candles not yet
+    /// collected): calls over the limit wait for a slot before they touch the connection, so a
+    /// mass candle load cannot queue its exchanges ahead of the RQ_MAIN polls of `run`. Zero
+    /// uses 4; a negative value disables the limit (Go `HistoryConcurrency`).
+    pub history_concurrency: i32,
     /// Overrides the recovery window (the RQ_PWD value when zero) with the DLL normalization of
     /// the `<connect>` value: below 20 s it is raised to 20 s, 20..300 s are seconds, and from
     /// 300 s on the number is read as milliseconds (300 s means 300 ms, 120 000 s means 120 s).
@@ -182,6 +192,7 @@ impl fmt::Debug for ClientConfig {
             .field("rq_delay", &self.rq_delay)
             .field("session_timeout", &self.session_timeout)
             .field("snapshot_timeout", &self.snapshot_timeout)
+            .field("history_concurrency", &self.history_concurrency)
             .field("push_u_limits", &self.push_u_limits)
             .field("push_pos_equity", &self.push_pos_equity)
             .field("local_utc_offset_secs", &self.local_utc_offset_secs)
@@ -294,6 +305,8 @@ struct Inner {
     conn: ConnHandle,
     state: Mutex<State>,
     transaction_outcomes: Mutex<HashMap<LocalTransactionId, Result<TransactionId>>>,
+    /// One permit per history request in flight; `None` means no limit.
+    history_slots: Option<tokio::sync::Semaphore>,
 }
 
 /// A native TRANSAQ session with typed market data. Cloning shares the session.
@@ -475,6 +488,11 @@ impl Client {
         }
         let login_name = cfg.login.clone();
         let password = cfg.password.clone();
+        let history_slots = match cfg.history_concurrency {
+            n if n < 0 => None,
+            0 => Some(tokio::sync::Semaphore::new(DEFAULT_HISTORY_CONCURRENCY)),
+            n => Some(tokio::sync::Semaphore::new(n.unsigned_abs() as usize)),
+        };
         let client = Client {
             inner: Arc::new(Inner {
                 cfg,
@@ -503,6 +521,7 @@ impl Client {
                     last_poll_empty: false,
                 }),
                 transaction_outcomes: Mutex::new(HashMap::new()),
+                history_slots,
             }),
         };
         if let Err(e) = client.load().await {

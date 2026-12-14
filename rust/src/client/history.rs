@@ -133,9 +133,20 @@ impl Client {
     /// session task finishes it), so the connection stays in sync; the late candles are
     /// discarded.
     ///
+    /// At most [`ClientConfig::history_concurrency`](crate::ClientConfig::history_concurrency) calls are in flight; the others wait for a
+    /// slot before they send anything (dropping a waiting future sends nothing). A call keeps
+    /// its slot until its candles arrive, it is dropped, a reconnect or close: wrap mass loads
+    /// in a timeout so a series the server never answers cannot hold a slot.
+    ///
     /// The plain RQ_HISTORY (11) direct-reply fallback of the plan is I: the live r14/r15
     /// captures show only the EXT exchange (S), and the plain request is not sent by the DLL.
     pub async fn history(&self, req: HistoryRequest) -> Result<Candles> {
+        // Take the slot first: the catalog lookup below must see the session the request is
+        // sent on, and the wait may span a recovery. The semaphore is never closed.
+        let _slot = match &self.inner.history_slots {
+            Some(slots) => Some(slots.acquire().await.map_err(|_| Error::Closed)?),
+            None => None,
+        };
         // The catalog is mutated by the poll under the lock, so the lookup is guarded.
         let (sec_id, board) = {
             let s = self.lock();

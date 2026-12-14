@@ -274,6 +274,45 @@ async fn history_wakes_on_recovery() {
     c.poll().await.expect("poll after reconnect");
 }
 
+/// Go `TestHistoryConcurrencyLimit`: `history_concurrency` bounds the requests in flight; a
+/// call over the limit waits for a slot before it sends RQ_HISTORY_EXT.
+#[tokio::test]
+async fn history_concurrency_limit() {
+    let srv = server(Vec::new(), |s| s.history_parts = history_parts());
+    let mut cfg = config(srv.dialer());
+    cfg.history_concurrency = 1;
+    let c = Client::dial(cfg).await.expect("dial");
+    let sent = || count_requests(&srv, RQ_HISTORY_EXT);
+
+    // Nothing polls yet, so the first request keeps its slot.
+    let first = c.start_history(history_req(1, 2));
+    wait_for("first RQ_HISTORY_EXT", || sent() == 1).await;
+
+    // A call given up while it waits for a slot sends nothing.
+    let short = tokio::time::timeout(Duration::from_millis(50), c.history(history_req(3, 1))).await;
+    assert!(
+        short.is_err(),
+        "history over the limit did not wait: {short:?}"
+    );
+
+    // Another series waits for the slot instead of sending at once.
+    let second = c.start_history(history_req(2, 1));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(sent(), 1, "RQ_HISTORY_EXT sent while the only slot is busy");
+
+    // Run delivers the first series; its slot goes to the waiting call.
+    let (run, _) = spawn_run(&c);
+    let candles = tokio::time::timeout(WAIT, first)
+        .await
+        .expect("first history did not finish")
+        .expect("first history task panicked")
+        .expect("first history");
+    assert_eq!(candles.items.len(), 2);
+    wait_for("second RQ_HISTORY_EXT", || sent() == 2).await;
+    second.abort();
+    run.abort();
+}
+
 /// `history` repeatedly while `run` polls: nothing deadlocks and every request completes.
 #[tokio::test]
 async fn history_catalog_race() {
