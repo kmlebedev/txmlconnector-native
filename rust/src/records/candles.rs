@@ -40,6 +40,25 @@ pub(crate) struct Candles {
 /// Decodes one R_HISTORY body.
 pub(crate) fn parse_candles(body: &[u8]) -> Result<Candles> {
     let mut r = wire::Reader::new(body);
+    let c = read_history(&mut r, true)?;
+    if r.len() != 0 {
+        return Err(RecordsError::Malformed(format!(
+            "R_HISTORY: {} trailing bytes after status",
+            r.len()
+        )));
+    }
+    Ok(c)
+}
+
+/// Reads one R_HISTORY body from `r` up to and including its status and leaves `r` right
+/// after it; the splitter and [`parse_candles`] share this walk. R_HISTORY is not
+/// length-delimited, and the server may put several records into one RQ_MAIN payload (S,
+/// staging 2026-12-15). The DLL ends a record the same way (D: `FUN_1803bcf20` ReadHistory):
+/// it reads the first packed L of every candle and, when that value is in 0..3, takes it as
+/// the status and returns to the tag loop. A candle time never falls there: the first one is
+/// an absolute period count and the later ones are negative deltas (newest-to-oldest). Items
+/// are kept only when `keep` is set (the splitter needs the length only).
+pub(super) fn read_history(r: &mut wire::Reader<'_>, keep: bool) -> Result<Candles> {
     let mut c = Candles {
         sec_id: r.uint16().map_err(|e| malformed("R_HISTORY secid", e))?,
         board: r.uint16().map_err(|e| malformed("R_HISTORY board", e))?,
@@ -48,32 +67,18 @@ pub(crate) fn parse_candles(body: &[u8]) -> Result<Candles> {
         ..Default::default()
     };
     while r.len() > 0 {
-        // The record ends with a single packed status; a candle needs at least
-        // seven bytes (seven one-byte packed values).
-        if r.len() <= 5 {
-            let status = r.int32().map_err(|e| malformed("R_HISTORY status", e))?;
-            if r.len() != 0 {
-                return Err(RecordsError::Malformed(format!(
-                    "R_HISTORY: {} trailing bytes after status",
-                    r.len()
-                )));
-            }
-            c.status = i64::from(status);
-            if !(0..=3).contains(&c.status) {
-                return Err(RecordsError::Malformed(format!(
-                    "R_HISTORY: status {} out of 0..3",
-                    c.status
-                )));
-            }
-            return Ok(c);
-        }
         let mut next = || {
             r.int32()
                 .map(i64::from)
                 .map_err(|e| malformed("R_HISTORY candle", e))
         };
+        let first = next()?;
+        if (0..=3).contains(&first) {
+            c.status = first;
+            return Ok(c);
+        }
         let mut item = Candle {
-            time: next()?,
+            time: first,
             open: next()?,
             close: next()?,
             high: next()?,
@@ -89,7 +94,9 @@ pub(crate) fn parse_candles(body: &[u8]) -> Result<Candles> {
             item.has_oi = true;
             item.oi = i64::from(oi);
         }
-        c.items.push(item);
+        if keep {
+            c.items.push(item);
+        }
     }
     Err(RecordsError::Malformed("R_HISTORY: missing status".into()))
 }
@@ -228,7 +235,7 @@ mod tests {
     use super::*;
     use crate::model::{self, Timestamp};
     use crate::records::catalog::{Catalog, load_catalog};
-    use crate::records::{TAG_CANDLES, records};
+    use crate::records::{TAG_CANDLES, TAG_OVERNIGHT, records};
     use crate::testutil::{dec_norm, dmy_hms, fixture, fixture_text, norm_num, xml_attr};
     use crate::wire::Writer;
     use std::sync::Arc;
@@ -470,16 +477,100 @@ mod tests {
         );
     }
 
-    // An unsized R_HISTORY followed by more bytes is an explicit error, not a
-    // silent swallow.
+    // `candle_record` with the final status replaced.
+    fn history_record_with_status(status: u8, items: &[Candle]) -> Vec<u8> {
+        let mut rec = candle_record(26, 37, 1, 0, items);
+        assert_eq!(*rec.last().unwrap(), 0x10, "candle_record status head");
+        *rec.last_mut().unwrap() = status << 4;
+        rec
+    }
+
+    // The live server response where several unsized R_HISTORY records share one
+    // RQ_MAIN payload (staging 2026-12-15): the 10-candle live record (negative
+    // time deltas), both injected parts, records with status 0 and 3, and a
+    // non-history record after them. Each record must split and decode exactly as
+    // it does alone.
     #[test]
-    fn history_splitter_rejects_trailing() {
-        let mut concat = fixture("records/testdata/candles-part1-inject.hex");
-        concat.extend(fixture("records/testdata/candles-part2-inject.hex"));
-        let (_, err) = records(&concat);
-        let err = err.expect("trailing data accepted").to_string();
+    fn history_splitter_parses_concatenated_records() {
+        let candle = |time, open, volume| Candle {
+            time,
+            open,
+            volume,
+            ..Default::default()
+        };
+        let alone = [
+            fixture("records/testdata/candles-live.hex.gz"),
+            fixture("records/testdata/candles-part1-inject.hex"),
+            fixture("records/testdata/candles-part2-inject.hex"),
+            history_record_with_status(0, &[candle(29896964, 29146, 1), candle(-1, 29140, 2)]),
+            history_record_with_status(3, &[]),
+        ];
+        let mut concat = Vec::new();
+        let mut want = Vec::new();
+        for (i, rec) in alone.iter().enumerate() {
+            let (recs, err) = records(rec);
+            assert!(
+                err.is_none() && recs.len() == 1,
+                "record {i} alone: {err:?}"
+            );
+            want.push(parse_candles(&recs[0].body).unwrap());
+            concat.extend_from_slice(rec);
+        }
+        concat.extend_from_slice(&[TAG_OVERNIGHT, 1]);
+        let (recs, err) = records(&concat);
+        assert!(err.is_none(), "Records(concatenated history): {err:?}");
+        assert_eq!(recs.len(), alone.len() + 1, "records = {recs:?}");
+        assert_eq!(recs[alone.len()].tag, TAG_OVERNIGHT);
+        for (i, w) in want.iter().enumerate() {
+            assert_eq!(recs[i].tag, TAG_CANDLES, "record {i}");
+            assert_eq!(&parse_candles(&recs[i].body).unwrap(), w, "record {i}");
+        }
+        let statuses: Vec<i64> = want.iter().map(|c| c.status).collect();
+        assert_eq!(statuses, [1, 2, 1, 0, 3]);
+        let items: Vec<usize> = want.iter().map(|c| c.items.len()).collect();
+        assert_eq!(items, [10, 1, 1, 2, 0]);
+    }
+
+    // The DLL end-of-record rule (D: FUN_1803bcf20): the status is the first
+    // candle value in 0..3, whatever its packed width, so a two-byte encoding of
+    // 1 still ends the record before the next tag.
+    #[test]
+    fn history_status_by_value() {
+        let rec = fixture("records/testdata/candles-part2-inject.hex");
+        assert_eq!(*rec.last().unwrap(), 0x10, "part2 status head");
+        let mut wide = rec[..rec.len() - 1].to_vec();
+        wide.extend_from_slice(&[0x11, 0x00, TAG_OVERNIGHT, 1]);
+        let (recs, err) = records(&wide);
+        assert!(err.is_none(), "Records: {err:?}");
         assert!(
-            err.contains("unexpected data after the record status"),
+            recs.len() == 2 && recs[0].tag == TAG_CANDLES && recs[1].tag == TAG_OVERNIGHT,
+            "records = {recs:?}"
+        );
+        let part = parse_candles(&recs[0].body).unwrap();
+        assert_eq!((part.status, part.items.len()), (1, 1));
+    }
+
+    // The diagnostics of the unsized walk: a record cut before its status and
+    // bytes after the status of a single body.
+    #[test]
+    fn history_record_errors() {
+        let rec = fixture("records/testdata/candles-part1-inject.hex");
+        let err = records(&rec[..rec.len() - 1])
+            .1
+            .expect("no status accepted");
+        assert!(
+            err.to_string().contains("R_HISTORY: missing status"),
+            "err = {err}"
+        );
+        let err = records(&rec[..rec.len() - 3])
+            .1
+            .expect("cut candle accepted");
+        assert!(err.to_string().contains("R_HISTORY candle"), "err = {err}");
+        let mut body = rec[1..].to_vec();
+        body.push(0x10);
+        let err = parse_candles(&body).expect_err("trailing bytes accepted");
+        assert!(
+            err.to_string().contains("1 trailing bytes after status"),
             "err = {err}"
         );
     }

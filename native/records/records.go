@@ -213,61 +213,15 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			}
 			out = append(out, Record{Tag: tag, Body: body})
 		case tag == TagCandles:
-			// R_HISTORY is not length-delimited: its last packed value is the
-			// status, so the splitter expects one record at the start of the
-			// payload (the DLL sends each history part in its own reply; several
-			// records in one payload would be ambiguous — I).
+			// R_HISTORY is not length-delimited: the record ends at the first
+			// candle value in 0..3, its status, like the DLL (D), and the
+			// server may put several records into one RQ_MAIN payload (S;
+			// readHistory, history.md).
 			start := len(p) - r.Len()
-			// Walk the record once to find its end: W,W,B,B, then candles until
-			// only the packed status is left.
-			c := wire.NewReader(p[start:])
-			if _, err := c.Uint16(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
+			if _, err := readHistory(r, false); err != nil {
+				return out, err
 			}
-			if _, err := c.Uint16(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			if _, err := c.Byte(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			flag, err := c.Byte()
-			if err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			for c.Len() > 0 {
-				if c.Len() <= 5 {
-					if _, err := c.Int32(); err != nil {
-						return out, fmt.Errorf("R_HISTORY: unexpected data after the record status (unsized record): %w", err)
-					}
-					break
-				}
-				for i := 0; i < 7; i++ {
-					if _, err := c.Int32(); err != nil {
-						// The record is unsized: data after its status cannot be
-						// split from the next record, so make it an explicit
-						// diagnostic (docs/protocol/history.md; the DLL sends
-						// every part in its own reply).
-						return out, fmt.Errorf("R_HISTORY: unexpected data after the record status (unsized record): %w", err)
-					}
-				}
-				if flag != 0 {
-					if _, err := c.Int32(); err != nil {
-						return out, fmt.Errorf("R_HISTORY openinterest: %w", err)
-					}
-				}
-			}
-			n := len(p[start:]) - c.Len()
-			if _, err := r.Raw(n); err != nil {
-				return out, fmt.Errorf("R_HISTORY body: %w", err)
-			}
-			if r.Len() > 0 {
-				// R_HISTORY is not length-delimited: silent consumption of the
-				// bytes after the status would hide a second record or a
-				// desynchronised stream, so report it instead (I; the DLL sends
-				// every history part in its own reply).
-				return out, fmt.Errorf("R_HISTORY: %d trailing bytes after the status: an unsized record cannot be split", r.Len())
-			}
-			out = append(out, Record{Tag: tag, Body: p[start : start+n]})
+			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagUnion:
 			start := len(p) - r.Len()
 			if _, err := r.Int64(); err != nil {
