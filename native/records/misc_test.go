@@ -81,10 +81,11 @@ func TestMiscLiveRecords(t *testing.T) {
 	if err != nil || bookRec.SecID != 0x2086 || len(bookRec.Levels) != 0 {
 		t.Fatalf("live AmBOOK = %+v, %v", bookRec, err)
 	}
-	// A synthetic level exercises the flags-driven conditional fields.
+	// A synthetic level exercises the flags-driven conditional fields:
+	// line byte + price (0x04) + qty (0x08) + source Z4 (0x10).
 	var w wire.Writer
 	w.Uint16(26)
-	w.Byte(0x0f) // byte+int1+int2+text
+	w.Byte(0x1C) // bid, line+price+qty+source
 	w.Byte(7)
 	w.Int32(100)
 	w.Int32(200)

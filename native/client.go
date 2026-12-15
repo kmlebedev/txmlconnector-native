@@ -109,6 +109,9 @@ type Client struct {
 	conn    *session.Conn
 	info    *session.Info
 	catalog *records.Catalog
+	// ambooks is the per-security AmBOOK source book state (0x5c), reset with
+	// the catalog on recovery.
+	ambooks map[uint16]*records.AmBookBook
 	// secReported is how many catalog securities the load and the
 	// SecuritiesAdded events of Run have covered. It is separate from the
 	// catalog's DrainPending cursor, which belongs to the connector.
@@ -283,6 +286,7 @@ func (c *Client) load(ctx context.Context, conn *session.Conn) error {
 	catalog := records.NewCatalog(startup)
 	c.mu.Lock()
 	c.catalog = catalog
+	c.ambooks = nil
 	c.snapshotAccepted = false
 	c.mu.Unlock()
 	if c.cfg.OnDictionaries != nil {
@@ -431,9 +435,9 @@ func (c *Client) Poll(ctx context.Context) (events []model.Event, more bool, err
 	if err != nil {
 		return nil, false, err
 	}
-	recs, splitErr := records.Records(reply.Payload)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	recs, splitErr := records.RecordsWithCatalog(c.catalog, reply.Payload)
 	c.stats.Polls++
 	c.lastPollEmpty = len(reply.Payload) == 0
 	var unknown *records.UnknownRecordError

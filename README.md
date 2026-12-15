@@ -96,6 +96,14 @@ DLL): пример, отличия от Go и таблица соответст�
 | `.claude/skills/`, `.kimi-code/skills/` | скиллы агентов: `dll-update`, `reverse-engineering`, `go-engineer` |
 | `txmlconnector64-6.47.2.26.4.dll` | эталонная вендорская DLL (SHA-256 `a197e262…9726342`), не модифицируется |
 
+## Облигационные R_QUOTES и AmBOOK: API и границы (2026-12-15)
+
+- **Release note публичного API:** `records.AmBookLevel` сохранил имена полей, но смысл изменился (`Byte` — индекс строки source-книги; `flags`: `0x01` сторона, `flags & 0x03 == 2` clear, `0x04/0x08/0x10/0x20` — price/quantity/source/yield). `records.QuoteLevel` получил `Yield *int`, а `Deleted` теперь означает wire qty `-1`, а не `price < 1`. Это требует bump версии модуля и уведомления потребителя `txmlconnector` (AGENTS.md §1).
+- **Поток событий `Client.Poll` изменился:** AmBOOK (0x5c) теперь даёт события `*model.Quotes` с непустым `Quote.Source`; живой read-only прогон на проде (2026-12-15) видел 0x5c только после подписки и только по подписанному secid (в первичной загрузке/idle — ничего), обновление source-строки приходит парой «удаление `-1` + новый уровень», clear-only запись даёт событие с пустым `Levels`, удаление в R_QUOTES — `Buy`/`Sell` = `-1` с реальной ценой. Подробности и рекомендации потребителям — `docs/protocol/alltrades.md`, раздел «Поведение потока событий»; source-уровни не смешивать с главным стаканом (`Source == ""`).
+- **Гранулярность `<quotes>` как у DLL:** живые ответы RQ_MAIN содержат несколько записей 0x07/0x5c; `native.Connector` теперь собирает все `*model.Quotes` одного ответа в один XML-колбэк `<quotes>` (обычные уровни раньше source), как DLL (O); `Client.Poll`/`Run` по-прежнему отдают типизированные события по записям/изменениям. Живой RE-4 (прод, read-only) подтвердил TQCB/TQOB/TQOY, yield, удаления `qty=-1` и AmBOOK; подробности и оставшиеся **I** (единицы yield внешней сверкой, reserved-биты/clear живьём не встретились) — `docs/protocol/alltrades.md` и `native/records/testdata/quote-bond.md`.
+- **Reserved-биты flags AmBOOK** (например, `0x40`, `0x80`) намеренно игнорируются: разбор проверяет только перечисленные биты (D), смысл reserved не восстановлен (I). Живой RE-4 видел только `0x04/0x05/0x0d/0x1c/0x1d`; неизвестный бит всё ещё может вызвать тихую рассинхронизацию внутри записи — ограничение зафиксировано в `docs/protocol/alltrades.md` и `native/records/testdata/quote-bond.md`.
+- **`<source>` не экранируется** в `<quotes>` — как у DLL (asm D; O-фикстуры без спецсимволов, поведение на `<`/`&` и сырых сетевых байтах I). `xmlcompat.QuotesXML`/C ABI сохраняют fidelity, но такой XML следует считать недоверенными данными и не встраивать в HTML; типизированные события `model.Quotes` безопаснее для разбора (экспортёр ClickHouse читает события, не XML).
+
 ## Сборка и проверки
 
 ```bash

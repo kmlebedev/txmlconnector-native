@@ -17,8 +17,9 @@ type Catalog struct {
 	codes     map[string]model.Board
 	secs      map[uint16]SecNew
 	symbols   map[symbol]uint16
-	order     []uint16 // R_SEC_NEW arrival order, the order the DLL reports
-	delivered int      // how many of order the last <securities> chunk already emitted
+	yieldKind map[byte]bool // RQ_STARTUP secType flag bit 0: quotes carry a yield L
+	order     []uint16      // R_SEC_NEW arrival order, the order the DLL reports
+	delivered int           // how many of order the last <securities> chunk already emitted
 	tradeDate int64
 }
 
@@ -43,15 +44,19 @@ func (c *Catalog) DrainPending() []SecNew {
 // NewCatalog builds a catalog from the RQ_STARTUP dictionaries.
 func NewCatalog(st *model.Startup) *Catalog {
 	c := &Catalog{
-		startup: st,
-		boards:  map[uint16]model.Board{},
-		codes:   map[string]model.Board{},
-		secs:    map[uint16]SecNew{},
-		symbols: map[symbol]uint16{},
+		startup:   st,
+		boards:    map[uint16]model.Board{},
+		codes:     map[string]model.Board{},
+		secs:      map[uint16]SecNew{},
+		symbols:   map[symbol]uint16{},
+		yieldKind: map[byte]bool{},
 	}
 	for _, b := range st.Boards {
 		c.boards[b.Num] = b
 		c.codes[b.Code] = b
+	}
+	for _, t := range st.SecTypes {
+		c.yieldKind[t.ID] = t.Raw[0]&1 != 0
 	}
 	return c
 }
@@ -104,6 +109,47 @@ func (c *Catalog) TradeDate() int64 { return c.tradeDate }
 func (c *Catalog) Security(secid uint16) (SecNew, bool) {
 	s, ok := c.secs[secid]
 	return s, ok
+}
+
+// quoteYield reports whether R_QUOTES levels of secid carry the optional
+// yield L. The DLL looks up the security record, reads its secType id
+// (FUN_18024f280) and tests bit 0 of the secType dictionary byte at offset
+// 0x4f (the first Raw byte, FUN_18024f0b0); a missing security or secType has
+// no yield field.
+func (c *Catalog) quoteYield(secid uint16) bool {
+	if c == nil {
+		return false
+	}
+	s, ok := c.secs[secid]
+	if !ok {
+		return false
+	}
+	return c.quoteYieldKind(s.Kind)
+}
+
+func (c *Catalog) quoteYieldKind(kind byte) bool {
+	if c == nil {
+		return false
+	}
+	return c.yieldKind[kind]
+}
+
+// defaultBoard returns the board of the security's default pit (or its first
+// pit when none is flagged default), matching FUN_1801db500 for AmBOOK levels.
+func (c *Catalog) defaultBoard(secid uint16) (uint16, model.Board, bool) {
+	if c == nil {
+		return 0, model.Board{}, false
+	}
+	s, ok := c.secs[secid]
+	if !ok {
+		return 0, model.Board{}, false
+	}
+	p, ok := s.DefaultPit()
+	if !ok {
+		return 0, model.Board{}, false
+	}
+	b, ok := c.boards[p.Board]
+	return p.Board, b, ok
 }
 
 // Board returns a board dictionary record by its wire number.

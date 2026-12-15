@@ -9,7 +9,7 @@ import (
 func init() { registerDecoder(records.TagQuotes, decodeQuotes) }
 
 func decodeQuotes(c *Client, body []byte) ([]model.Event, error) {
-	q, err := records.ParseQuotes(body)
+	q, err := records.ParseQuotesWithCatalog(c.catalog, body)
 	if err != nil {
 		return nil, err
 	}
