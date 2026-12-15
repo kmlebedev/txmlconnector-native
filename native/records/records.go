@@ -58,6 +58,12 @@ func (e *UnknownRecordError) Error() string {
 
 func (e *UnknownRecordError) Is(target error) bool { return target == ErrUnknownRecord }
 
+// isPackedCandleStatus reports whether b can encode the one-byte packed history
+// status 0..3: sign bit clear, no extra bytes, value in the high nibble.
+func isPackedCandleStatus(b byte) bool {
+	return b == 0x00 || b == 0x10 || b == 0x20 || b == 0x30
+}
+
 // Records splits an RQ_MAIN reply payload. R_WRAPPER bodies are read and
 // skipped: their nested records (0x6e R_EDP_RATE) belong to task 12 and are not
 // yielded yet. On a record whose layout is not implemented it returns the
@@ -214,12 +220,13 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			out = append(out, Record{Tag: tag, Body: body})
 		case tag == TagCandles:
 			// R_HISTORY is not length-delimited: its last packed value is the
-			// status, so the splitter expects one record at the start of the
-			// payload (the DLL sends each history part in its own reply; several
-			// records in one payload would be ambiguous — I).
+			// status. Candle times are newest-to-oldest, so after the first
+			// absolute value every time delta is negative (packed head has the
+			// sign bit set), while a one-byte status 0..3 is one of the heads
+			// 0x00, 0x10, 0x20, 0x30. The server may put several history records
+			// into one RQ_MAIN payload; stop this record at its status and let the
+			// outer loop parse the next tag.
 			start := len(p) - r.Len()
-			// Walk the record once to find its end: W,W,B,B, then candles until
-			// only the packed status is left.
 			c := wire.NewReader(p[start:])
 			if _, err := c.Uint16(); err != nil {
 				return out, fmt.Errorf("R_HISTORY: %w", err)
@@ -235,19 +242,20 @@ func records(p []byte, bounded bool) ([]Record, error) {
 				return out, fmt.Errorf("R_HISTORY: %w", err)
 			}
 			for c.Len() > 0 {
-				if c.Len() <= 5 {
-					if _, err := c.Int32(); err != nil {
-						return out, fmt.Errorf("R_HISTORY: unexpected data after the record status (unsized record): %w", err)
+				remaining := c.Remaining()
+				if isPackedCandleStatus(remaining[0]) {
+					status, err := c.Int32()
+					if err != nil {
+						return out, fmt.Errorf("R_HISTORY status: %w", err)
+					}
+					if status < 0 || status > 3 {
+						return out, fmt.Errorf("R_HISTORY: status %d out of 0..3", status)
 					}
 					break
 				}
 				for i := 0; i < 7; i++ {
 					if _, err := c.Int32(); err != nil {
-						// The record is unsized: data after its status cannot be
-						// split from the next record, so make it an explicit
-						// diagnostic (docs/protocol/history.md; the DLL sends
-						// every part in its own reply).
-						return out, fmt.Errorf("R_HISTORY: unexpected data after the record status (unsized record): %w", err)
+						return out, fmt.Errorf("R_HISTORY candle: %w", err)
 					}
 				}
 				if flag != 0 {
@@ -259,13 +267,6 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			n := len(p[start:]) - c.Len()
 			if _, err := r.Raw(n); err != nil {
 				return out, fmt.Errorf("R_HISTORY body: %w", err)
-			}
-			if r.Len() > 0 {
-				// R_HISTORY is not length-delimited: silent consumption of the
-				// bytes after the status would hide a second record or a
-				// desynchronised stream, so report it instead (I; the DLL sends
-				// every history part in its own reply).
-				return out, fmt.Errorf("R_HISTORY: %d trailing bytes after the status: an unsized record cannot be split", r.Len())
 			}
 			out = append(out, Record{Tag: tag, Body: p[start : start+n]})
 		case tag == TagUnion:

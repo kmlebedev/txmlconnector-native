@@ -246,12 +246,27 @@ func TestCandlesTimeBias(t *testing.T) {
 	}
 }
 
-// TestHistorySplitterRejectsTrailing pins the P3.3 diagnostic: an unsized
-// R_HISTORY followed by more bytes is an explicit error, not a silent swallow.
-func TestHistorySplitterRejectsTrailing(t *testing.T) {
+// TestHistorySplitterParsesConcatenatedRecords covers the live server response
+// where several unsized R_HISTORY records share one RQ_MAIN payload.
+func TestHistorySplitterParsesConcatenatedRecords(t *testing.T) {
 	concat := append(readPlainHex(t, "candles-part1-inject.hex"), readPlainHex(t, "candles-part2-inject.hex")...)
-	if _, err := records.Records(concat); err == nil || !strings.Contains(err.Error(), "unexpected data after the record status") {
-		t.Fatalf("err = %v, want the trailing-bytes diagnostic", err)
+	recs, err := records.Records(concat)
+	if err != nil {
+		t.Fatalf("Records(concatenated history): %v", err)
+	}
+	if len(recs) != 2 || recs[0].Tag != records.TagCandles || recs[1].Tag != records.TagCandles {
+		t.Fatalf("records = %+v, want two R_HISTORY records", recs)
+	}
+	first, err := records.ParseCandles(recs[0].Body)
+	if err != nil {
+		t.Fatalf("ParseCandles(first): %v", err)
+	}
+	second, err := records.ParseCandles(recs[1].Body)
+	if err != nil {
+		t.Fatalf("ParseCandles(second): %v", err)
+	}
+	if first.Status != 2 || second.Status != 1 {
+		t.Fatalf("statuses = %d/%d, want 2/1", first.Status, second.Status)
 	}
 }
 
