@@ -1577,6 +1577,14 @@ func (c *Connector) run(ctx context.Context, done chan struct{}, req commands.Co
 	reportedDown := false
 	err = client.Run(ctx, RunOptions{RqDelay: delay}, func(events []model.Event) error {
 		var trades []model.Trade
+		var quotes []model.Quotes
+		for _, ev := range events {
+			if q, ok := ev.(*model.Quotes); ok {
+				quotes = append(quotes, *q)
+			}
+		}
+		quotesBatch := orderQuotesBatch(quotes)
+		quotesEmitted := false
 		// Several order records of one RQ_MAIN batch (e.g. 0x03+0x10) render as
 		// ONE final <orders> callback (O): keep the last state per id.
 		orders := make(map[uint64]model.Order)
@@ -1598,7 +1606,10 @@ func (c *Connector) run(ctx context.Context, done chan struct{}, req commands.Co
 			case *model.Quotation:
 				c.emit(xmlcompat.QuotationXML(*e))
 			case *model.Quotes:
-				c.emit(xmlcompat.QuotesXML(*e))
+				if !quotesEmitted {
+					c.emit(xmlcompat.QuotesXMLBooks(quotesBatch))
+					quotesEmitted = true
+				}
 			case *model.Order:
 				if _, seen := orders[e.TransactionID]; !seen {
 					orderOrder = append(orderOrder, e.TransactionID)
@@ -2074,6 +2085,31 @@ func escapeText(s string) string {
 	_ = xml.EscapeText(&b, []byte(s))
 	// The DLL writes &quot; (S: get_max_buy_sell error text on production).
 	return strings.ReplaceAll(b.String(), "&#34;", "&quot;")
+}
+
+// orderQuotesBatch keeps the DLL order for one RQ_MAIN reply: the ordinary
+// R_QUOTES levels first, then the AmBOOK source levels (docs/protocol/alltrades.md).
+func orderQuotesBatch(quotes []model.Quotes) []model.Quotes {
+	if len(quotes) <= 1 {
+		return quotes
+	}
+	normal := make([]model.Quotes, 0, len(quotes))
+	source := make([]model.Quotes, 0, len(quotes))
+	for _, q := range quotes {
+		isSource := false
+		for _, lv := range q.Levels {
+			if lv.Source != "" {
+				isSource = true
+				break
+			}
+		}
+		if isSource {
+			source = append(source, q)
+		} else {
+			normal = append(normal, q)
+		}
+	}
+	return append(normal, source...)
 }
 
 // firstFeed returns the first <feedName> child of the command in XML document

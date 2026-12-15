@@ -304,34 +304,44 @@ func QuotationXML(q model.Quotation) string {
 // Source selects the AmBOOK form (asm 0x1800fb198/0x1800fb459: the source is
 // appended raw before <price>).
 func QuotesXML(book model.Quotes) string {
+	return QuotesXMLBooks([]model.Quotes{book})
+}
+
+// QuotesXMLBooks renders one DLL <quotes> callback for a whole RQ_MAIN reply:
+// the DLL collects every quote record of the reply into one callback, with the
+// ordinary R_QUOTES levels first and the AmBOOK source levels after them (O;
+// live RQ_MAIN replies carry several R_QUOTES/AmBOOK records at once).
+func QuotesXMLBooks(books []model.Quotes) string {
 	var b strings.Builder
 	b.WriteString("<quotes>")
-	for _, level := range book.Levels {
-		b.WriteString("<quote secid=" + quoteAttr(strconv.Itoa(int(level.SecID))) + ">")
-		b.WriteString("<board>" + escape(book.Board) + "</board>")
-		b.WriteString("<seccode>" + escape(book.Symbol.SecCode) + "</seccode>")
-		if level.Source != "" {
-			b.WriteString("<source>" + level.Source + "</source>")
+	for _, book := range books {
+		for _, level := range book.Levels {
+			b.WriteString("<quote secid=" + quoteAttr(strconv.Itoa(int(level.SecID))) + ">")
+			b.WriteString("<board>" + escape(book.Board) + "</board>")
+			b.WriteString("<seccode>" + escape(book.Symbol.SecCode) + "</seccode>")
+			if level.Source != "" {
+				b.WriteString("<source>" + level.Source + "</source>")
+			}
+			// The DLL builds <price> before the deletion branch, so even a deletion
+			// level keeps its price (asm 0x1800faa27/0x1800faad6).
+			b.WriteString("<price>" + level.Price.String() + "</price>")
+			yield := 0
+			if level.Yield != nil {
+				yield = *level.Yield
+			}
+			b.WriteString("<yield>" + strconv.Itoa(yield) + "</yield>")
+			switch {
+			case level.Buy == -1:
+				b.WriteString("<buy>-1</buy>")
+			case level.Sell == -1:
+				b.WriteString("<sell>-1</sell>")
+			case level.Sell != 0:
+				b.WriteString("<sell>" + strconv.FormatInt(level.Sell, 10) + "</sell>")
+			default:
+				b.WriteString("<buy>" + strconv.FormatInt(level.Buy, 10) + "</buy>")
+			}
+			b.WriteString("</quote>")
 		}
-		// The DLL builds <price> before the deletion branch, so even a deletion
-		// level keeps its price (asm 0x1800faa27/0x1800faad6).
-		b.WriteString("<price>" + level.Price.String() + "</price>")
-		yield := 0
-		if level.Yield != nil {
-			yield = *level.Yield
-		}
-		b.WriteString("<yield>" + strconv.Itoa(yield) + "</yield>")
-		switch {
-		case level.Buy == -1:
-			b.WriteString("<buy>-1</buy>")
-		case level.Sell == -1:
-			b.WriteString("<sell>-1</sell>")
-		case level.Sell != 0:
-			b.WriteString("<sell>" + strconv.FormatInt(level.Sell, 10) + "</sell>")
-		default:
-			b.WriteString("<buy>" + strconv.FormatInt(level.Buy, 10) + "</buy>")
-		}
-		b.WriteString("</quote>")
 	}
 	b.WriteString("</quotes>")
 	return b.String()

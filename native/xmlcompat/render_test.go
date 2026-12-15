@@ -165,6 +165,29 @@ func TestQuotesSourceRendersBeforePrice(t *testing.T) {
 	}
 }
 
+// TestQuotesXMLBooksRendersOneBatch: one RQ_MAIN reply with quote records for
+// several securities renders one <quotes> callback with each record's board
+// and seccode, in the order the Connector passes them.
+func TestQuotesXMLBooksRendersOneBatch(t *testing.T) {
+	y := 1240
+	books := []model.Quotes{
+		{SecID: 26, Symbol: model.Symbol{Board: "TQBR", SecCode: "SBER"}, Board: "TQBR", Levels: []model.Quote{
+			{SecID: 26, Price: model.Decimal{Units: 11203, Scale: 2}, Buy: 300},
+		}},
+		{SecID: 28929, Symbol: model.Symbol{Board: "TQOB", SecCode: "TESTBOND1"}, Board: "TQOB", Levels: []model.Quote{
+			{SecID: 28929, Price: model.Decimal{Units: 995123, Scale: 4}, Source: "MMBR", Yield: &y, Sell: -1},
+		}},
+	}
+	got := xmlcompat.QuotesXMLBooks(books)
+	want := "<quotes>" +
+		"<quote secid=\"26\"><board>TQBR</board><seccode>SBER</seccode><price>112.03</price><yield>0</yield><buy>300</buy></quote>" +
+		"<quote secid=\"28929\"><board>TQOB</board><seccode>TESTBOND1</seccode><source>MMBR</source><price>99.5123</price><yield>1240</yield><sell>-1</sell></quote>" +
+		"</quotes>"
+	if got != want {
+		t.Fatalf("QuotesXMLBooks = %s, want %s", got, want)
+	}
+}
+
 // TestSecInfoXMLSkipsEmptyFields: the DLL drops empty/zero fields (market 0,
 // zero decimals), so a SecInfo with only identity must render those fields as
 // absent instead of zero values.

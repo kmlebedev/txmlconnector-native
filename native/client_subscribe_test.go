@@ -243,16 +243,127 @@ func TestConnectorAmBookSource(t *testing.T) {
 		t.Fatalf("subscribe = %s", got)
 	}
 	prefix := "<quotes><quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>"
-	want1 := prefix + "<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>300</buy></quote></quotes>"
-	if got := rec.next(t, "<quotes"); got != want1 {
-		t.Fatalf("source quotes = %s, want %s", got, want1)
-	}
-	want2 := prefix + "<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>-1</buy></quote>" +
+	want := prefix + "<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>300</buy></quote>" +
+		"<quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>" +
+		"<source>MMBR</source><price>112.03</price><yield>1240</yield><buy>-1</buy></quote>" +
 		"<quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>" +
 		"<source>NEWM</source><price>112.1</price><yield>1250</yield><buy>50</buy></quote></quotes>"
-	if got := rec.next(t, "<quotes"); got != want2 {
-		t.Fatalf("source update = %s, want %s", got, want2)
+	if got := rec.next(t, "<quotes"); got != want {
+		t.Fatalf("source quotes = %s, want %s", got, want)
 	}
+	waitNoMoreQuotes(t, rec)
+}
+
+// waitNoMoreQuotes asserts that no additional <quotes> callback arrived,
+// i.e. the Connector batched all quote records of the RQ_MAIN reply into one
+// callback like the DLL does.
+func waitNoMoreQuotes(t *testing.T, rec *recorder) {
+	t.Helper()
+	time.Sleep(50 * time.Millisecond)
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	for _, m := range rec.msgs {
+		if strings.HasPrefix(m, "<quotes") && strings.Count(m, "<quotes") > 1 {
+			t.Fatalf("unexpected extra quotes callback: %s", m)
+		}
+	}
+	n := 0
+	for _, m := range rec.msgs {
+		if strings.HasPrefix(m, "<quotes") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("quotes callbacks = %d, want 1", n)
+	}
+}
+
+// TestConnectorQuotesBatchPerReply: a live RQ_MAIN reply can carry several
+// R_QUOTES records (the 2026-12-15 prod capture has four in one reply); the
+// DLL batches all quote records of the reply into one <quotes> callback, so
+// the Connector must emit one callback with both securities, not one per record.
+func TestConnectorQuotesBatchPerReply(t *testing.T) {
+	srv := newRunServer(t)
+	var w wire.Writer
+	w.Byte(records.TagQuotes)
+	w.Uint16(26) // SBER
+	w.Uint16(37) // TQBR
+	w.Byte('B')
+	w.Int32(11203)
+	w.Int32(300)
+	w.Byte(0xff)
+	w.Byte(records.TagQuotes)
+	w.Uint16(379) // GAZP
+	w.Uint16(37)  // TQBR
+	w.Byte('B')
+	w.Int32(12345)
+	w.Int32(7)
+	w.Byte(0xff)
+	srv.AfterSubscribe = w.Bytes()
+	c := New(Config{Dial: srv.Dial})
+	rec := newRecorder()
+	if err := c.Start(rec.handle); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	send(t, c, connectCommand())
+	rec.next(t, "<server_status")
+	cmd := "<command id=" + quote + "subscribe" + quote + "><quotes><secid>26</secid></quotes></command>"
+	if got := send(t, c, cmd); got != "<result success="+quote+"true"+quote+"/>" {
+		t.Fatalf("subscribe = %s", got)
+	}
+	want := "<quotes><quote secid=" + quote + "26" + quote + "><board>TQBR</board>" +
+		"<seccode>SBER</seccode><price>112.03</price><yield>0</yield><buy>300</buy></quote>" +
+		"<quote secid=" + quote + "379" + quote + "><board>TQBR</board>" +
+		"<seccode>GAZP</seccode><price>123.45</price><yield>0</yield><buy>7</buy></quote></quotes>"
+	if got := rec.next(t, "<quotes"); got != want {
+		t.Fatalf("quotes = %s, want %s", got, want)
+	}
+	waitNoMoreQuotes(t, rec)
+}
+
+// TestConnectorQuotesBatchNormalBeforeSource: when one RQ_MAIN reply carries an
+// AmBOOK record before an R_QUOTES record, the DLL callback still renders the
+// ordinary levels first and the source levels after (docs/protocol/alltrades.md).
+func TestConnectorQuotesBatchNormalBeforeSource(t *testing.T) {
+	srv := newRunServer(t)
+	var w wire.Writer
+	w.Byte(records.TagAmBook)
+	w.Uint16(26) // SBER
+	w.Byte(0x1C) // bid + price + qty + source
+	w.Byte(0)
+	w.Int32(11203)
+	w.Int32(100)
+	w.String("MMBR", 4)
+	w.Byte(0xff)
+	w.Byte(records.TagQuotes)
+	w.Uint16(26) // SBER
+	w.Uint16(37) // TQBR
+	w.Byte('B')
+	w.Int32(11203)
+	w.Int32(300)
+	w.Byte(0xff)
+	srv.AfterSubscribe = w.Bytes()
+	c := New(Config{Dial: srv.Dial})
+	rec := newRecorder()
+	if err := c.Start(rec.handle); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	send(t, c, connectCommand())
+	rec.next(t, "<server_status")
+	sub := "<command id=" + quote + "subscribe" + quote + "><quotes><secid>26</secid></quotes></command>"
+	if got := send(t, c, sub); got != "<result success="+quote+"true"+quote+"/>" {
+		t.Fatalf("subscribe = %s", got)
+	}
+	want := "<quotes><quote secid=" + quote + "26" + quote + "><board>TQBR</board>" +
+		"<seccode>SBER</seccode><price>112.03</price><yield>0</yield><buy>300</buy></quote>" +
+		"<quote secid=" + quote + "26" + quote + "><board>TQBR</board><seccode>SBER</seccode>" +
+		"<source>MMBR</source><price>112.03</price><yield>0</yield><buy>100</buy></quote></quotes>"
+	if got := rec.next(t, "<quotes"); got != want {
+		t.Fatalf("quotes = %s, want %s", got, want)
+	}
+	waitNoMoreQuotes(t, rec)
 }
 
 // TestConnectorQuotationsCommand checks the XML <quotations> subscription
