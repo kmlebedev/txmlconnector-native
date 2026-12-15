@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"io"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -246,27 +247,110 @@ func TestCandlesTimeBias(t *testing.T) {
 	}
 }
 
+// historyRecordWithStatus is candleRecord with the final status replaced.
+func historyRecordWithStatus(t *testing.T, status byte, items []records.Candle) []byte {
+	t.Helper()
+	rec := candleRecord(t, 26, 37, 1, 0, items)
+	if rec[len(rec)-1] != 0x10 {
+		t.Fatalf("candleRecord status head = %#02x, want 0x10", rec[len(rec)-1])
+	}
+	rec[len(rec)-1] = status << 4
+	return rec
+}
+
 // TestHistorySplitterParsesConcatenatedRecords covers the live server response
-// where several unsized R_HISTORY records share one RQ_MAIN payload.
+// where several unsized R_HISTORY records share one RQ_MAIN payload (staging
+// 2026-12-15): the 10-candle live record (negative time deltas), both injected
+// parts, records with status 0 and 3, and a non-history record after them. Each
+// record must split and decode exactly as it does alone.
 func TestHistorySplitterParsesConcatenatedRecords(t *testing.T) {
-	concat := append(readPlainHex(t, "candles-part1-inject.hex"), readPlainHex(t, "candles-part2-inject.hex")...)
+	alone := [][]byte{
+		readCandlesHex(t, "candles-live.hex.gz"),
+		readPlainHex(t, "candles-part1-inject.hex"),
+		readPlainHex(t, "candles-part2-inject.hex"),
+		historyRecordWithStatus(t, 0, []records.Candle{{Time: 29896964, Open: 29146, Volume: 1}, {Time: -1, Open: 29140, Volume: 2}}),
+		historyRecordWithStatus(t, 3, nil),
+	}
+	var concat []byte
+	var want []records.Candles
+	for i, rec := range alone {
+		recs, err := records.Records(rec)
+		if err != nil || len(recs) != 1 {
+			t.Fatalf("record %d alone: %d records, %v", i, len(recs), err)
+		}
+		part, err := records.ParseCandles(recs[0].Body)
+		if err != nil {
+			t.Fatalf("record %d alone: %v", i, err)
+		}
+		want = append(want, part)
+		concat = append(concat, rec...)
+	}
+	concat = append(concat, records.TagOvernight, 1)
 	recs, err := records.Records(concat)
 	if err != nil {
 		t.Fatalf("Records(concatenated history): %v", err)
 	}
-	if len(recs) != 2 || recs[0].Tag != records.TagCandles || recs[1].Tag != records.TagCandles {
-		t.Fatalf("records = %+v, want two R_HISTORY records", recs)
+	if len(recs) != len(alone)+1 || recs[len(alone)].Tag != records.TagOvernight {
+		t.Fatalf("records = %+v, want %d R_HISTORY records and R_OVERNIGHT", recs, len(alone))
 	}
-	first, err := records.ParseCandles(recs[0].Body)
+	for i, w := range want {
+		if recs[i].Tag != records.TagCandles {
+			t.Fatalf("record %d tag = %#02x", i, recs[i].Tag)
+		}
+		got, err := records.ParseCandles(recs[i].Body)
+		if err != nil {
+			t.Fatalf("ParseCandles(record %d): %v", i, err)
+		}
+		if !reflect.DeepEqual(got, w) {
+			t.Fatalf("record %d\n got %+v\nwant %+v", i, got, w)
+		}
+	}
+	if got := []int{want[0].Status, want[1].Status, want[2].Status, want[3].Status, want[4].Status}; !reflect.DeepEqual(got, []int{1, 2, 1, 0, 3}) {
+		t.Fatalf("statuses = %v", got)
+	}
+	if len(want[0].Items) != 10 || len(want[3].Items) != 2 || len(want[4].Items) != 0 {
+		t.Fatalf("items = %d/%d/%d, want 10/2/0", len(want[0].Items), len(want[3].Items), len(want[4].Items))
+	}
+}
+
+// TestHistoryStatusByValue pins the DLL end-of-record rule (D: FUN_1803bcf20):
+// the status is the first candle value in 0..3, whatever its packed width, so a
+// two-byte encoding of 1 still ends the record before the next tag.
+func TestHistoryStatusByValue(t *testing.T) {
+	rec := readPlainHex(t, "candles-part2-inject.hex")
+	if rec[len(rec)-1] != 0x10 {
+		t.Fatalf("part2 status head = %#02x, want 0x10", rec[len(rec)-1])
+	}
+	wide := append(append([]byte{}, rec[:len(rec)-1]...), 0x11, 0x00, records.TagOvernight, 1)
+	recs, err := records.Records(wide)
 	if err != nil {
-		t.Fatalf("ParseCandles(first): %v", err)
+		t.Fatalf("Records: %v", err)
 	}
-	second, err := records.ParseCandles(recs[1].Body)
+	if len(recs) != 2 || recs[0].Tag != records.TagCandles || recs[1].Tag != records.TagOvernight {
+		t.Fatalf("records = %+v, want R_HISTORY and R_OVERNIGHT", recs)
+	}
+	part, err := records.ParseCandles(recs[0].Body)
 	if err != nil {
-		t.Fatalf("ParseCandles(second): %v", err)
+		t.Fatalf("ParseCandles: %v", err)
 	}
-	if first.Status != 2 || second.Status != 1 {
-		t.Fatalf("statuses = %d/%d, want 2/1", first.Status, second.Status)
+	if part.Status != 1 || len(part.Items) != 1 {
+		t.Fatalf("status/items = %d/%d, want 1/1", part.Status, len(part.Items))
+	}
+}
+
+// TestHistoryRecordErrors pins the diagnostics of the unsized walk: a record
+// cut before its status and bytes after the status of a single body.
+func TestHistoryRecordErrors(t *testing.T) {
+	rec := readPlainHex(t, "candles-part1-inject.hex")
+	if _, err := records.Records(rec[:len(rec)-1]); err == nil || !strings.Contains(err.Error(), "R_HISTORY: missing status") {
+		t.Fatalf("Records(no status) err = %v, want missing status", err)
+	}
+	if _, err := records.Records(rec[:len(rec)-3]); err == nil || !strings.Contains(err.Error(), "R_HISTORY candle") {
+		t.Fatalf("Records(cut candle) err = %v, want the candle diagnostic", err)
+	}
+	body := append(append([]byte{}, rec[1:]...), 0x10)
+	if _, err := records.ParseCandles(body); err == nil || !strings.Contains(err.Error(), "1 trailing bytes after status") {
+		t.Fatalf("ParseCandles(trailing) err = %v, want the trailing-bytes diagnostic", err)
 	}
 }
 

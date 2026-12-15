@@ -121,6 +121,45 @@ func TestHistoryCollectsParts(t *testing.T) {
 	}
 }
 
+// TestHistoryConcatenatedParts is the staging case of 2026-12-15: both parts of
+// one series arrive as two R_HISTORY records in one RQ_MAIN payload. History
+// must collect them like separate replies and keep the session.
+func TestHistoryConcatenatedParts(t *testing.T) {
+	srv := newRunServer(t)
+	srv.HistoryParts = [][]byte{append(readHistoryPart(t, "candles-part1-inject.hex"), readHistoryPart(t, "candles-part2-inject.hex")...)}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	c, err := Dial(ctx, ClientConfig{Address: "testserver:0", Login: testLogin, Password: testPassword, Dial: srv.Dial})
+	if err != nil {
+		t.Fatalf("Dial: %v", err)
+	}
+	defer c.Close()
+	runErr := make(chan error, 1)
+	go func() {
+		runErr <- c.Run(ctx, RunOptions{}, func([]model.Event) error { return nil })
+	}()
+	sber := model.Symbol{Board: "TQBR", SecCode: "SBER"}
+	candles, err := c.History(ctx, HistoryRequest{Symbol: sber, Period: 1, Count: 2, Reset: true})
+	if err != nil {
+		t.Fatalf("History: %v", err)
+	}
+	got, ok := xmlcompat.Render(c.Catalog(), &candles, xmlcompat.Options{})
+	if !ok {
+		t.Fatal("no XML form")
+	}
+	want, err := os.ReadFile("records/testdata/candles-multipart-dll.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != strings.TrimSpace(string(want)) {
+		t.Fatalf("candles\n got %s\nwant %s", got, strings.TrimSpace(string(want)))
+	}
+	cancel()
+	if err := <-runErr; err != nil && !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run: %v", err)
+	}
+}
+
 // TestConnectorGetHistoryData is the e2e XML command: both forms render exactly
 // one <candles> callback from the collected parts.
 func TestConnectorGetHistoryData(t *testing.T) {

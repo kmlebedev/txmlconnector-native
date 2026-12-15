@@ -41,8 +41,28 @@ type Candles struct {
 
 // ParseCandles decodes one R_HISTORY body.
 func ParseCandles(body []byte) (Candles, error) {
-	var c Candles
 	r := wire.NewReader(body)
+	c, err := readHistory(r, true)
+	if err != nil {
+		return c, err
+	}
+	if r.Len() != 0 {
+		return c, fmt.Errorf("R_HISTORY: %d trailing bytes after status", r.Len())
+	}
+	return c, nil
+}
+
+// readHistory reads one R_HISTORY body from r up to and including its status
+// and leaves r right after it; the splitter and ParseCandles share this walk.
+// R_HISTORY is not length-delimited, and the server may put several records
+// into one RQ_MAIN payload (S, staging 2026-12-15). The DLL ends a record the
+// same way (D: FUN_1803bcf20 ReadHistory): it reads the first packed L of every
+// candle and, when that value is in 0..3, takes it as the status and returns to
+// the tag loop. A candle time never falls there: the first one is an absolute
+// period count and the later ones are negative deltas (newest-to-oldest). Items
+// are kept only when keep is set (the splitter needs the length only).
+func readHistory(r *wire.Reader, keep bool) (Candles, error) {
+	var c Candles
 	var err error
 	if c.SecID, err = r.Uint16(); err != nil {
 		return c, fmt.Errorf("R_HISTORY secid: %w", err)
@@ -57,24 +77,16 @@ func ParseCandles(body []byte) (Candles, error) {
 		return c, fmt.Errorf("R_HISTORY flag: %w", err)
 	}
 	for r.Len() > 0 {
-		// The record ends with a single packed status; a candle needs at least
-		// seven bytes (seven one-byte packed values).
-		if r.Len() <= 5 {
-			status, err := r.Int32()
-			if err != nil {
-				return c, fmt.Errorf("R_HISTORY status: %w", err)
-			}
-			if r.Len() != 0 {
-				return c, fmt.Errorf("R_HISTORY: %d trailing bytes after status", r.Len())
-			}
-			c.Status = int(status)
-			if c.Status < 0 || c.Status > 3 {
-				return c, fmt.Errorf("R_HISTORY: status %d out of 0..3", c.Status)
-			}
+		first, err := r.Int32()
+		if err != nil {
+			return c, fmt.Errorf("R_HISTORY candle: %w", err)
+		}
+		if first >= 0 && first <= 3 {
+			c.Status = int(first)
 			return c, nil
 		}
-		var item Candle
-		fields := []*int64{&item.Time, &item.Open, &item.Close, &item.High, &item.Low, &item.Field6, &item.Volume}
+		item := Candle{Time: int64(first)}
+		fields := []*int64{&item.Open, &item.Close, &item.High, &item.Low, &item.Field6, &item.Volume}
 		for _, field := range fields {
 			value, err := r.Int32()
 			if err != nil {
@@ -89,7 +101,9 @@ func ParseCandles(body []byte) (Candles, error) {
 			}
 			item.HasOI, item.OI = true, int64(oi)
 		}
-		c.Items = append(c.Items, item)
+		if keep {
+			c.Items = append(c.Items, item)
+		}
 	}
 	return c, fmt.Errorf("R_HISTORY: missing status")
 }

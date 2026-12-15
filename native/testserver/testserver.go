@@ -105,9 +105,8 @@ type Server struct {
 	conns    []net.Conn
 	logouts  int
 	pending  []byte
-	// historyQueue carries the HistoryParts one RQ_MAIN reply per part (each
-	// part is a separate DLL reply; R_HISTORY is not length-delimited, so several
-	// records in one payload cannot be split reliably).
+	// historyQueue carries the HistoryParts one RQ_MAIN reply per part; a part
+	// may itself hold several R_HISTORY records, as the live server sends them.
 	historyQueue [][]byte
 	delay        time.Duration
 }

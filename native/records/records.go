@@ -58,12 +58,6 @@ func (e *UnknownRecordError) Error() string {
 
 func (e *UnknownRecordError) Is(target error) bool { return target == ErrUnknownRecord }
 
-// isPackedCandleStatus reports whether b can encode the one-byte packed history
-// status 0..3: sign bit clear, no extra bytes, value in the high nibble.
-func isPackedCandleStatus(b byte) bool {
-	return b == 0x00 || b == 0x10 || b == 0x20 || b == 0x30
-}
-
 // Records splits an RQ_MAIN reply payload. R_WRAPPER bodies are read and
 // skipped: their nested records (0x6e R_EDP_RATE) belong to task 12 and are not
 // yielded yet. On a record whose layout is not implemented it returns the
@@ -219,56 +213,15 @@ func records(p []byte, bounded bool) ([]Record, error) {
 			}
 			out = append(out, Record{Tag: tag, Body: body})
 		case tag == TagCandles:
-			// R_HISTORY is not length-delimited: its last packed value is the
-			// status. Candle times are newest-to-oldest, so after the first
-			// absolute value every time delta is negative (packed head has the
-			// sign bit set), while a one-byte status 0..3 is one of the heads
-			// 0x00, 0x10, 0x20, 0x30. The server may put several history records
-			// into one RQ_MAIN payload; stop this record at its status and let the
-			// outer loop parse the next tag.
+			// R_HISTORY is not length-delimited: the record ends at the first
+			// candle value in 0..3, its status, like the DLL (D), and the
+			// server may put several records into one RQ_MAIN payload (S;
+			// readHistory, history.md).
 			start := len(p) - r.Len()
-			c := wire.NewReader(p[start:])
-			if _, err := c.Uint16(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
+			if _, err := readHistory(r, false); err != nil {
+				return out, err
 			}
-			if _, err := c.Uint16(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			if _, err := c.Byte(); err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			flag, err := c.Byte()
-			if err != nil {
-				return out, fmt.Errorf("R_HISTORY: %w", err)
-			}
-			for c.Len() > 0 {
-				remaining := c.Remaining()
-				if isPackedCandleStatus(remaining[0]) {
-					status, err := c.Int32()
-					if err != nil {
-						return out, fmt.Errorf("R_HISTORY status: %w", err)
-					}
-					if status < 0 || status > 3 {
-						return out, fmt.Errorf("R_HISTORY: status %d out of 0..3", status)
-					}
-					break
-				}
-				for i := 0; i < 7; i++ {
-					if _, err := c.Int32(); err != nil {
-						return out, fmt.Errorf("R_HISTORY candle: %w", err)
-					}
-				}
-				if flag != 0 {
-					if _, err := c.Int32(); err != nil {
-						return out, fmt.Errorf("R_HISTORY openinterest: %w", err)
-					}
-				}
-			}
-			n := len(p[start:]) - c.Len()
-			if _, err := r.Raw(n); err != nil {
-				return out, fmt.Errorf("R_HISTORY body: %w", err)
-			}
-			out = append(out, Record{Tag: tag, Body: p[start : start+n]})
+			out = append(out, Record{Tag: tag, Body: p[start : len(p)-r.Len()]})
 		case tag == TagUnion:
 			start := len(p) - r.Len()
 			if _, err := r.Int64(); err != nil {
