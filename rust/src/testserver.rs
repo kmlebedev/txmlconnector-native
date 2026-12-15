@@ -72,9 +72,8 @@ struct State {
     handlers: HashMap<u8, ReplyHandler>,
     logouts: usize,
     pending: Vec<u8>,
-    /// Carries the `history_parts` one RQ_MAIN reply per part (each part is a separate DLL
-    /// reply; R_HISTORY is not length-delimited, so several records in one payload cannot be
-    /// split reliably).
+    /// Carries the `history_parts` one RQ_MAIN reply per part; a part may itself hold several
+    /// R_HISTORY records, as the live server sends them.
     history_queue: Vec<Vec<u8>>,
     delay: Duration,
     reply_delays: HashMap<u8, Duration>,

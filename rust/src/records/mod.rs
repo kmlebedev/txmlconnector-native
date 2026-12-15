@@ -444,26 +444,15 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
                 });
             }
             TAG_CANDLES => {
-                // R_HISTORY is not length-delimited: its last packed value is
-                // the status, so the splitter expects one record at the start
-                // of the payload (the DLL sends each history part in its own
-                // reply; several records in one payload would be ambiguous — I).
+                // R_HISTORY is not length-delimited: the record ends at the
+                // first candle value in 0..3, its status, like the DLL (D),
+                // and the server may put several records into one RQ_MAIN
+                // payload (S; read_history, history.md).
                 let start = pos!();
-                let n = history_len(&p[start..])?;
-                r.raw(n).map_err(|e| malformed("R_HISTORY body", e))?;
-                if r.len() > 0 {
-                    // R_HISTORY is not length-delimited: silent consumption of
-                    // the bytes after the status would hide a second record or
-                    // a desynchronised stream, so report it instead (I; the
-                    // DLL sends every history part in its own reply).
-                    return Err(RecordsError::Malformed(format!(
-                        "R_HISTORY: {} trailing bytes after the status: an unsized record cannot be split",
-                        r.len()
-                    )));
-                }
+                candles::read_history(&mut r, false)?;
                 out.push(Record {
                     tag,
-                    body: p[start..start + n].to_vec(),
+                    body: p[start..pos!()].to_vec(),
                 });
             }
             TAG_UNION => {
@@ -625,41 +614,6 @@ fn split_into(p: &[u8], bounded: bool, out: &mut Vec<Record>) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Walks one R_HISTORY record at the start of `p` and returns its length: W,W,B,B,
-/// then candles until only the packed status is left.
-fn history_len(p: &[u8]) -> Result<usize> {
-    let mut c = wire::Reader::new(p);
-    let hist = |e| malformed("R_HISTORY", e);
-    c.uint16().map_err(hist)?;
-    c.uint16().map_err(hist)?;
-    c.byte().map_err(hist)?;
-    let flag = c.byte().map_err(hist)?;
-    let unsized_err = |e: wire::Error| {
-        // The record is unsized: data after its status cannot be split from
-        // the next record, so make it an explicit diagnostic
-        // (docs/protocol/history.md; the DLL sends every part in its own
-        // reply).
-        malformed(
-            "R_HISTORY: unexpected data after the record status (unsized record)",
-            e,
-        )
-    };
-    while c.len() > 0 {
-        if c.len() <= 5 {
-            c.int32().map_err(unsized_err)?;
-            break;
-        }
-        for _ in 0..7 {
-            c.int32().map_err(unsized_err)?;
-        }
-        if flag != 0 {
-            c.int32()
-                .map_err(|e| malformed("R_HISTORY openinterest", e))?;
-        }
-    }
-    Ok(p.len() - c.len())
 }
 
 /// The single tag -> typed-parser dispatch, mirroring the Go `registerDecoder`

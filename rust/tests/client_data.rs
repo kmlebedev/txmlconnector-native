@@ -230,6 +230,28 @@ async fn history_collects_parts() {
     assert!(srv.errors().is_empty(), "{:?}", srv.errors());
 }
 
+/// The staging case of 2026-12-15: both parts of one series arrive as two R_HISTORY records in
+/// one RQ_MAIN payload. `history` must collect them like separate replies and keep the session.
+#[tokio::test]
+async fn history_concatenated_parts() {
+    let srv = server(Vec::new(), |s| {
+        s.history_parts = vec![history_parts().concat()]
+    });
+    let c = dial(&srv).await;
+    let (run, _) = spawn_run(&c);
+    let candles = history(&c, history_req(1, 2)).await.expect("history");
+    assert_eq!(candles.status, 1);
+    assert_eq!(candles.items.len(), 2);
+    assert_eq!(candles.items[0].time.unix_seconds(), nov4(15, 43));
+    assert_eq!(candles.items[1].time.unix_seconds(), nov4(15, 44));
+    assert!(
+        !run.is_finished(),
+        "run stopped on the concatenated payload"
+    );
+    run.abort();
+    assert!(srv.errors().is_empty(), "{:?}", srv.errors());
+}
+
 /// The P1 regression through the real path: one 10-candle part comes out 18:35..18:44 (MSK).
 #[tokio::test]
 async fn history_single_part_order() {
