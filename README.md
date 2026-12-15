@@ -96,6 +96,12 @@ DLL): пример, отличия от Go и таблица соответст�
 | `.claude/skills/`, `.kimi-code/skills/` | скиллы агентов: `dll-update`, `reverse-engineering`, `go-engineer` |
 | `txmlconnector64-6.47.2.26.4.dll` | эталонная вендорская DLL (SHA-256 `a197e262…9726342`), не модифицируется |
 
+## Облигационные R_QUOTES и AmBOOK: API и границы (2026-12-15)
+
+- **Release note публичного API:** `records.AmBookLevel` сохранил имена полей, но смысл изменился (`Byte` — индекс строки source-книги; `flags`: `0x01` сторона, `flags & 0x03 == 2` clear, `0x04/0x08/0x10/0x20` — price/quantity/source/yield). `records.QuoteLevel` получил `Yield *int`, а `Deleted` теперь означает wire qty `-1`, а не `price < 1`. Это требует bump версии модуля и уведомления потребителя `txmlconnector` в PR native; push/PR в этой fix wave не выполнялись.
+- **Reserved-биты flags AmBOOK** (например, `0x40`, `0x80`) намеренно игнорируются: разбор проверяет только перечисленные биты (D), смысл reserved не восстановлен (I). До живой RE-4 неизвестный бит может вызвать тихую рассинхронизацию внутри записи — ограничение зафиксировано в `docs/protocol/alltrades.md` и `native/records/testdata/quote-bond.md`.
+- **`<source>` не экранируется** в `<quotes>` — как у DLL (asm D; O-фикстуры без спецсимволов, поведение на `<`/`&` и сырых сетевых байтах I). `xmlcompat.QuotesXML`/C ABI сохраняют fidelity, но такой XML следует считать недоверенными данными и не встраивать в HTML; типизированные события `model.Quotes` безопаснее для разбора (экспортёр ClickHouse читает события, не XML).
+
 ## Сборка и проверки
 
 ```bash
