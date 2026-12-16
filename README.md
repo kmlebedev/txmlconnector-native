@@ -116,8 +116,18 @@ make cabi-conformance  # C5: сценарии против эталонной DL
 make help              # все цели
 ```
 
-Релизы C ABI собирает [`.github/workflows/compat-release.yml`](.github/workflows/compat-release.yml)
-на тег `compat-v*` (linux amd64/arm64, windows amd64, macOS arm64/amd64 + `SHA256SUMS`).
+## Релизы
+
+- **Go-модуль:** тег `vX.Y.Z` запускает [`.github/workflows/go-release.yml`](.github/workflows/go-release.yml):
+  `make verify`, changelog из Conventional Commits (`.cliff.toml`) и GitHub Release с этим
+  описанием; модуль подключается как `go get github.com/kmlebedev/txmlconnector-native@vX.Y.Z`.
+- **Rust-крейт:** тег `rust-vX.Y.Z` запускает
+  [`.github/workflows/rust-release.yml`](.github/workflows/rust-release.yml) и публикует
+  крейт в crates.io.
+- **C ABI:** тег `compat-v*` собирает
+  [`.github/workflows/compat-release.yml`](.github/workflows/compat-release.yml)
+  (linux amd64/arm64, windows amd64, macOS arm64/amd64 + `SHA256SUMS`) и публикует
+  GitHub Release.
 
 ## Обновление DLL
 
